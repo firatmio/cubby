@@ -29,3 +29,10 @@ dist-ssr
 .env
 .env.local
 *.local
+
+.vscode/
+.claude/
+.aletheia/
+.serena/
+design/
+design/*/*
