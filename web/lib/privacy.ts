@@ -6,8 +6,8 @@
 import { escapeHtml as e, layout } from "./html.js";
 import { TEXT as SITE_TEXT, type Lang } from "./i18n.js";
 
-/** Gizlilik sorularının gideceği yer. */
-export const PRIVACY_CONTACT = "https://github.com/firatmio/cubby/issues";
+/** Gizlilik soruları ve KVKK/GDPR istekleri için tek iletişim adresi. */
+export const PRIVACY_CONTACT = "contact@quacomes.com";
 
 const STYLE = `
 .prose{display:grid;gap:14px;max-width:720px;margin:0 auto;padding:6vh 0 80px}
@@ -131,7 +131,7 @@ export function privacyPage(lang: Lang, origin: string): string {
 <small>${e(t.updated)}</small>
 ${sections}
 <h2>${e(t.contact)}</h2>
-<p><a href="${PRIVACY_CONTACT}" rel="noopener">${e(PRIVACY_CONTACT.replace("https://", ""))}</a></p>
+<p><a href="mailto:${PRIVACY_CONTACT}">${PRIVACY_CONTACT}</a></p>
 </main>`,
   );
 }
