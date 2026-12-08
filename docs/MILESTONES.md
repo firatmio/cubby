@@ -31,12 +31,17 @@ What has been built so far, in order. The newest work is at the bottom.
 - [x] **Who can join** — the whitelist is optional for non-premium worlds (my code, my friends); it's only required while a non-premium world is open to the internet. **Name protection:** every connection through an invite passes through Cubby, so each name is tied to the device that first joined with it and nobody else can use it; the host's own name is reserved. **Ban** works by name and by device, so a banned friend can't come back under a new name. Bound names can be released (a friend moved to a new PC)
 - [x] **Website Join page** — the code can be typed on `cubby.quacomes.com` too: the world's card appears (cover, who's inviting, live status) with "Open in Cubby"; a pasted link works as well. Switching between Turkish and English on the site no longer reloads the page
 
+
 ## Next
 
 - Code signing, so Windows stops showing the "unknown publisher" warning
 - "Whoever is online keeps the world open": a shared world for the friend group
 - More launcher bridges (e.g. Crystal Launcher)
 - Our own relay server (iroh-relay on a VDS) once more players use it
+- **Cubby Overlay** — a lightweight, always-available in-game companion opened as a right-side panel. Provides live server status and controls (player management, whitelist, kick/ban and settings), friend messaging, achievement browsing and profile editing. Achievement notifications use Cubby's own visuals, animations and sounds; clicking one opens its details in the overlay without interrupting gameplay. Built as a separate, reusable Tauri window/module, event-driven and idle when hidden, with strict CPU/GPU and frame-time budgets. Handles focus, mouse passthrough, fullscreen modes, DPI scaling and multi-monitor placement
+- **Cubby identity and achievements** — independent Cubby accounts that work with both official and non-premium launchers. Sync Minecraft advancements and statistics into player profiles, track repeatable milestones (such as Ender Dragon kills and game completions) through server-side events, and introduce Cubby-specific and seasonal achievements with progress, badges and unlocks
+- **Cosmetics and rewards** — profile frames, badges, skins and Cubby capes, with an earnable Cubby Credits (CC) balance for achievement and activity rewards. Validate rewards server-side and prevent duplicate claims and AFK farming
+- **Companion integrations** — a lightweight server-side companion for reliable advancement and statistic tracking across supported server platforms, with client-side integrations only where needed for Minecraft-specific presentation
 
 ## Ideas
 
