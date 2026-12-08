@@ -1,14 +1,14 @@
 # Contributing · Katkı
 
-Thanks for wanting to help! Cubby is **source-available, not open source** (see [LICENSE](../LICENSE)),
-so the most useful contributions are:
+Thanks for wanting to help! Cubby is open source under GPL-3.0 (see [LICENSE](../LICENSE)).
+The most useful contributions are:
 
 - **Bug reports** with steps to reproduce: [open one](https://github.com/firatmio/cubby/issues/new/choose).
 - **Ideas** about playing with friends: what you wanted to do and where it got in the way.
 - **Translations and wording fixes** for Turkish and English.
 
 Pull requests are welcome for small fixes. For anything larger, please open an issue first so we can
-agree on the approach. By opening a pull request you agree to section 3 of the LICENSE.
+agree on the approach. By opening a pull request you agree that your contribution is licensed under GPL-3.0.
 
 ## Before you send a change
 
@@ -27,9 +27,9 @@ Or all at once in Docker, exactly like CI: `bun run ci`.
 
 ---
 
-Yardım etmek istediğin için teşekkürler! Cubby **açık kaynak değil, kaynağı görünür** ([LICENSE](../LICENSE)).
+Yardım etmek istediğin için teşekkürler! Cubby GPL-3.0 ile açık kaynak ([LICENSE](../LICENSE)).
 En faydalı katkılar: tekrarlanma adımlarıyla **hata bildirimleri**, arkadaşlarla oynarken takıldığın yerlerle
 ilgili **fikirler**, Türkçe ve İngilizce **metin düzeltmeleri**. Küçük düzeltmeler için pull request
-açabilirsin; büyük değişikliklerden önce lütfen issue aç. Pull request açarak LICENSE'ın 3. maddesini
-kabul etmiş olursun. Yeni her metin iki dilde de olmalı; davet kodu, gerçek oyuncu adı ya da kendi
+açabilirsin; büyük değişikliklerden önce lütfen issue aç. Pull request açarak katkının GPL-3.0
+altında lisanslanmasını kabul etmiş olursun. Yeni her metin iki dilde de olmalı; davet kodu, gerçek oyuncu adı ya da kendi
 `.minecraft` klasöründen bir şey commit'leme.

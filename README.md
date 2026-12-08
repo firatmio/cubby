@@ -11,7 +11,7 @@ No port forwarding, no rented server, no terminal.
 [![Latest release](https://img.shields.io/github/v/release/firatmio/cubby?include_prereleases&label=release&color=6cc04a&style=flat-square)](https://github.com/firatmio/cubby/releases)
 [![Downloads](https://img.shields.io/github/downloads/firatmio/cubby/total?color=6cc04a&style=flat-square)](https://github.com/firatmio/cubby/releases)
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-2b2b2b?style=flat-square)
-[![License](https://img.shields.io/badge/license-source--available-2b2b2b?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0-2b2b2b?style=flat-square)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A5-db61a2?style=flat-square)](https://github.com/sponsors/firatmio)
 
 **[Download for Windows](https://cubby.quacomes.com/download)** · [Website](https://cubby.quacomes.com) · [Join with a code](https://cubby.quacomes.com/#join) · [Türkçe](README.tr.md)
@@ -204,8 +204,10 @@ development on [GitHub Sponsors](https://github.com/sponsors/firatmio). Telling 
 
 ## License
 
-Cubby is **source-available, not open source**. The code is public for reading; copying, modifying,
-redistributing or reusing it elsewhere needs written permission. Using the official releases is free.
-See [LICENSE](LICENSE) and, for third-party assets, [docs/ASSETS.md](docs/ASSETS.md).
+Copyright © 2026 Fırat Tuna Arslan. Cubby is open source under the [GNU General Public License v3.0](LICENSE). You can use, study, change
+and share it; if you distribute a modified version, it has to stay under GPL-3.0 with its source code
+available. Third-party assets keep their own licenses: see [docs/ASSETS.md](docs/ASSETS.md).
+
+The license covers the code, not the name: please don't publish a fork as "Cubby" or with the Cubby logo.
 
 <sub>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</sub>

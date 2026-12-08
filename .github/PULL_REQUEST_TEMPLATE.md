@@ -1,9 +1,9 @@
 <!--
-Cubby is source-available, not open source: please open an issue before a larger change.
-By opening a pull request you agree to section 3 of the LICENSE (Contributions).
+Please open an issue before a larger change.
+By opening a pull request you agree that your contribution is licensed under GPL-3.0.
 
-Cubby açık kaynak değil, kaynağı görünür: büyük bir değişiklikten önce lütfen issue aç.
-Pull request açarak LICENSE'ın 3. maddesini (Katkılar) kabul etmiş olursun.
+Büyük bir değişiklikten önce lütfen issue aç.
+Pull request açarak katkının GPL-3.0 altında lisanslanmasını kabul etmiş olursun.
 -->
 
 ## What changes · Ne değişiyor

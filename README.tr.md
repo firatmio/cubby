@@ -11,7 +11,7 @@ Modem ayarı yok, kiralık sunucu yok, terminal yok.
 [![Son sürüm](https://img.shields.io/github/v/release/firatmio/cubby?include_prereleases&label=s%C3%BCr%C3%BCm&color=6cc04a&style=flat-square)](https://github.com/firatmio/cubby/releases)
 [![İndirme](https://img.shields.io/github/downloads/firatmio/cubby/total?label=indirme&color=6cc04a&style=flat-square)](https://github.com/firatmio/cubby/releases)
 ![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-2b2b2b?style=flat-square)
-[![Lisans](https://img.shields.io/badge/lisans-kaynak%20g%C3%B6r%C3%BCn%C3%BCr-2b2b2b?style=flat-square)](LICENSE)
+[![Lisans](https://img.shields.io/badge/lisans-GPL--3.0-2b2b2b?style=flat-square)](LICENSE)
 [![Destek ol](https://img.shields.io/badge/destek%20ol-%E2%99%A5-db61a2?style=flat-square)](https://github.com/sponsors/firatmio)
 
 **[Windows için indir](https://cubby.quacomes.com/download)** · [Site](https://cubby.quacomes.com) · [Kodla katıl](https://cubby.quacomes.com/#join) · [English](README.md)
@@ -203,8 +203,10 @@ Cubby ücretsiz ve reklamsız. Arkadaşlarınla geçirdiğin akşamları güzell
 
 ## Lisans
 
-Cubby **açık kaynak değil, kaynağı görünür**. Kod okumak için herkese açık; kopyalamak, değiştirmek, dağıtmak
-ya da başka yerde kullanmak yazılı izin ister. Resmi sürümleri kullanmak ücretsiz.
-Ayrıntılar [LICENSE](LICENSE)'ta, üçüncü taraf assetler [docs/ASSETS.md](docs/ASSETS.md)'de.
+Telif hakkı © 2026 Fırat Tuna Arslan. Cubby, [GNU Genel Kamu Lisansı v3.0](LICENSE) ile açık kaynak. Kullanabilir, inceleyebilir, değiştirebilir
+ve paylaşabilirsin; değiştirilmiş bir sürümü dağıtırsan o da GPL-3.0 altında ve kaynak koduyla birlikte
+kalmalı. Üçüncü taraf assetler kendi lisanslarını korur: [docs/ASSETS.md](docs/ASSETS.md).
+
+Lisans kodu kapsar, adı değil: bir fork'u "Cubby" adıyla ya da Cubby logosuyla yayınlama.
 
 <sub>RESMİ BİR MINECRAFT ÜRÜNÜ DEĞİLDİR. MOJANG YA DA MICROSOFT TARAFINDAN ONAYLANMAMIŞTIR VE ONLARLA BAĞLANTILI DEĞİLDİR.</sub>
