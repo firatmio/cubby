@@ -17,8 +17,44 @@
       "destination": "/api/shared?code=:code&op=act"
     },
     {
-      "source": "/api/avatar",
-      "destination": "/api/account?op=avatar"
+      "source": "/avatar/:id/:v",
+      "destination": "/api/account?op=avatar&id=:id&v=:v"
+    },
+    {
+      "source": "/login",
+      "destination": "/api/account?op=login"
+    },
+    {
+      "source": "/login/again",
+      "destination": "/api/account?op=again"
+    },
+    {
+      "source": "/login/app",
+      "destination": "/api/account?op=applogin"
+    },
+    {
+      "source": "/signup",
+      "destination": "/api/account?op=signup"
+    },
+    {
+      "source": "/account",
+      "destination": "/api/account?op=account"
+    },
+    {
+      "source": "/link/:code",
+      "destination": "/api/account?op=link&c=:code"
+    },
+    {
+      "source": "/auth/callback",
+      "destination": "/api/account"
+    },
+    {
+      "source": "/auth/:p/add",
+      "destination": "/api/account?op=oauth&p=:p&i=add"
+    },
+    {
+      "source": "/auth/:p",
+      "destination": "/api/account?op=oauth&p=:p"
     },
     {
       "source": "/api/invites/:code/shared/force",

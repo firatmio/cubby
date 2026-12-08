@@ -41,3 +41,40 @@ vercel deploy --prod
 
 Alan adı `cubby.quacomes.com` Cloudflare'de **DNS only** (gri bulut) olmalı: proxy açıkken Vercel
 istemci IP'si yerine Cloudflare'in IP'sini görür ve IP başına sınırlar herkesi aynı kovaya atar.
+
+## Web girişi: Discord, Google ve e-posta
+
+Anahtarlar repoya girmez; hepsi Vercel'in ortam değişkenlerinde durur:
+
+```powershell
+vercel env add DISCORD_CLIENT_ID --cwd web
+vercel env pull web/.env.local --cwd web   # yerelde denemek için
+```
+
+**Yönlendirme adresi (Redirect URI)** iki sağlayıcıda da aynı:
+
+| Ortam | Adres |
+|---|---|
+| Üretim | `https://cubby.quacomes.com/auth/callback` |
+| Yerel (`vercel dev --listen 3007`) | `http://localhost:3007/auth/callback` |
+
+**Discord** (discord.com/developers › uygulama › OAuth2)
+- Redirects: iki adresi de ekle. Kapsam yalnız `identify`, e-posta istenmez.
+- `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`
+
+**Google** (console.cloud.google.com › APIs & Services)
+- OAuth consent screen: ad Cubby, yetkili alan adı `quacomes.com`, kapsamlar `openid` ve `email`.
+  Test bitince "In production"a al; yoksa yalnız test kullanıcıları girebilir.
+- Credentials › Create OAuth client ID › "Web application" › Authorized redirect URIs: iki adres.
+  JavaScript origins gerekmez.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+
+**E-posta kodu** kendi posta sunucumuzdan SMTP ile gider (alan adının SPF/DMARC kuralı Vercel'in
+doğrudan göndermesine izin vermez): `SMTP_HOST`, `SMTP_PORT` (465 ya da 587), `SMTP_USER`,
+`SMTP_PASS`, `MAIL_FROM` ya da `SMTP_FROM` (`Cubby <no-reply@quacomes.com>`). SMTP yoksa yerelde kod konsola yazılır,
+üretimde e-postayla giriş kapalı görünür. Anahtarı olmayan sağlayıcının düğmesi görünmez.
+
+**Sayfalar:** `/login`, `/login/again`, `/login/app`, `/signup`, `/account`, `/link/KOD`,
+`/auth/discord`, `/auth/google`, `/auth/callback`. Hepsi `api/account.ts`'e gider (Hobby planı 12
+fonksiyon). Rewrite hedefinde sorgu varsa gelen sorgu düşer; bu yüzden sayfalar sorgu değil yol ve
+çerez kullanır.

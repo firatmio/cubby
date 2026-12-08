@@ -1,0 +1,482 @@
+/**
+ * Webdeki hesap: sayfalar (GET) ve formlar (POST `?op=…`). Kararlar `web-auth.ts`'te, veritabanı
+ * `logins.ts`/`accounts.ts`'te; burada çerezler, Origin denetimi, hız sınırları ve yönlendirmeler var.
+ *
+ * Adresler (vercel.json): `/login`, `/login/again`, `/login/app`, `/signup`, `/account`, `/link/KOD`,
+ * `/auth/<sağlayıcı>[/add]`, `/auth/callback`. Rewrite hedefinde sorgu varsa gelen sorgu düşer; bu
+ * yüzden sayfalar sorgu değil yol ve çerezle çalışır (dönüşte gelen `code`/`state` için `/auth/callback`
+ * sorgusuz rewrite edilir).
+ */
+
+import { checkHandle, type Kv } from "./account-api.js";
+import {
+  accountPage,
+  appLoginPage,
+  codePage,
+  linkPage,
+  loginPage,
+  messageCard,
+  signupPage,
+  type LoginOptions,
+} from "./account-pages.js";
+import { ACCOUNT_TEXT } from "./account-text.js";
+import { accountById, deleteAccount, listDevices, removeDevice, updateProfile, type Account } from "./accounts.js";
+import { normalizeCode } from "./code.js";
+import { db, type Db } from "./db.js";
+import { checkEmailCode, issueEmailCode, normalizeEmail } from "./email-code.js";
+import { cleanDisplay, normalizeHandle, parseAvatar } from "./handle.js";
+import { html, json, newNonce, originOf } from "./http.js";
+import { langOf, type Lang } from "./i18n.js";
+import {
+  createSession,
+  deleteSession,
+  loginsOf,
+  passwordFor,
+  pruneSessions,
+  refreshSession,
+  removeLogin,
+  sessionByToken,
+  setPassword,
+  SESSION_DAYS,
+  type Session,
+} from "./logins.js";
+import { codeMail, emailLoginAvailable, mailConfigured, sendMail } from "./mail.js";
+import { finishOAuth, isProvider, PROVIDERS, providerEnabled, startOAuth, takeState, type Intent } from "./oauth.js";
+import { burnPasswordTime, hashPassword, passwordProblem, verifyPassword } from "./password.js";
+import {
+  EMAIL_IP_RULES,
+  EMAIL_RULES,
+  PASSWORD_RULES,
+  WEB_RULES,
+  allowed,
+  allowedKey,
+  redis,
+} from "./store.js";
+import {
+  completeSignup,
+  confirmLink,
+  linkView,
+  pendingSignup,
+  pollAppLogin,
+  resolveProof,
+  safeNext,
+  startAppLogin,
+  type Proof,
+} from "./web-auth.js";
+
+// --- Çerezler ---
+
+const SID = "sid";
+const NEXT = "next";
+const SIGNUP = "su";
+const OSTATE = "ost";
+const APPLOGIN = "alc";
+const FLASH = "flash";
+
+function cookies(req: Request): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of (req.headers.get("cookie") ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+const setCookie = (name: string, value: string, maxAge: number) =>
+  `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+const clearCookie = (name: string) => `${name}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+
+function redirect(location: string, set: string[] = []): Response {
+  const headers = new Headers({ location, "cache-control": "no-store" });
+  for (const c of set) headers.append("set-cookie", c);
+  return new Response(null, { status: 303, headers });
+}
+
+function withCookies(res: Response, set: string[]): Response {
+  for (const c of set) res.headers.append("set-cookie", c);
+  return res;
+}
+
+// --- Bağlam ---
+
+interface Ctx {
+  req: Request;
+  d: Db;
+  kv: Kv;
+  lang: Lang;
+  origin: string;
+  jar: Record<string, string>;
+  session: Session | null;
+  me: Account | null;
+  now: number;
+}
+
+async function context(req: Request): Promise<Ctx> {
+  const d = db();
+  const jar = cookies(req);
+  const session = jar[SID] ? await sessionByToken(d, jar[SID]) : null;
+  const me = session ? await accountById(d, session.accountId) : null;
+  return {
+    req,
+    d,
+    kv: redis(),
+    lang: langOf(req).lang,
+    origin: originOf(req),
+    jar,
+    session: me ? session : null,
+    me,
+    now: Math.floor(Date.now() / 1000),
+  };
+}
+
+const providers = () => PROVIDERS.filter(providerEnabled);
+
+const loginOptions = (c: Ctx, extra: Partial<LoginOptions> = {}): LoginOptions => ({
+  lang: c.lang,
+  origin: c.origin,
+  me: c.me,
+  providers: providers(),
+  emailOn: emailLoginAvailable(),
+  ...extra,
+});
+
+/** "Chrome · Windows" gibi kısa ad. */
+function agentOf(req: Request): string {
+  const ua = req.headers.get("user-agent") ?? "";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
+  return [browser, os].filter(Boolean).join(" · ");
+}
+
+/** Oturumu açar (aynı hesapsa yeniler) ve dönüş adresine gider. */
+async function signIn(c: Ctx, accountId: string): Promise<Response> {
+  const set: string[] = [clearCookie(NEXT), clearCookie(SIGNUP)];
+  if (c.session && c.session.accountId === accountId) {
+    await refreshSession(c.d, c.session.id);
+  } else {
+    if (c.session) await deleteSession(c.d, c.session.id);
+    const token = await createSession(c.d, accountId, agentOf(c.req));
+    set.push(setCookie(SID, token, SESSION_DAYS * 86400));
+    if (Math.random() < 0.05) await pruneSessions(c.d);
+  }
+  return redirect(safeNext(c.jar[NEXT]) ?? "/account", set);
+}
+
+/** Kimlik kanıtlandı (e-posta kodu, Discord, Google). */
+async function proven(c: Ctx, proof: Proof, intent: Intent): Promise<Response> {
+  const next = safeNext(c.jar[NEXT]);
+  const r = await resolveProof({ db: c.d, kv: c.kv }, proof, { intent, next, session: c.session });
+  if (r.kind === "session") return signIn(c, r.accountId);
+  if (r.kind === "signup") return redirect("/signup", [setCookie(SIGNUP, r.token, 30 * 60)]);
+  if (intent === "add" && c.session) return redirect("/account", [setCookie(FLASH, `error:${r.code}`, 60)]);
+  return html(loginPage(loginOptions(c, { error: r.code })), 409);
+}
+
+/** Hassas işlem: son girişin üstünden çok geçtiyse tekrar giriş. */
+const needsFresh = (c: Ctx) => (c.session && !c.session.fresh ? redirect("/login/again", [setCookie(NEXT, "/account", 900)]) : null);
+
+const flashTo = (code: string) => redirect("/account", [setCookie(FLASH, code, 60)]);
+
+async function readForm(req: Request): Promise<URLSearchParams | null> {
+  const text = await req.text().catch(() => "");
+  if (text.length > 8192) return null;
+  return new URLSearchParams(text);
+}
+
+/**
+ * CSRF: istek kendi sayfamızdan mı. Sayfalar `no-referrer` olduğu için tarayıcı form POST'unda
+ * `Origin: null` gönderir; o zaman tarayıcının sahtelenemeyen `Sec-Fetch-Site`'ına bakılır.
+ */
+function sameOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== "null") return origin === originOf(req);
+  return req.headers.get("sec-fetch-site") === "same-origin";
+}
+
+/** Kayıt formu için ad önerisi: "Fırat Tuna" → "firattuna". */
+function suggestHandle(s: string): string {
+  const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", İ: "i", ö: "o", ş: "s", ü: "u" };
+  const h = s
+    .split("@")[0]
+    .replace(/[çğıİöşü]/gi, (ch) => map[ch.toLowerCase()] ?? map[ch] ?? ch)
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, 20);
+  return normalizeHandle(h) ?? "";
+}
+
+// --- GET ---
+
+export async function webGet(req: Request, op: string | null): Promise<Response> {
+  const c = await context(req);
+  const t = ACCOUNT_TEXT[c.lang];
+  const url = new URL(req.url);
+
+  // Discord/Google dönüşü: rewrite sorgusuz, `code` ve `state` gelir.
+  if (!op && url.searchParams.has("state")) return oauthCallback(c, url);
+
+  switch (op) {
+    case "login":
+      if (c.me) return redirect(safeNext(c.jar[NEXT]) ?? "/account");
+      return html(loginPage(loginOptions(c)));
+
+    case "again":
+      if (!c.me) return redirect("/login");
+      return html(loginPage(loginOptions(c, { again: true })));
+
+    case "applogin": {
+      const { code, secret } = await startAppLogin(c.kv);
+      const nonce = newNonce();
+      return withCookies(html(appLoginPage({ lang: c.lang, origin: c.origin, me: c.me, code, nonce }), 200, nonce), [
+        setCookie(APPLOGIN, secret, 600),
+      ]);
+    }
+
+    case "signup": {
+      const p = c.jar[SIGNUP] ? await pendingSignup(c.kv, c.jar[SIGNUP]) : null;
+      if (!p) return redirect("/login");
+      const who = p.proof.kind === "email" ? p.proof.subject : `${t.kind[p.proof.kind]} (${p.proof.label})`;
+      const name = p.proof.label ?? p.proof.subject.split("@")[0];
+      return html(
+        signupPage({
+          lang: c.lang,
+          origin: c.origin,
+          who,
+          name: cleanDisplay(name) ?? "",
+          handle: suggestHandle(name),
+          avatar: "preset:0",
+          withPassword: p.proof.kind === "email",
+        }),
+      );
+    }
+
+    case "account": {
+      if (!c.me || !c.session) return redirect("/login", [setCookie(NEXT, "/account", 900)]);
+      const flash = c.jar[FLASH] ?? "";
+      const [devices, logins] = await Promise.all([listDevices(c.d, c.me.id), loginsOf(c.d, c.me.id)]);
+      const res = html(
+        accountPage({
+          lang: c.lang,
+          origin: c.origin,
+          me: c.me,
+          devices,
+          logins,
+          providers: providers(),
+          emailOn: emailLoginAvailable(),
+          now: c.now,
+          notice: flash === "saved" ? t.saved : null,
+          error: flash.startsWith("error:") ? flash.slice(6) : null,
+        }),
+      );
+      return flash ? withCookies(res, [clearCookie(FLASH)]) : res;
+    }
+
+    case "link": {
+      const code = normalizeCode(url.searchParams.get("c"));
+      if (!code) return html(messageCard(c, t.linkTitle, t.linkExpired), 404);
+      const view = await linkView({ db: c.d, kv: c.kv }, code, c.session);
+      const res = html(linkPage({ lang: c.lang, origin: c.origin, me: c.me, code, view, login: loginOptions(c) }), view.state === "expired" ? 404 : 200);
+      // Girişten sonra buraya dönülsün.
+      return view.state === "login" ? withCookies(res, [setCookie(NEXT, `/link/${code}`, 900)]) : res;
+    }
+
+    case "oauth": {
+      const p = url.searchParams.get("p");
+      if (!isProvider(p) || !providerEnabled(p)) return redirect("/login");
+      const intent: Intent = url.searchParams.get("i") === "add" ? "add" : "login";
+      if (intent === "add" && !c.me) return redirect("/login");
+      const { url: to, state } = await startOAuth(c.kv, p, c.origin, intent, safeNext(c.jar[NEXT]));
+      return redirect(to, [setCookie(OSTATE, state, 600)]);
+    }
+  }
+  return html(messageCard(c, t.linkTitle, t.errors.bad_request), 404);
+}
+
+async function oauthCallback(c: Ctx, url: URL): Promise<Response> {
+  const state = url.searchParams.get("state") ?? "";
+  const code = url.searchParams.get("code");
+  // State tarayıcıya çerezle bağlı: başkasının başlattığı giriş bu tarayıcıda tamamlanamaz.
+  const s = state && c.jar[OSTATE] === state ? await takeState(c.kv, state) : null;
+  const clear = [clearCookie(OSTATE)];
+  if (!s || !code) return withCookies(html(loginPage(loginOptions(c, { error: "oauth_failed" })), 400), clear);
+  const id = await finishOAuth(s, code, c.origin).catch(() => null);
+  if (!id) return withCookies(html(loginPage(loginOptions(c, { error: "oauth_failed" })), 502), clear);
+  return withCookies(await proven(c, { kind: s.provider, subject: id.subject, label: id.label }, s.intent), clear);
+}
+
+// --- POST ---
+
+export async function webPost(req: Request, op: string): Promise<Response> {
+  if (!sameOrigin(req)) return json({ error: "forbidden" }, 403);
+  const c = await context(req);
+  const t = ACCOUNT_TEXT[c.lang];
+  if (!(await allowed(req, "web", WEB_RULES))) {
+    return op === "applogin.poll" ? json({ status: "pending" }) : html(loginPage(loginOptions(c, { error: "rate_limited" })), 429);
+  }
+  const f = await readForm(req);
+  if (!f) return html(loginPage(loginOptions(c, { error: "bad_request" })), 400);
+  const intent: Intent = f.get("intent") === "add" && c.me ? "add" : "login";
+  const fail = (error: string, status = 400) =>
+    intent === "add" ? flashTo(`error:${error}`) : html(loginPage(loginOptions(c, { error, email: f.get("email") ?? "" })), status);
+
+  switch (op) {
+    case "email.send": {
+      if (!emailLoginAvailable()) return fail("bad_request");
+      const email = normalizeEmail(f.get("email"));
+      if (!email) return fail("bad_email");
+      if (!(await allowed(req, "email-ip", EMAIL_IP_RULES)) || !(await allowedKey("email", email, EMAIL_RULES))) {
+        return fail("rate_limited", 429);
+      }
+      const code = await issueEmailCode(c.kv, email, c.now);
+      try {
+        await sendMail(codeMail(c.lang, email, code));
+      } catch (e) {
+        console.error("mail", e);
+        return fail("mail_failed", 502);
+      }
+      // Yalnız yerel geliştirmede ve SMTP yokken kod sayfada görünür; preview ve production'da asla.
+      const local = !process.env.VERCEL_ENV || process.env.VERCEL_ENV === "development";
+      const devCode = local && !mailConfigured() ? code : null;
+      return html(codePage({ lang: c.lang, origin: c.origin, me: c.me, email, intent, devCode }));
+    }
+
+    case "email.verify": {
+      const email = normalizeEmail(f.get("email"));
+      if (!email) return fail("bad_email");
+      const r = await checkEmailCode(c.kv, email, f.get("code") ?? "", c.now);
+      if (r !== "ok") return html(codePage({ lang: c.lang, origin: c.origin, me: c.me, email, intent, error: r }), 400);
+      return proven(c, { kind: "email", subject: email, label: null }, intent);
+    }
+
+    case "password.login": {
+      const email = normalizeEmail(f.get("email"));
+      const password = f.get("password") ?? "";
+      if (!email || !password) return fail("bad_password");
+      if (!(await allowedKey("password", email, PASSWORD_RULES))) return fail("rate_limited", 429);
+      const p = await passwordFor(c.d, email);
+      if (!p) {
+        await burnPasswordTime(password);
+        return fail("bad_password", 401);
+      }
+      if (!(await verifyPassword(password, p.hash))) return fail("bad_password", 401);
+      return signIn(c, p.accountId);
+    }
+
+    case "signup": {
+      const token = c.jar[SIGNUP] ?? "";
+      const name = cleanDisplay(f.get("name"));
+      const avatar = parseAvatar(f.get("avatar")) ?? "preset:0";
+      const pending = await pendingSignup(c.kv, token);
+      if (!pending) return redirect("/login", [clearCookie(SIGNUP)]);
+      const withPassword = pending.proof.kind === "email";
+      const password = withPassword ? (f.get("password") ?? "") : "";
+      const again = (error: string, status = 400) =>
+        html(
+          signupPage({
+            lang: c.lang,
+            origin: c.origin,
+            who: pending.proof.kind === "email" ? pending.proof.subject : `${t.kind[pending.proof.kind]} (${pending.proof.label})`,
+            name: f.get("name") ?? "",
+            handle: f.get("handle") ?? "",
+            avatar,
+            withPassword,
+            error,
+          }),
+          status,
+        );
+      if (!name) return again("bad_name");
+      const problem = password ? passwordProblem(password) : null;
+      if (problem) return again(problem);
+      const h = await checkHandle(c.d, f.get("handle"), null);
+      if (typeof h !== "string") return again(h.error, h.error === "handle_taken" ? 409 : 400);
+      const r = await completeSignup({ db: c.d, kv: c.kv }, token, { handle: h, displayName: name, avatar: avatar === "skin" ? "preset:0" : avatar });
+      if (r === "expired") return redirect("/login", [clearCookie(SIGNUP)]);
+      if (typeof r === "string") return again(r, 409);
+      if (password) await setPassword(c.d, r.account.id, await hashPassword(password));
+      return signIn(c, r.account.id);
+    }
+
+    case "applogin.poll": {
+      const r = await pollAppLogin({ db: c.d, kv: c.kv }, f.get("code") ?? "", c.jar[APPLOGIN] ?? "");
+      if (r.status !== "done") return json({ status: r.status });
+      if (c.session) await deleteSession(c.d, c.session.id);
+      const token = await createSession(c.d, r.account.id, agentOf(req));
+      return withCookies(json({ status: "done" }), [setCookie(SID, token, SESSION_DAYS * 86400), clearCookie(APPLOGIN)]);
+    }
+  }
+
+  // Bundan sonrası oturum ister.
+  if (!c.me || !c.session) return redirect("/login", [setCookie(NEXT, "/account", 900)]);
+
+  switch (op) {
+    case "signout":
+      await deleteSession(c.d, c.session.id);
+      return redirect("/", [clearCookie(SID)]);
+
+    case "profile": {
+      const name = cleanDisplay(f.get("name"));
+      if (!name) return flashTo("error:bad_name");
+      const h = await checkHandle(c.d, f.get("handle"), c.me.id);
+      if (typeof h !== "string") return flashTo(`error:${h.error}`);
+      const avatar = parseAvatar(f.get("avatar")) ?? c.me.avatar;
+      const r = await updateProfile(c.d, c.me.id, {
+        displayName: name,
+        handle: h === c.me.handle ? undefined : h,
+        avatar,
+        profilePublic: f.get("public") === "1",
+      });
+      if (typeof r === "string") return flashTo(`error:${r === "no_skin" ? "bad_request" : r}`);
+      return flashTo("saved");
+    }
+
+    case "password.set": {
+      const password = f.get("password") ?? "";
+      const problem = passwordProblem(password);
+      if (problem) return flashTo(`error:${problem}`);
+      const r = await setPassword(c.d, c.me.id, await hashPassword(password));
+      return flashTo(r === "ok" ? "saved" : "error:no_email");
+    }
+
+    case "login.remove": {
+      const fresh = needsFresh(c);
+      if (fresh) return fresh;
+      const r = await removeLogin(c.d, c.me.id, Number(f.get("id")));
+      return flashTo(r === "ok" ? "saved" : `error:${r === "not_found" ? "bad_request" : r}`);
+    }
+
+    case "device.remove": {
+      const fresh = needsFresh(c);
+      if (fresh) return fresh;
+      const r = await removeDevice(c.d, c.me.id, f.get("key") ?? "");
+      return flashTo(r === "ok" ? "saved" : `error:${r === "last_device" ? "last_method" : "bad_request"}`);
+    }
+
+    case "account.delete": {
+      const fresh = needsFresh(c);
+      if (fresh) return fresh;
+      if ((f.get("confirm") ?? "").trim().replace(/^@/, "").toLowerCase() !== c.me.handle) return flashTo("error:confirm_handle");
+      await deleteAccount(c.d, c.me.id);
+      return withCookies(html(messageCard({ lang: c.lang, origin: c.origin }, t.danger, t.deleted, { href: "/", label: "Cubby" })), [
+        clearCookie(SID),
+      ]);
+    }
+
+    case "link.confirm": {
+      const code = normalizeCode(f.get("code"));
+      if (!code) return html(messageCard(c, t.linkTitle, t.linkExpired), 404);
+      const r = await confirmLink({ db: c.d, kv: c.kv }, code, c.session, f.get("keep") === "local" ? "local" : "web");
+      if (r === "expired") return redirect(`/link/${code}`);
+      if (typeof r === "string") {
+        const view = await linkView({ db: c.d, kv: c.kv }, code, c.session);
+        return html(linkPage({ lang: c.lang, origin: c.origin, me: c.me, code, view, error: r === "too_many" ? "too_many_devices" : "bad_request" }), 409);
+      }
+      if (r.accountId !== c.session.accountId) {
+        // Cihazdaki profil kaldı: webdeki hesap (ve oturumu) ona katıldı.
+        const token = await createSession(c.d, r.accountId, agentOf(req));
+        return redirect(`/link/${code}`, [setCookie(SID, token, SESSION_DAYS * 86400)]);
+      }
+      return redirect(`/link/${code}`);
+    }
+  }
+  return json({ error: "bad_request" }, 400);
+}

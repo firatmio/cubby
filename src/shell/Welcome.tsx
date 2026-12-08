@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Laptop, Link2 } from "lucide-react";
 import { useT } from "../i18n";
-import { api, errorMessage, type ProfileView } from "../lib/api";
+import { api, errorMessage, openExternal, type ProfileView } from "../lib/api";
 import { useProfile } from "../store/profileStore";
 import { AvatarPicker } from "../ui/AvatarPicker";
 import { presetUrl } from "../ui/Avatar";
@@ -12,9 +12,6 @@ import { Field, Input } from "../ui/Input";
 import { SkinHead } from "../ui/SkinHead";
 import { useHandleCheck, suggestHandle } from "./useHandleCheck";
 import styles from "./Welcome.module.css";
-
-/** Web hesabı (Aşama 2) gelene kadar "Hesap oluştur" gizli. */
-const WEB_ACCOUNTS = false;
 
 /** Profil oluşturulduktan sonra yüklenecek skin; `url` önizleme (`data:`). */
 type Skin = ({ kind: "file"; path: string } | { kind: "premium"; name: string }) & { url: string };
@@ -34,14 +31,20 @@ export function Welcome() {
   return createPortal(
     <div className={styles.backdrop} role="dialog" aria-modal="true">
       <div className={styles.dialog}>
-        {mode === "create" ? <Create onClose={close} onPair={() => openWelcome("pair")} /> : <Pair onClose={close} onBack={() => openWelcome("create")} />}
+        {mode === "create" ? (
+          <Create onClose={close} onPair={() => openWelcome("pair")} onLink={() => openWelcome("link")} />
+        ) : mode === "pair" ? (
+          <Pair onClose={close} onBack={() => openWelcome("create")} onWeb={() => openWelcome("link")} />
+        ) : (
+          <Link onClose={close} />
+        )}
       </div>
     </div>,
     document.body,
   );
 }
 
-function Create({ onClose, onPair }: { onClose: () => void; onPair: () => void }) {
+function Create({ onClose, onPair, onLink }: { onClose: () => void; onPair: () => void; onLink: () => void }) {
   const t = useT().profile;
   const state = useProfile((s) => s.state);
   const apply = useProfile((s) => s.apply);
@@ -71,7 +74,11 @@ function Create({ onClose, onPair }: { onClose: () => void; onPair: () => void }
     }
   };
 
-  const create = async () => {
+  /**
+   * Profil bu cihazla açılır. "Hesap oluştur"da ardından tarayıcıda hesaba çevrilir: ad, avatar ve skin
+   * burada seçildiği gibi kalır, webde yalnız giriş yolu seçilir.
+   */
+  const create = async (then: "close" | "link") => {
     setBusy(true);
     setError(null);
     try {
@@ -91,7 +98,8 @@ function Create({ onClose, onPair }: { onClose: () => void; onPair: () => void }
           return;
         }
       }
-      onClose();
+      if (then === "link") onLink();
+      else onClose();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -138,22 +146,20 @@ function Create({ onClose, onPair }: { onClose: () => void; onPair: () => void }
       {error && <p className={styles.error}>{error}</p>}
 
       <div className={styles.choices}>
-        <button type="button" className={styles.choice} disabled={!ready} onClick={create}>
+        <button type="button" className={styles.choice} disabled={!ready} onClick={() => create("close")}>
           <Laptop size={20} aria-hidden />
           <span>
             <strong>{t.continueDevice}</strong>
             <small>{t.continueDeviceText}</small>
           </span>
         </button>
-        {WEB_ACCOUNTS && (
-          <button type="button" className={[styles.choice, styles.primary].join(" ")} disabled={!ready}>
-            <Link2 size={20} aria-hidden />
-            <span>
-              <strong>{t.createAccount}</strong>
-              <small>{t.createAccountText}</small>
-            </span>
-          </button>
-        )}
+        <button type="button" className={[styles.choice, styles.primary].join(" ")} disabled={!ready} onClick={() => create("link")}>
+          <Link2 size={20} aria-hidden />
+          <span>
+            <strong>{t.createAccount}</strong>
+            <small>{t.createAccountText}</small>
+          </span>
+        </button>
       </div>
 
       <div className={styles.footer}>
@@ -206,7 +212,7 @@ export function HandleHint({ check }: { check: ReturnType<typeof useHandleCheck>
 }
 
 /** Başka bilgisayardaki hesaba bağlanma: kod gösterilir, onay gelene kadar beklenir. */
-function Pair({ onClose, onBack }: { onClose: () => void; onBack: () => void }) {
+function Pair({ onClose, onBack, onWeb }: { onClose: () => void; onBack: () => void; onWeb: () => void }) {
   const t = useT().profile;
   const apply = useProfile((s) => s.apply);
   const [code, setCode] = useState<string | null>(null);
@@ -292,6 +298,114 @@ function Pair({ onClose, onBack }: { onClose: () => void; onBack: () => void }) 
           <Button size="sm" onClick={start}>
             {t.pairNew}
           </Button>
+        )}
+        <Button variant="ghost" size="sm" onClick={onWeb}>
+          {t.pairWeb}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          {t.later}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Webe bağlama: tarayıcıda `/link/KOD` açılır. Hesapsız cihazda orada kaydolunur ya da girilir; hızlı
+ * profilde seçilen giriş yolu profile eklenir. Bağlanınca pencere kapanır.
+ */
+function Link({ onClose }: { onClose: () => void }) {
+  const t = useT().profile;
+  const apply = useProfile((s) => s.apply);
+  const converting = useProfile((s) => !!s.state?.account);
+  const [link, setLink] = useState<{ code: string; url: string } | null>(null);
+  const [status, setStatus] = useState<"pending" | "expired" | "done">("pending");
+  const [handle, setHandle] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const round = useRef(0);
+
+  const start = async () => {
+    const my = ++round.current;
+    setError(null);
+    setLink(null);
+    setStatus("pending");
+    try {
+      const s = await api.linkStart(t.defaultLabel);
+      if (my !== round.current) return;
+      setLink(s);
+      openExternal(s.url);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  useEffect(() => {
+    void start();
+    return () => {
+      round.current++;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!link || status !== "pending") return;
+    const my = round.current;
+    const timer = setInterval(async () => {
+      try {
+        const s = await api.linkStatus();
+        if (my !== round.current) return;
+        if (s.status === "done" && s.view) {
+          apply(s.view);
+          setHandle(s.view.account?.handle ?? null);
+          setStatus("done");
+        } else if (s.status === "expired") {
+          setStatus("expired");
+        }
+      } catch (e) {
+        setError(errorMessage(e));
+      }
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [link, status]);
+
+  useEffect(() => {
+    if (status !== "done") return;
+    const timer = setTimeout(onClose, 1600);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  const pretty = link ? `${link.code.slice(0, 3)}-${link.code.slice(3)}` : null;
+
+  return (
+    <>
+      <h2 className={styles.title}>{t.linkTitle}</h2>
+      <p className={styles.text}>{converting ? t.linkConvertText : t.linkText}</p>
+      <div className={styles.code}>
+        <CodeDisplay code={status === "expired" ? null : pretty} label={t.linkCode} />
+      </div>
+      <p className={styles.status}>
+        {status === "done" && handle ? (
+          <span className={styles.ok}>
+            <Check size={14} aria-hidden /> {t.linkDone(handle)}
+          </span>
+        ) : status === "expired" ? (
+          t.pairExpired
+        ) : link ? (
+          t.pairWaiting
+        ) : null}
+      </p>
+      {error && <p className={styles.error}>{error}</p>}
+      <div className={styles.footer}>
+        {status === "expired" ? (
+          <Button size="sm" onClick={start}>
+            {t.pairNew}
+          </Button>
+        ) : (
+          link &&
+          status === "pending" && (
+            <Button size="sm" variant="ghost" onClick={() => openExternal(link.url)}>
+              {t.linkOpen}
+            </Button>
+          )
         )}
         <Button variant="ghost" size="sm" onClick={onClose}>
           {t.later}

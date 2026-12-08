@@ -289,7 +289,7 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(created["account"]["handle"], handle);
-        // Premium addan skin: yüklenir, /api/avatar aynı baytları verir.
+        // Premium addan skin: yüklenir, /avatar/<hesap>/<sürüm> aynı baytları verir.
         let png = skin::from_premium_name(&http, "jeb_").await.unwrap();
         let (b64, hash) = skin::prepare(&png).unwrap();
         let up = call(
@@ -304,7 +304,7 @@ mod tests {
         assert_eq!(up["account"]["avatar"], "skin");
         let id = up["account"]["id"].as_str().unwrap();
         let served = http
-            .get(format!("{}/api/avatar?id={id}&v=1", web()))
+            .get(format!("{}/avatar/{id}/1", web()))
             .send()
             .await
             .unwrap();
@@ -337,6 +337,20 @@ mod tests {
         assert_eq!(view.account.unwrap().handle, handle);
         assert_eq!(view.devices.len(), 2);
         assert!(view.devices.iter().any(|d| d.this && d.key == b.id()));
+
+        // Webe bağlama: kod alınır, bekler; webdeki "uygulamayla gir"in yanlış kodu reddedilir.
+        let link = go(&http, &a, "link.start", json!({ "label": "Masaüstü" }))
+            .await
+            .unwrap();
+        assert_eq!(link["code"].as_str().unwrap().len(), 6);
+        assert_eq!(
+            go(&http, &a, "link.status", json!({})).await.unwrap()["status"],
+            "pending"
+        );
+        let web_bad = go(&http, &a, "weblogin.approve", json!({ "code": "ZZZZZZ" }))
+            .await
+            .unwrap_err();
+        assert!(web_bad.to_string().starts_with("[BAD_CODE]"));
 
         // Yanlış kod, ikinci cihaz kendini çıkarır, son cihaz çıkarılamaz, hesap silinir.
         let bad = go(&http, &a, "pair.approve", json!({ "code": "ZZZZZZ" }))

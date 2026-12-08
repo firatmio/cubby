@@ -109,3 +109,29 @@ export async function withLock<T>(key: string, fn: () => Promise<T>): Promise<T 
   }
   return null;
 }
+
+/** Webdeki hesap formları (IP başına). */
+export const WEB_RULES: [number, Window][] = [
+  [30, "1 m"],
+  [300, "1 h"],
+];
+/** Giriş kodu gönderme: IP başına ve e-posta başına. */
+export const EMAIL_IP_RULES: [number, Window][] = [[10, "1 h"]];
+export const EMAIL_RULES: [number, Window][] = [
+  [3, "10 m"],
+  [8, "1 d"],
+];
+/** Parola denemesi, e-posta başına. */
+export const PASSWORD_RULES: [number, Window][] = [
+  [10, "1 h"],
+  [30, "1 d"],
+];
+
+/** IP yerine verilen bir anahtar (ör. e-postanın özeti) başına sınır. */
+export async function allowedKey(name: string, key: string, rules: [number, Window][]): Promise<boolean> {
+  for (const [tokens, window] of rules) {
+    const { success } = await limiter(name, tokens, window).limit(key);
+    if (!success) return false;
+  }
+  return true;
+}

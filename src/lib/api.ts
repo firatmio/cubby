@@ -163,6 +163,13 @@ export interface PairStatus {
   view: ProfileView | null;
 }
 
+/** Webe bağlama: tarayıcıda `url` açılır (kayıt/giriş ya da hızlı profili hesaba çevirme). */
+export interface LinkStart {
+  code: string;
+  expiresIn: number;
+  url: string;
+}
+
 export interface AppSettings {
   minecraftDir: string | null;
   useScreenshots: boolean;
@@ -797,6 +804,10 @@ export const api = {
   pairStart: (label: string) => invoke<PairStart>("pair_start", { label }),
   pairStatus: () => invoke<PairStatus>("pair_status"),
   pairApprove: (code: string) => invoke<{ view: ProfileView; added: string }>("pair_approve", { code }),
+  linkStart: (label: string) => invoke<LinkStart>("link_start", { label }),
+  linkStatus: () => invoke<PairStatus>("link_status"),
+  /** Webdeki "Cubby uygulamasıyla gir" kodu; hesabın adını döner. */
+  webloginApprove: (code: string) => invoke<string>("weblogin_approve", { code }),
   deviceRename: (target: string, label: string) => invoke<ProfileView>("device_rename", { target, label }),
   deviceRemove: (target: string) => invoke<ProfileView>("device_remove", { target }),
   profileDelete: () => invoke<ProfileView>("profile_delete"),

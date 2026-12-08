@@ -1432,6 +1432,20 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
           ],
         }),
       };
+    case "link_start":
+      mockPairPolls = 0;
+      return { code: "K7M2QX", expiresIn: 600, url: "http://localhost:3007/link/K7M2QX" };
+    case "link_status": {
+      if (++mockPairPolls < 3) return { status: "pending", view: null };
+      const p = mockProfileLoad();
+      p.account ??= { id: "00000000-0000-4000-8000-000000000001", handle: "firat", displayName: "Fırat", avatar: "preset:3", avatarVersion: 0, profilePublic: false, createdAt: Date.now() / 1000, hasLogin: true };
+      p.account.hasLogin = true;
+      if (!p.devices.length) p.devices.push({ key: MOCK_SELF, label: "Bilgisayarım", addedAt: Date.now() / 1000, lastSeen: Date.now() / 1000, self: true });
+      return { status: "done", view: mockProfileSave(p) };
+    }
+    case "weblogin_approve":
+      if (args.code !== "K7M2QX") throw "[BAD_CODE] Kod bulunamadı ya da süresi doldu. Diğer bilgisayarda yeni kod al.";
+      return mockProfileLoad().account?.handle ?? "";
     case "pair_approve": {
       if (args.code !== "K7M2QX") throw "[BAD_CODE] Kod bulunamadı ya da süresi doldu. Diğer bilgisayarda yeni kod al.";
       const p = mockProfileLoad();

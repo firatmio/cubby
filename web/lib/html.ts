@@ -82,7 +82,7 @@ box-shadow:0 12px 40px rgba(0,0,0,.3)}
 @media (max-width:420px){.cells{font-size:22px}.cells span{width:38px;height:48px}.btn{width:100%}}
 `;
 
-type Head = {
+export type Head = {
   title: string;
   desc: string;
   url: string;
@@ -94,7 +94,11 @@ type Head = {
   noindex?: boolean;
 };
 
-type Shell = {
+export type Shell = {
+  /** Sayfaya özel ek stil. */
+  style?: string;
+  /** Sağ üstte bağlantı yerine hazır HTML (hesap sayfalarında kullanıcı). */
+  topHtml?: string;
   /** Arka plan görseli (kapak); yoksa ışıltı. */
   background?: string | null;
   /** Satır içi betik ve nonce'u. */
@@ -103,7 +107,7 @@ type Shell = {
   topLink?: string;
 };
 
-function layout(lang: Lang, head: Head, shell: Shell, body: string): string {
+export function layout(lang: Lang, head: Head, shell: Shell, body: string): string {
   const e = escapeHtml;
   const bg = shell.background
     ? `<div class="bg" style="background-image:url('${e(shell.background)}')"></div>`
@@ -127,14 +131,14 @@ function layout(lang: Lang, head: Head, shell: Shell, body: string): string {
 <meta name="twitter:card" content="${head.large ? "summary_large_image" : "summary"}">
 <meta name="theme-color" content="#161616">
 <link rel="icon" href="/icon.png">
-<style>${STYLE}</style>
+<style>${STYLE}${shell.style ?? ""}</style>
 </head>
 <body>
 ${bg}
 <div class="scrim"></div>
 <header class="bar">
 <a class="brand" href="/"><img src="/icon.png" alt=""> Cubby</a>
-${shell.topLink ? `<a class="link" href="/">${e(shell.topLink)}</a>` : ""}
+${shell.topHtml ?? (shell.topLink ? `<a class="link" href="/">${e(shell.topLink)}</a>` : "")}
 </header>
 ${body}${shell.script ? `
 <script nonce="${shell.script.nonce}">${shell.script.code}</script>` : ""}
@@ -184,7 +188,7 @@ export function statusLine(
 }
 
 /** Kod hücreleri: K 7 M – 2 Q X. */
-function cells(code: string): string {
+export function cells(code: string): string {
   const c = [...code].map((ch) => `<span>${escapeHtml(ch)}</span>`);
   return `<div class="cells" aria-label="${escapeHtml(formatCode(code))}">${c.slice(0, 3).join("")}<i></i>${c.slice(3).join("")}</div>`;
 }

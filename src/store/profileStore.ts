@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { api, type ProfileState, type ProfileView } from "../lib/api";
 
 /** İlk açılış ekranı: profil oluşturma ya da başka bilgisayardaki hesaba bağlanma. */
-export type WelcomeMode = "create" | "pair";
+export type WelcomeMode = "create" | "pair" | "link";
 
 interface ProfileStore {
   state: ProfileState | null;

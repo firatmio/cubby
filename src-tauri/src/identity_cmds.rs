@@ -39,7 +39,7 @@ pub struct ProfileState {
     pub view: AccountView,
     pub player_name: Option<String>,
     pub prompt_seen: bool,
-    /// Cubby sunucusunun adresi (yüklenen skin `…/api/avatar?id=` adresinden gelir).
+    /// Cubby sunucusunun adresi (yüklenen skin `…/avatar/<hesap>/<sürüm>`'den, hesap sayfası `…/account`).
     pub web: String,
 }
 
@@ -226,6 +226,47 @@ pub async fn pair_approve(app: AppHandle, code: String) -> AppResult<PairApprove
         view: store(&app, &v)?,
         added: v["added"].as_str().unwrap_or_default().to_string(),
     })
+}
+
+/// Webe bağlama: tarayıcı `url`'i açar; orada kaydolunur ya da girilir. Cihazda hızlı profil varsa
+/// girilen yöntem o profile eklenir ("Hesaba çevir").
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkStart {
+    pub code: String,
+    pub expires_in: u64,
+    pub url: String,
+}
+
+#[tauri::command]
+pub async fn link_start(app: AppHandle, label: String) -> AppResult<LinkStart> {
+    let v = call(&app, "link.start", json!({ "label": label }), None).await?;
+    let code = v["code"].as_str().unwrap_or_default().to_string();
+    Ok(LinkStart {
+        url: format!("{}/link/{code}", crate::short_invite::web()),
+        code,
+        expires_in: v["expiresIn"].as_u64().unwrap_or(600),
+    })
+}
+
+/// Bağlandı mı (`pair_status` ile aynı biçim).
+#[tauri::command]
+pub async fn link_status(app: AppHandle) -> AppResult<PairStatus> {
+    let v = call(&app, "link.status", json!({}), None).await?;
+    let status = v["status"].as_str().unwrap_or("expired").to_string();
+    let view = if status == "done" {
+        Some(store(&app, &v)?)
+    } else {
+        None
+    };
+    Ok(PairStatus { status, view })
+}
+
+/// Webdeki "Cubby uygulamasıyla gir" kodu onaylanır; o tarayıcı bu hesapla girer. Hesabın adını döner.
+#[tauri::command]
+pub async fn weblogin_approve(app: AppHandle, code: String) -> AppResult<String> {
+    let v = call(&app, "weblogin.approve", json!({ "code": code }), None).await?;
+    Ok(v["handle"].as_str().unwrap_or_default().to_string())
 }
 
 #[tauri::command]

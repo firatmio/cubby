@@ -1,5 +1,5 @@
 /**
- * GET /api/avatar?id=<hesap>&v=<sürüm> (vercel.json → /api/account?op=avatar): hesabın yüklediği skin (PNG). Hazır kafalar `/heads/preset-N.png`.
+ * GET /avatar/<hesap>/<sürüm> (vercel.json → /api/account?op=avatar&id=…&v=…): hesabın yüklediği skin (PNG). Hazır kafalar `/heads/preset-N.png`.
  * Adres sürümle değiştiği için uzun süre önbellekte kalabilir.
  */
 

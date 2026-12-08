@@ -17,7 +17,7 @@ export const presetUrl = (n: number) => PRESETS[n] ?? PRESETS[0];
 export function avatarUrl(avatar: string, id: string | null, version: number, web: string | null): string | null {
   const m = /^preset:(\d)$/.exec(avatar);
   if (m) return presetUrl(Number(m[1]));
-  if (avatar === "skin" && id && web) return `${web}/api/avatar?id=${id}&v=${version}`;
+  if (avatar === "skin" && id && web) return `${web}/avatar/${id}/${version}`;
   return presetUrl(0);
 }
 

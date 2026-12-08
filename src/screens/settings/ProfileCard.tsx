@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Laptop, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ExternalLink, Globe, Laptop, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useT } from "../../i18n";
-import { api, errorMessage, type ProfileDevice, type ProfileView } from "../../lib/api";
+import { api, errorMessage, openExternal, type ProfileDevice, type ProfileView } from "../../lib/api";
 import { relativeTime } from "../../lib/format";
 import { useProfile } from "../../store/profileStore";
 import { Avatar, avatarUrl } from "../../ui/Avatar";
@@ -29,6 +29,7 @@ export function ProfileCard() {
   const openWelcome = useProfile((s) => s.openWelcome);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -105,6 +106,49 @@ export function ProfileCard() {
           onPremium={(name) => run(() => api.profileSkinPremium(name))}
         />
       )}
+
+      <div className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h4>{t.webTitle}</h4>
+        </div>
+        <p className={sections.dim}>{account.hasLogin ? t.webManageText : t.webConvertText}</p>
+        <div className={sections.row}>
+          {account.hasLogin ? (
+            <Button size="sm" icon={ExternalLink} onClick={() => state?.web && openExternal(`${state.web}/account`)}>
+              {t.webManage}
+            </Button>
+          ) : (
+            <Button size="sm" variant="primary" icon={Link2} disabled={busy || !!state?.offline} onClick={() => openWelcome("link")}>
+              {t.webConvert}
+            </Button>
+          )}
+          {!approving && (
+            <Button size="sm" variant="ghost" icon={Globe} disabled={busy || !!state?.offline} onClick={() => setApproving(true)}>
+              {t.webApprove}
+            </Button>
+          )}
+        </div>
+        {approving && (
+          <ApproveWeb
+            busy={busy}
+            onCancel={() => setApproving(false)}
+            onApprove={async (code) => {
+              setBusy(true);
+              setError(null);
+              setNote(null);
+              try {
+                const handle = await api.webloginApprove(code);
+                setNote(t.webApproved(handle));
+                setApproving(false);
+              } catch (e) {
+                setError(errorMessage(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        )}
+      </div>
 
       <div className={styles.section}>
         <div className={styles.sectionHead}>
@@ -315,6 +359,27 @@ function AddDevice({ busy, onCancel, onAdd }: { busy: boolean; onCancel: () => v
       <div className={sections.row}>
         <Button size="sm" variant="primary" loading={busy} disabled={code.length !== 6} onClick={() => onAdd(code)}>
           {t.addDeviceGo}
+        </Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+          {all.common.cancel}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Webdeki "Cubby uygulamasıyla gir" kodu: onaylanınca o tarayıcı bu hesapla girer. */
+function ApproveWeb({ busy, onCancel, onApprove }: { busy: boolean; onCancel: () => void; onApprove: (code: string) => void }) {
+  const all = useT();
+  const t = all.profile;
+  const [code, setCode] = useState("");
+  return (
+    <div className={styles.add}>
+      <p className={sections.dim}>{t.webApproveText}</p>
+      <CodeInput initial="" onChange={setCode} onComplete={(c) => onApprove(c)} onEnter={() => code.length === 6 && onApprove(code)} disabled={busy} />
+      <div className={sections.row}>
+        <Button size="sm" variant="primary" loading={busy} disabled={code.length !== 6} onClick={() => onApprove(code)}>
+          {t.webApproveGo}
         </Button>
         <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
           {all.common.cancel}

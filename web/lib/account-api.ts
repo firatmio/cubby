@@ -12,6 +12,9 @@
  * - `handle.check {handle}`
  * - `pair.start {label}` (hesapsız cihaz): kod; `pair.status`: onaylandı mı.
  * - `pair.approve {code}` (hesaplı cihaz): o kodu bekleyen cihaz bu hesaba eklenir.
+ * - `link.start {label}`: webde hesap açmak/girmek ya da bu cihazın profilini hesaba çevirmek için kod;
+ *   tarayıcı `/link/KOD`'u açar. `link.status`: bağlandı mı.
+ * - `weblogin.approve {code}` (hesaplı cihaz): webdeki "Cubby uygulamasıyla gir" kodu onaylanır.
  */
 
 import {
@@ -36,6 +39,8 @@ import { isDevice, type SignedBase } from "./signed.js";
 
 /** Eşleme kodu bu kadar geçerli. */
 export const PAIR_TTL_SECONDS = 10 * 60;
+/** Webe bağlama ve "uygulamayla gir" kodları da aynı süre geçerli. */
+export const LINK_TTL = PAIR_TTL_SECONDS;
 
 export interface Kv {
   get<T>(key: string): Promise<T | null>;
@@ -58,6 +63,26 @@ export interface Pairing {
 export const pairKey = (code: string) => `pair:${code}`;
 export const pairDeviceKey = (device: string) => `pairdev:${device}`;
 
+/** Uygulamadan webe bağlama (`/link/KOD`). */
+export interface LinkRecord {
+  device: string;
+  label: string;
+  /** Kod alındığında cihazın hesabı (hızlı profil) ya da null. */
+  account: string | null;
+  /** Bağlanınca cihazın hesabı. */
+  done: string | null;
+}
+export const linkKey = (code: string) => `link:${code}`;
+export const linkDeviceKey = (device: string) => `linkdev:${device}`;
+
+/** Webde "Cubby uygulamasıyla gir": tarayıcı kodu gösterir, uygulama onaylar. */
+export interface AppLogin {
+  /** Tarayıcının çerezindeki gizli değerin özeti: kodu gören başkası oturumu alamasın. */
+  secret: string;
+  account: string | null;
+}
+export const appLoginKey = (code: string) => `applogin:${code}`;
+
 export type Payload = SignedBase & Record<string, unknown>;
 export type Reply = { status: number; body: unknown };
 
@@ -77,6 +102,9 @@ export const ACCOUNT_ACTIONS = [
   "pair.start",
   "pair.status",
   "pair.approve",
+  "link.start",
+  "link.status",
+  "weblogin.approve",
 ] as const;
 
 async function sha256Hex(b: Uint8Array): Promise<string> {
@@ -85,7 +113,7 @@ async function sha256Hex(b: Uint8Array): Promise<string> {
 }
 
 /** Ad geçerli ve alınabilir mi; değilse hatanın adı. */
-async function checkHandle(d: Db, v: unknown, self: string | null): Promise<string | { error: string }> {
+export async function checkHandle(d: Db, v: unknown, self: string | null): Promise<string | { error: string }> {
   const h = normalizeHandle(v);
   if (!h) return { error: "bad_handle" };
   if (isReserved(h)) return { error: "handle_reserved" };
@@ -109,7 +137,9 @@ export function uniqueLabel(label: string, taken: string[]): string {
 }
 
 export async function runAction(p: Payload, body: Record<string, unknown>, { db: d, kv }: Deps): Promise<Reply> {
-  const me = p.action === "pair.start" || p.action === "pair.status" ? null : await accountByDevice(d, p.device);
+  const me = p.action === "pair.start" || p.action === "pair.status" || p.action === "link.status"
+    ? null
+    : await accountByDevice(d, p.device);
   switch (p.action) {
     case "account.me":
       return ok(me ? await withDevices(d, me, p.device) : { account: null });
@@ -134,6 +164,7 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
   }
 
   if (p.action.startsWith("pair.")) return pair(p, me, { db: d, kv });
+  if (p.action.startsWith("link.") || p.action === "weblogin.approve") return link(p, me, { db: d, kv });
   if (!me) return fail("no_account", 404);
 
   switch (p.action) {
@@ -234,6 +265,43 @@ async function pair(p: Payload, me: Account | null, { db: d, kv }: Deps): Promis
       await kv.set(pairKey(code), { ...v, account: me.id }, { ex: PAIR_TTL_SECONDS });
       const added = (await listDevices(d, me.id)).find((x) => x.key === v.device)?.label ?? v.label;
       return ok({ ...(await withDevices(d, me, p.device)), added });
+    }
+  }
+  return fail("bad_request");
+}
+
+async function link(p: Payload, me: Account | null, { db: d, kv }: Deps): Promise<Reply> {
+  switch (p.action) {
+    case "link.start": {
+      const label = cleanLabel(p.label);
+      if (!label) return fail("bad_request");
+      const old = await kv.get<string>(linkDeviceKey(p.device));
+      if (old) await kv.del(linkKey(old));
+      const code = newCode();
+      const v: LinkRecord = { device: p.device, label, account: me?.id ?? null, done: null };
+      await kv.set(linkKey(code), v, { ex: PAIR_TTL_SECONDS });
+      await kv.set(linkDeviceKey(p.device), code, { ex: PAIR_TTL_SECONDS });
+      return ok({ code, expiresIn: PAIR_TTL_SECONDS });
+    }
+
+    case "link.status": {
+      const code = await kv.get<string>(linkDeviceKey(p.device));
+      const v = code ? await kv.get<LinkRecord>(linkKey(code)) : null;
+      if (!code || !v || v.device !== p.device) return ok({ status: "expired" });
+      if (!v.done) return ok({ status: "pending" });
+      await kv.del(linkKey(code));
+      await kv.del(linkDeviceKey(p.device));
+      const a = await accountByDevice(d, p.device);
+      return ok(a ? { status: "done", ...(await withDevices(d, a, p.device)) } : { status: "expired" });
+    }
+
+    case "weblogin.approve": {
+      if (!me) return fail("no_account", 404);
+      const code = normalizeCode(typeof p.code === "string" ? p.code : null);
+      const v = code ? await kv.get<AppLogin>(appLoginKey(code)) : null;
+      if (!code || !v || v.account) return fail("bad_code", 404);
+      await kv.set(appLoginKey(code), { ...v, account: me.id }, { ex: PAIR_TTL_SECONDS });
+      return ok({ handle: me.handle });
     }
   }
   return fail("bad_request");
