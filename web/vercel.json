@@ -88,6 +88,10 @@
       "destination": "/api/join"
     },
     {
+      "source": "/@:handle/add",
+      "destination": "/api/account?op=user&h=:handle&add=1"
+    },
+    {
       "source": "/@:handle",
       "destination": "/api/account?op=user&h=:handle"
     },

@@ -1,5 +1,6 @@
 import { listen as tauriListen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store/appStore";
+import { useFriends } from "../store/friendsStore";
 import {
   api,
   IS_MOCK,
@@ -19,6 +20,8 @@ import {
   type JoinedWorld,
   type Pregen,
   type BoostView,
+  type FriendsFresh,
+  type FriendsView,
 } from "./api";
 
 type Unlisten = () => void;
@@ -56,6 +59,9 @@ const EVENT_GAME_PROGRESS = "game://progress";
 const EVENT_GAME_STATE = "game://state";
 const EVENT_INVITE = "join://invite";
 const EVENT_UPDATE = "update://state";
+const EVENT_FRIENDS_CHANGED = "friends://changed";
+const EVENT_FRIENDS_NEW = "friends://new";
+const EVENT_FRIENDS_OPEN = "friends://open";
 /** Kısa davet kodu kendiliğinden yenilendi (join_cmds.rs). */
 export const EVENT_INVITE_SHORT = "invite://short";
 
@@ -146,6 +152,13 @@ export async function bindBackendEvents(): Promise<() => void> {
     listen<{ id: string; status: JoinStatus }>(EVENT_JOIN_STATUS, ({ payload }) => {
       store().setJoinStatus(payload.id, payload.status);
     }),
+    // Arkadaşlar (friends.rs): liste değişti, yeni istek/davet geldi, bildirimden dönüldü.
+    listen<FriendsView>(EVENT_FRIENDS_CHANGED, ({ payload }) => useFriends.getState().setView(payload)),
+    listen<FriendsFresh>(EVENT_FRIENDS_NEW, ({ payload }) => {
+      // Panel zaten açıksa kısa bildirim gerekmez.
+      if (store().sheet !== "friends") useFriends.getState().showToast(payload);
+    }),
+    listen(EVENT_FRIENDS_OPEN, () => store().openSheet("friends")),
     // Davet linkine tıklandı: bekleyen daveti al, Katıl penceresini aç.
     listen(EVENT_INVITE, () => {
       api

@@ -17,6 +17,11 @@
  * - `weblogin.approve {code}` (hesaplı cihaz): webdeki "Cubby uygulamasıyla gir" kodu onaylanır.
  * - `invite.attach {code, owner, listed}`: kısa davet bu cihazın hesabına bağlanır (hesap yoksa bağ
  *   çözülür); `listed` ise dünya profilde görünür. `owner` davetin sahiplik anahtarı.
+ * - `friends.list`: arkadaşlar (durumlarıyla), gelen/giden istekler ve dünya davetleri.
+ * - `friends.request {handle}`, `friends.accept|decline|cancel|remove {account}`
+ * - `friends.invite {to, code, owner}`: arkadaşı kendi dünyana çağırır; `friends.dismiss {id}`.
+ * - `friends.suggest {devices}`: dünyana katılmış cihazların hesapları.
+ * - `presence.beat {state, world?}`, `presence.hide`: arkadaşlara görünen durum.
  */
 
 import {
@@ -37,6 +42,21 @@ import type { Db } from "./db.js";
 import { cleanDisplay, cleanLabel, isReserved, normalizeHandle, parseAvatar } from "./handle.js";
 import { decodeBase64 } from "./meta.js";
 import { isSkinPng } from "./png.js";
+import { avatarUrl } from "./avatar.js";
+import {
+  acceptRequest,
+  cancelRequest,
+  declineRequest,
+  dismissInvite,
+  friendsOf,
+  hidePresence,
+  parsePresence,
+  removeFriend,
+  requestFriend,
+  sendInvite,
+  setPresence,
+  suggestions,
+} from "./friends.js";
 import { attachInvite } from "./profile.js";
 import { isDevice, type SignedBase } from "./signed.js";
 
@@ -54,6 +74,8 @@ export interface Kv {
 export interface Deps {
   db: Db;
   kv: Kv;
+  /** Hesap başına sınır (ör. günde 30 arkadaşlık isteği); verilmezse sınırsız (testler). */
+  limit?: (name: string, key: string) => Promise<boolean>;
 }
 
 export interface Pairing {
@@ -109,7 +131,21 @@ export const ACCOUNT_ACTIONS = [
   "link.status",
   "weblogin.approve",
   "invite.attach",
+  "friends.list",
+  "friends.request",
+  "friends.accept",
+  "friends.decline",
+  "friends.cancel",
+  "friends.remove",
+  "friends.invite",
+  "friends.dismiss",
+  "friends.suggest",
+  "presence.beat",
+  "presence.hide",
 ] as const;
+
+/** Uygulamanın düzenli yokladığı eylemler: ayrı (geniş) hız sınırı kovası. */
+export const POLL_ACTIONS: readonly string[] = ["friends.list", "presence.beat", "presence.hide"];
 
 async function sha256Hex(b: Uint8Array): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", b as BufferSource);
@@ -140,7 +176,7 @@ export function uniqueLabel(label: string, taken: string[]): string {
   }
 }
 
-export async function runAction(p: Payload, body: Record<string, unknown>, { db: d, kv }: Deps): Promise<Reply> {
+export async function runAction(p: Payload, body: Record<string, unknown>, { db: d, kv, limit }: Deps): Promise<Reply> {
   const me = p.action === "pair.start" || p.action === "pair.status" || p.action === "link.status"
     ? null
     : await accountByDevice(d, p.device);
@@ -175,6 +211,7 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
     return ok({ ok: true });
   }
   if (!me) return fail("no_account", 404);
+  if (p.action.startsWith("friends.") || p.action.startsWith("presence.")) return friends(p, me, { db: d, kv, limit });
 
   switch (p.action) {
     case "account.update": {
@@ -233,6 +270,59 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
     case "account.delete":
       await deleteAccount(d, me.id);
       return ok({ account: null });
+  }
+  return fail("bad_request");
+}
+
+const nowSec = () => Math.floor(Date.now() / 1000);
+
+async function friends(p: Payload, me: Account, { db: d, kv, limit }: Deps): Promise<Reply> {
+  const now = nowSec();
+  const done = (r: boolean) => (r ? ok({ ok: true }) : fail("not_found", 404));
+  switch (p.action) {
+    case "friends.list":
+      return ok(await friendsOf(d, kv, me.id, now));
+    case "friends.request": {
+      const h = normalizeHandle(p.handle);
+      if (!h) return fail("bad_handle");
+      if (limit && !(await limit("friendreq", me.id))) return fail("rate_limited", 429);
+      const r = await requestFriend(d, me.id, h);
+      if (r === "sent" || r === "accepted") return ok({ status: r });
+      return fail(r, r === "not_found" ? 404 : r === "self" ? 400 : 409);
+    }
+    case "friends.accept": {
+      const r = await acceptRequest(d, me.id, p.account);
+      return r === "ok" ? ok({ ok: true }) : fail(r, r === "not_found" ? 404 : 409);
+    }
+    case "friends.decline":
+      return done(await declineRequest(d, me.id, p.account));
+    case "friends.cancel":
+      return done(await cancelRequest(d, me.id, p.account));
+    case "friends.remove":
+      return done(await removeFriend(d, kv, me.id, p.account));
+    case "friends.invite": {
+      if (limit && !(await limit("friendinv", me.id))) return fail("rate_limited", 429);
+      const from = { id: me.id, handle: me.handle, name: me.displayName, avatar: avatarUrl(me) };
+      const r = await sendInvite(d, kv, from, p.to, p.code, p.owner, now);
+      if (r === "ok") return ok({ ok: true });
+      return fail(r, r === "not_found" ? 404 : r === "forbidden" ? 403 : r === "not_friend" ? 409 : 400);
+    }
+    case "friends.dismiss":
+      await dismissInvite(kv, me.id, p.id, now);
+      return ok({ ok: true });
+    case "friends.suggest": {
+      const list = await suggestions(d, me.id, p.devices);
+      return list ? ok({ suggestions: list }) : fail("bad_request");
+    }
+    case "presence.beat": {
+      const presence = parsePresence(p.state, p.world, now);
+      if (!presence) return fail("bad_request");
+      await setPresence(kv, me.id, presence);
+      return ok({ ok: true });
+    }
+    case "presence.hide":
+      await hidePresence(kv, me.id);
+      return ok({ ok: true });
   }
   return fail("bad_request");
 }

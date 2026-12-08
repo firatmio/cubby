@@ -114,6 +114,12 @@ export async function withLock<T>(key: string, fn: () => Promise<T>): Promise<T 
   return null;
 }
 
+/** Arkadaşlık isteği ve dünya daveti: hesap başına. */
+export const FRIEND_RULES: [number, Window][] = [
+  [10, "1 m"],
+  [30, "1 d"],
+];
+
 /** Webdeki hesap formları (IP başına). */
 export const WEB_RULES: [number, Window][] = [
   [30, "1 m"],

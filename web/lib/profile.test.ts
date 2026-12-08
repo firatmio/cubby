@@ -137,14 +137,15 @@ describe("profil sayfası (PGlite)", () => {
     const owner = await invite(kv, "K7M2QX");
     await attachInvite(kv, a.id, "K7M2QX", owner, true);
     const preview = (await loadPreview("K7M2QX", { kv, db: d }))!;
-    const own = profilePage({ lang: "tr", origin: "https://x", me: a, account: a, own: true, worlds: [{ code: "K7M2QX", preview }] });
+    const own = profilePage({ lang: "tr", origin: "https://x", me: a, account: a, own: true, worlds: [{ code: "K7M2QX", preview }], relation: "self" });
     expect(own).toContain("Profilin gizli");
     expect(own).toContain('href="/join/K7M2QX"');
     expect(own).toContain("&lt;b&gt;Fırat&lt;/b&gt;");
     expect(own).not.toContain("<b>Fırat</b>");
     expect(own).toContain('name="robots" content="noindex"');
 
-    const pub = profilePage({ lang: "en", origin: "https://x", account: { ...a, profilePublic: true }, own: false, worlds: [] });
+    const pub = profilePage({ lang: "en", origin: "https://x", account: { ...a, profilePublic: true }, own: false, worlds: [], relation: null });
+    expect(pub).toContain('href="/@firat/add"');
     expect(pub).not.toContain("noindex");
     expect(pub).not.toContain("Make public");
     expect(pub).toContain("No worlds on this profile yet.");

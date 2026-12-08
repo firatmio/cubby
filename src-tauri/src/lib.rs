@@ -13,6 +13,8 @@ mod content_cmds;
 mod covers;
 mod download;
 mod error;
+mod friends;
+mod friends_cmds;
 mod game;
 mod game_cmds;
 mod hash;
@@ -202,12 +204,15 @@ pub fn run() {
     let app = tauri::Builder::default()
         // İkinci kopya açılırsa mevcut pencere öne gelir; `deep-link` özelliği linki buraya iletir.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            focus_main(app)
+            focus_main(app);
+            // Windows bildirimine tıklanınca uygulama yeniden çağrılır: Arkadaşlar açılsın.
+            friends::on_focus(app);
         }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
         .setup({
             let http = http.clone();
             move |app| {
@@ -242,6 +247,8 @@ pub fn run() {
                 app.manage(p2p);
                 app.manage(joins);
                 shared::host::install(app.handle());
+                // Arkadaşlar: durum ve liste döngüsü (hesap, sunucular ve katılınan dünyalar hazır).
+                friends::install(app.handle(), &data);
 
                 app.manage(PendingInvite::default());
                 app.manage(mods_cmds::ModIcons::default());
@@ -295,6 +302,7 @@ pub fn run() {
             // Pencere öne gelince güncellemeye (eskiyse) hemen bakılır.
             if let WindowEvent::Focused(true) = event {
                 updates::nudge(window.app_handle());
+                friends::on_focus(window.app_handle());
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let app = window.app_handle();
@@ -325,6 +333,16 @@ pub fn run() {
             identity_cmds::device_rename,
             identity_cmds::device_remove,
             identity_cmds::profile_delete,
+            friends_cmds::friends_view,
+            friends_cmds::friend_request,
+            friends_cmds::friend_accept,
+            friends_cmds::friend_decline,
+            friends_cmds::friend_cancel,
+            friends_cmds::friend_remove,
+            friends_cmds::friend_invite,
+            friends_cmds::friend_dismiss,
+            friends_cmds::friend_suggestions,
+            friends_cmds::friends_link,
             commands::system_info,
             commands::list_game_versions,
             commands::list_loader_versions,

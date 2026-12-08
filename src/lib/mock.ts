@@ -659,6 +659,30 @@ function mockProfileSave(p: MockProfile) {
 }
 let mockPairPolls = 0;
 
+// Arkadaşlar. localStorage.mockFriends: "empty" (hiç arkadaş yok) ya da boş (dolu liste).
+const fp = (id: string, handle: string, name: string, n: number, at?: number) => ({ id, handle, name, avatar: `/heads/preset-${n}.png`, ...(at ? { at } : {}) });
+const mockFriends = (() => {
+  if (typeof localStorage !== "undefined" && localStorage.getItem("mockFriends") === "empty")
+    return { friends: [] as any[], incoming: [] as any[], outgoing: [] as any[], invites: [] as any[] };
+  // Sunucu gibi saniye.
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    friends: [
+      { ...fp("f-ayse", "ayse", "Ayşe", 2), presence: { state: "hosting", world: { name: "Kuzey Köyü", code: "K7M2QX", players: 3, max: 10 }, at: now } },
+      { ...fp("f-can", "can.42", "Can", 4), presence: { state: "playing", world: { name: "Ayşe'nin dünyası", players: 0, max: 0 }, at: now } },
+      { ...fp("f-mert", "mert", "Mert", 1), presence: { state: "online", world: null, at: now } },
+      { ...fp("f-zeynep", "zeynep_", "Zeynep", 6), presence: null },
+      { ...fp("f-efe", "efe", "", 3), presence: null },
+    ] as any[],
+    incoming: [fp("r-deniz", "deniz", "Deniz", 5, now - 25 * 60)] as any[],
+    outgoing: [fp("o-ali", "ali_k", "Ali", 7, now - 3 * 3600)] as any[],
+    invites: [{ id: "inv-1", from: fp("f-ayse", "ayse", "Ayşe", 2), code: "K7M2QX", world: "Kuzey Köyü", at: now - 4 * 60 }] as any[],
+  };
+})();
+let mockFriendsNewSent = false;
+const friendsView = () => ({ account: !!mockProfileLoad().account, loaded: true, offline: false, ...structuredClone(mockFriends) });
+const pushFriends = () => emit("friends://changed", friendsView());
+
 export async function mockInvoke(cmd: string, args: Record<string, any> = {}): Promise<unknown> {
   await sleep(150);
   switch (cmd) {
@@ -1384,6 +1408,60 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       return args.id === "mock-2" ? { lastPlayedAt: null, totalMs: 0 } : { lastPlayedAt: Date.now() - 26 * HOUR, totalMs: 7.5 * HOUR };
     case "lan_address":
       return `192.168.1.24:${byId(args.id).port}`;
+    case "friends_view": {
+      // Bir kez: birkaç saniye sonra yeni bir istek gelir (uygulama içi bildirim).
+      if (!mockFriendsNewSent && mockFriends.friends.length) {
+        mockFriendsNewSent = true;
+        setTimeout(() => {
+          const p = fp("r-selin", "selin", "Selin", 0, Math.floor(Date.now() / 1000));
+          mockFriends.incoming.unshift(p);
+          pushFriends();
+          emit("friends://new", { requests: [p], invites: [] });
+        }, 6000);
+      }
+      return friendsView();
+    }
+    case "friend_request": {
+      const h = String(args.handle).toLowerCase();
+      if (h === "steve") {
+        mockFriends.outgoing.push(fp("o-steve", "steve", "Steve", 1, Math.floor(Date.now() / 1000)));
+        return "sent";
+      }
+      const inc = mockFriends.incoming.find((p) => p.handle === h);
+      if (inc) {
+        mockFriends.incoming = mockFriends.incoming.filter((p) => p !== inc);
+        mockFriends.friends.push({ ...inc, at: undefined, presence: null });
+        return "accepted";
+      }
+      mockFriends.outgoing.push(fp(`o-${h}`, h, "", 3, Math.floor(Date.now() / 1000)));
+      return "sent";
+    }
+    case "friend_accept": {
+      const p = mockFriends.incoming.find((x) => x.id === args.account);
+      if (!p) throw "[NOT_FOUND] Bu istek artık yok.";
+      mockFriends.incoming = mockFriends.incoming.filter((x) => x !== p);
+      mockFriends.friends.push({ ...p, at: undefined, presence: { state: "online", world: null, at: Math.floor(Date.now() / 1000) } });
+      return friendsView();
+    }
+    case "friend_decline":
+      mockFriends.incoming = mockFriends.incoming.filter((x) => x.id !== args.account);
+      return friendsView();
+    case "friend_cancel":
+      mockFriends.outgoing = mockFriends.outgoing.filter((x) => x.id !== args.account);
+      return friendsView();
+    case "friend_remove":
+      mockFriends.friends = mockFriends.friends.filter((x) => x.id !== args.account);
+      return friendsView();
+    case "friend_dismiss":
+      mockFriends.invites = mockFriends.invites.filter((x) => x.id !== args.id);
+      return friendsView();
+    case "friend_invite":
+      await sleep(400);
+      return null;
+    case "friend_suggestions":
+      return mockFriends.friends.length ? [fp("s-kerem", "kerem", "Kerem", 4), fp("s-ela", "ela.mc", "Ela", 2)] : [];
+    case "friends_link":
+      return `https://cubby.quacomes.com/@${mockProfileLoad().account?.handle ?? "firat"}/add`;
     case "profile_view":
       return { ...mockProfileLoad(), offline: false, playerName: "Firat_Mio", promptSeen: localStorage.getItem("mockProfile") !== "none", web: "https://cubby.quacomes.com" };
     case "profile_prompt_seen":
@@ -1392,7 +1470,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       const h = String(args.handle).toLowerCase();
       if (!/^[a-z0-9](?:[a-z0-9_]|\.(?!\.))*[a-z0-9_]$/.test(h) || h.length < 3) return { available: false, handle: null, reason: "bad_handle" };
       if (["admin", "cubby"].includes(h)) return { available: false, handle: null, reason: "handle_reserved" };
-      if (h === "steve") return { available: false, handle: null, reason: "handle_taken" };
+      if (["steve", "selin", "deniz", "kerem", "ela.mc", "ayse"].includes(h)) return { available: false, handle: null, reason: "handle_taken" };
       return { available: true, handle: h, reason: null };
     }
     case "profile_create":

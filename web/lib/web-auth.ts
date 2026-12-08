@@ -57,7 +57,7 @@ const signupKey = (token: string) => `signup:${token}`;
 /** Güvenli dönüş adresi: yalnız kendi sayfalarımız. */
 export function safeNext(v: unknown): string | null {
   if (typeof v !== "string") return null;
-  return /^\/(account|link\/[A-Z2-9]{6})$/.test(v) ? v : null;
+  return /^\/(account|link\/[A-Z2-9]{6}|@[a-z0-9_.]{3,20}\/add)$/.test(v) ? v : null;
 }
 
 const linkCodeOf = (next: string | null) => (next?.startsWith("/link/") ? normalizeCode(next.slice(6)) : null);

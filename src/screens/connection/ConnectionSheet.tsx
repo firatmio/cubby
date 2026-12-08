@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, Check, ChevronDown, Copy, Link2, Loader2, RotateCcw } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Copy, Link2, Loader2, RotateCcw, Send } from "lucide-react";
 import { api, errorMessage, type AccessView, type Instance, type InviteLinks, type Route } from "../../lib/api";
 import { EVENT_INVITE_SHORT, listen } from "../../lib/events";
 import { useT } from "../../i18n";
 import { rise, spring } from "../../lib/motion";
 import { useAppStore, useSelected, useServer } from "../../store/appStore";
 import { useProfile } from "../../store/profileStore";
+import { useFriends } from "../../store/friendsStore";
+import { PersonAvatar } from "../../ui/Avatar";
+import { presenceLine, sortFriends } from "../friends/friendsLib";
 import { Button } from "../../ui/Button";
 import { CodeDisplay } from "../../ui/CodeCells";
 import { Dialog } from "../../ui/Dialog";
@@ -202,6 +205,70 @@ function ProfileListing({ instance }: { instance: Instance }) {
   );
 }
 
+/** "Arkadaşını davet et": çevrimiçi arkadaşlar, tek tıkla davet (yalnız hesap varsa). */
+function InviteFriends({ instance }: { instance: Instance }) {
+  const account = useProfile((s) => s.state?.account ?? null);
+  const view = useFriends((s) => s.view);
+  const openSheet = useAppStore((s) => s.openSheet);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [sent, setSent] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const t = useT().friends;
+
+  if (!account || !view?.account || instance.shared?.role === "member") return null;
+  const online = sortFriends(view.friends).filter((f) => f.presence);
+
+  const invite = async (id: string) => {
+    setBusy(id);
+    setError(null);
+    try {
+      await api.friendInvite(id, instance.id);
+      setSent((s) => [...s, id]);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className={styles.friends}>
+      <div className={styles.friendsHead}>
+        <h3>{t.inviteFriends}</h3>
+        <button type="button" className={styles.quiet} onClick={() => openSheet("friends")}>
+          {t.openFriends}
+        </button>
+      </div>
+      {online.length === 0 ? (
+        <p className={styles.hint}>{view.friends.length ? t.noOnline : t.empty}</p>
+      ) : (
+        <>
+          <p className={styles.hint}>{t.inviteFriendsText}</p>
+          {online.map((f) => (
+            <div key={f.id} className={styles.friend}>
+              <PersonAvatar avatar={f.avatar} size={28} />
+              <div className={styles.friendWho}>
+                <strong>{f.name || `@${f.handle}`}</strong>
+                <span>{presenceLine(f)}</span>
+              </div>
+              {sent.includes(f.id) ? (
+                <span className={styles.sent}>
+                  <Check size={13} aria-hidden /> {t.invited}
+                </span>
+              ) : (
+                <Button size="sm" icon={Send} loading={busy === f.id} disabled={!!busy} onClick={() => invite(f.id)}>
+                  {t.invite}
+                </Button>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+      {error && <p className={styles.error}>{error}</p>}
+    </section>
+  );
+}
+
 /** Modem üzerinden açılan adres (UPnP) ya da neden açılamadığı. */
 function RouterAddress({ route }: { route: Route }) {
   const t = useT().connection;
@@ -351,6 +418,7 @@ export function ConnectionSheet() {
       {instance && (
         <div ref={fade} className={styles.scroll}>
           <Invite id={instance.id} />
+          <InviteFriends instance={instance} />
           <ProfileListing instance={instance} />
           <WithoutCubby id={instance.id} />
         </div>

@@ -111,4 +111,29 @@ describe("hesap uçları", () => {
     expect((await call(a, { action: "account.delete" })).body).toEqual({ account: null });
     expect((await call(a, { action: "account.me" })).body).toEqual({ account: null });
   });
+  test("arkadaş eylemleri: istek, kabul, durum, liste; hesapsız cihaz ve sınır", async () => {
+    const [a, b, c] = [await device(), await device(), await device()];
+    expect((await call(c, { action: "friends.list" })).status).toBe(404);
+    await call(a, { action: "account.create", handle: "ali", name: "Ali", label: "PC" });
+    await call(b, { action: "account.create", handle: "can", name: "Can", label: "PC" });
+
+    expect((await call(a, { action: "friends.request", handle: "@Can" })).body).toEqual({ status: "sent" });
+    expect((await call(a, { action: "friends.request", handle: "yok_boyle" })).status).toBe(404);
+    expect((await call(a, { action: "friends.request", handle: "!!" })).status).toBe(400);
+    const incoming = ((await call(b, { action: "friends.list" })).body as { incoming: { id: string }[] }).incoming;
+    expect((await call(b, { action: "friends.accept", account: incoming[0].id })).body).toEqual({ ok: true });
+
+    expect((await call(a, { action: "presence.beat", state: "hosting", world: { name: "Ada", players: 1, max: 8 } })).status).toBe(200);
+    expect((await call(a, { action: "presence.beat", state: "uyuyor" })).status).toBe(400);
+    const list = (await call(b, { action: "friends.list" })).body as { friends: { handle: string; presence: { state: string } | null }[] };
+    expect(list.friends).toMatchObject([{ handle: "ali", presence: { state: "hosting" } }]);
+    await call(a, { action: "presence.hide" });
+    expect(((await call(b, { action: "friends.list" })).body as typeof list).friends[0].presence).toBeNull();
+
+    // Hesap başına sınır uygulanır.
+    const body = await b.sign({ action: "friends.request", handle: "ali" });
+    const p = await verifyPayload(body, Math.floor(Date.now() / 1000));
+    const r = await runAction(p as Payload, body, { db: d, kv, limit: async () => false });
+    expect(r).toEqual({ status: 429, body: { error: "rate_limited" } });
+  });
 });

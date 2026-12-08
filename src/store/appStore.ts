@@ -38,7 +38,7 @@ export type Page = "play" | "discover";
 export type DiscoverTab = ContentKind;
 
 /** Sağdan kayan paneller. */
-export type SheetName = "advanced" | "cover" | "settings" | "players" | "world" | "connection";
+export type SheetName = "advanced" | "cover" | "settings" | "players" | "world" | "connection" | "friends";
 
 export interface ServerRuntime {
   status: ServerStatus;

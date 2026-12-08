@@ -6,6 +6,7 @@ import { useAppStore } from "../store/appStore";
 import { IconButton } from "../ui/IconButton";
 import { useT } from "../i18n";
 import { PageSwitch } from "./PageSwitch";
+import { FriendsButton } from "./FriendsButton";
 import { ProfileButton } from "./ProfileButton";
 import { UpdatePill } from "./Update";
 import styles from "./TitleBar.module.css";
@@ -46,6 +47,7 @@ export function TitleBar() {
       {home && <PageSwitch />}
       <div className={styles.actions}>
         <UpdatePill />
+        <FriendsButton />
         <ProfileButton />
         <IconButton icon={Settings} label={t.settings} size="sm" variant="ghost" tipBelow onClick={() => openSheet("settings")} />
         <IconButton icon={Minus} label={t.minimize} size="sm" variant="ghost" tipBelow onClick={() => win()?.minimize()} />

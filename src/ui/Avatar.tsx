@@ -27,3 +27,18 @@ export function Avatar({ profile, size = 32 }: { profile: CubbyProfile | null; s
   const url = profile ? avatarUrl(profile.avatar, profile.id, profile.avatarVersion, web) : null;
   return <SkinHead url={url} size={size} />;
 }
+
+/** Arkadaş listesindeki avatar: sunucunun bağıl adresi (`/heads/preset-2.png`, `/avatar/<id>/<v>`). */
+export function personAvatarUrl(avatar: string, web: string | null): string {
+  const m = /\/heads\/preset-(\d+)\.png$/.exec(avatar);
+  if (m) return presetUrl(Number(m[1]));
+  if (/^https?:\/\//.test(avatar)) return avatar;
+  if (avatar.startsWith("/") && web) return `${web}${avatar}`;
+  return presetUrl(0);
+}
+
+/** Bir arkadaşın (ya da isteğin) avatarı. */
+export function PersonAvatar({ avatar, size = 32 }: { avatar: string; size?: number }) {
+  const web = useProfile((s) => s.state?.web ?? null);
+  return <SkinHead url={personAvatarUrl(avatar, web)} size={size} />;
+}

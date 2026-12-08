@@ -15,6 +15,8 @@ import {
   codePage,
   linkPage,
   loginPage,
+  friendAction,
+  friendAddPage,
   messageCard,
   profilePage,
   signupPage,
@@ -47,8 +49,18 @@ import { burnPasswordTime, hashPassword, passwordProblem, verifyPassword } from 
 import { loadPreview } from "./preview.js";
 import { listedCodes } from "./profile.js";
 import {
+  acceptRequest,
+  cancelRequest,
+  declineRequest,
+  friendsOf,
+  relation,
+  removeFriend,
+  requestFriend,
+} from "./friends.js";
+import {
   EMAIL_IP_RULES,
   EMAIL_RULES,
+  FRIEND_RULES,
   LOOKUP_RULES,
   PASSWORD_RULES,
   WEB_RULES,
@@ -221,7 +233,7 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
 
   switch (op) {
     case "login":
-      if (c.me) return redirect(safeNext(c.jar[NEXT]) ?? "/account");
+      if (c.me) return redirect(safeNext(c.jar[NEXT]) ?? "/account", c.jar[NEXT] ? [clearCookie(NEXT)] : []);
       return html(loginPage(loginOptions(c)));
 
     case "again":
@@ -257,9 +269,14 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
     case "account": {
       if (!c.me || !c.session) return redirect("/login", [setCookie(NEXT, "/account", 900)]);
       const flash = c.jar[FLASH] ?? "";
-      const [devices, logins] = await Promise.all([listDevices(c.d, c.me.id), loginsOf(c.d, c.me.id)]);
+      const [devices, logins, friends] = await Promise.all([
+        listDevices(c.d, c.me.id),
+        loginsOf(c.d, c.me.id),
+        friendsOf(c.d, c.kv, c.me.id, c.now),
+      ]);
       const res = html(
         accountPage({
+          friends,
           lang: c.lang,
           origin: c.origin,
           me: c.me,
@@ -284,11 +301,20 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       if ("moved" in r) return new Response(null, { status: 301, headers: { location: `/@${r.moved}` } });
       const a = r.account;
       const own = c.me?.id === a.id;
-      if (!a.profilePublic && !own) return html(messageCard(c, t.profilePrivateTitle, t.profilePrivateText));
+      const rel = c.me ? await relation(c.d, c.me.id, a.id) : null;
+      // Arkadaş bağlantısı: girişsizse önce giriş, sonra buraya dönülür.
+      if (url.searchParams.get("add") === "1") {
+        if (!c.me || !rel) return redirect("/login", [setCookie(NEXT, `/@${a.handle}/add`, 900)]);
+        return html(friendAddPage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel }));
+      }
+      if (!a.profilePublic && !own) {
+        // Gizli profile de arkadaşlık isteği gönderilebilir (adı bilen biri).
+        return html(messageCard(c, t.profilePrivateTitle, t.profilePrivateText, undefined, friendAction(t, a, rel)));
+      }
       const codes = await listedCodes(c.kv, a.id);
       const previews = await Promise.all(codes.map((code) => loadPreview(code, { kv: c.kv, db: c.d })));
       const worlds = codes.flatMap((code, i) => (previews[i] ? [{ code, preview: previews[i] }] : []));
-      return html(profilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, own, worlds }));
+      return html(profilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, own, worlds, relation: rel }));
     }
 
     case "link": {
@@ -432,6 +458,34 @@ export async function webPost(req: Request, op: string): Promise<Response> {
     case "signout":
       await deleteSession(c.d, c.session.id);
       return redirect("/", [clearCookie(SID)]);
+
+    case "friend.request": {
+      const h = normalizeHandle(f.get("handle"));
+      if (!h) return flashTo("error:bad_request");
+      if (!(await allowedKey("friendreq", c.me.id, FRIEND_RULES))) return flashTo("error:rate_limited");
+      const r = await requestFriend(c.d, c.me.id, h);
+      if (r === "too_many") return flashTo("error:too_many_friends");
+      return redirect(r === "not_found" ? "/account" : `/@${h}`);
+    }
+
+    case "friend.accept": {
+      const r = await acceptRequest(c.d, c.me.id, f.get("account"));
+      if (r === "too_many") return flashTo("error:too_many_friends");
+      const back = normalizeHandle(f.get("back"));
+      return redirect(back ? `/@${back}` : "/account#friends");
+    }
+
+    case "friend.decline":
+      await declineRequest(c.d, c.me.id, f.get("account"));
+      return redirect("/account#friends");
+
+    case "friend.cancel":
+      await cancelRequest(c.d, c.me.id, f.get("account"));
+      return redirect("/account#friends");
+
+    case "friend.remove":
+      await removeFriend(c.d, c.kv, c.me.id, f.get("account"));
+      return redirect("/account#friends");
 
     case "profile.public": {
       await updateProfile(c.d, c.me.id, { profilePublic: true });

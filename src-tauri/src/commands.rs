@@ -825,6 +825,7 @@ pub fn update_settings(
     let lang_changed = settings.language != store.get().language;
     let channel_changed = settings.beta_updates != store.get().beta_updates;
     let name_changed = settings.player_name != store.get().player_name;
+    let invisible_changed = settings.invisible != store.get().invisible;
     let launcher_changed = settings.launcher != store.get().launcher
         || settings.prism_exe != store.get().prism_exe
         || settings.tlauncher_exe != store.get().tlauncher_exe;
@@ -835,6 +836,10 @@ pub fn update_settings(
     }
     if lang_changed {
         crate::refresh_tray(&app);
+    }
+    // "Görünmez" değişti: arkadaşlara hemen yansısın.
+    if invisible_changed {
+        tauri::Manager::state::<crate::friends::Friends>(&app).nudge();
     }
     // Deneme kanalı açılıp kapandı: hangi sürümün geleceği değişti.
     if channel_changed {

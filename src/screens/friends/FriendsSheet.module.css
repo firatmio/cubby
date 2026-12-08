@@ -1,0 +1,190 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-4);
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.card h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md, 15px);
+  font-weight: 600;
+}
+
+.count {
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.addRow > div {
+  flex: 1;
+}
+
+.hint {
+  min-height: 18px;
+  font-size: var(--fs-sm);
+}
+
+.linkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+
+.dim {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+  font-size: var(--fs-sm);
+}
+
+.bad {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+  user-select: text;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.who strong small {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.who > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.wrap .who > span {
+  white-space: normal;
+}
+
+.who > span.live {
+  color: var(--ok);
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.friend {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-1) 0;
+}
+
+.friend + .friend {
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-2);
+}
+
+.avatarWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+.online {
+  background: var(--ok);
+}
+
+.hosting {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+.playing {
+  background: #5aa8ff;
+}
+
+.away {
+  background: var(--text-3);
+}
+
+.picker {
+  margin-left: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.worlds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

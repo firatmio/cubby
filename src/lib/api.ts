@@ -172,6 +172,64 @@ export interface LinkStart {
   url: string;
 }
 
+// ---- Arkadaşlar (`friends_cmds.rs`) ----
+
+/** Listede görünen kişi; `avatar` Cubby sunucusuna göre bağıl adres. */
+export interface FriendPerson {
+  id: string;
+  handle: string;
+  name: string;
+  avatar: string;
+  /** İsteklerde: gönderildiği an (ms). */
+  at?: number;
+}
+
+export interface PresenceWorld {
+  name: string;
+  /** Kısa davet kodu (tiresiz). */
+  code?: string;
+  players: number;
+  max: number;
+}
+
+export interface Presence {
+  state: "online" | "hosting" | "playing";
+  world: PresenceWorld | null;
+  at: number;
+}
+
+export interface Friend extends FriendPerson {
+  presence: Presence | null;
+}
+
+export interface FriendInvite {
+  id: string;
+  from: FriendPerson;
+  code: string;
+  world: string;
+  /** Unix saniye (sunucudan). */
+  at: number;
+}
+
+export interface FriendsView {
+  /** Bu cihaz bir Cubby hesabına bağlı. */
+  account: boolean;
+  /** Sunucudan en az bir kez alındı. */
+  loaded: boolean;
+  /** Sunucuya ulaşılamadı; liste eski. */
+  offline: boolean;
+  friends: Friend[];
+  incoming: FriendPerson[];
+  outgoing: FriendPerson[];
+  invites: FriendInvite[];
+}
+
+/** Yeni gelen istekler ve davetler (uygulama içi bildirim). */
+export interface FriendsFresh {
+  requests: FriendPerson[];
+  invites: FriendInvite[];
+}
+
 export interface AppSettings {
   minecraftDir: string | null;
   useScreenshots: boolean;
@@ -196,6 +254,10 @@ export interface AppSettings {
   accountPromptSeen?: boolean;
   /** TLauncher'ın exe'si (bulunamadıysa oyuncu seçer) */
   tlauncherExe: string | null;
+  /** Arkadaşlar çevrimiçi olduğumu görmesin */
+  invisible?: boolean;
+  /** Yeni istek ve davette Windows bildirimi */
+  friendNotifications?: boolean;
 }
 
 /** Güncellemenin durumu (Rust `updates::Status`). */
@@ -816,6 +878,18 @@ export const api = {
   deviceRename: (target: string, label: string) => invoke<ProfileView>("device_rename", { target, label }),
   deviceRemove: (target: string) => invoke<ProfileView>("device_remove", { target }),
   profileDelete: () => invoke<ProfileView>("profile_delete"),
+  friendsView: (refresh: boolean) => invoke<FriendsView>("friends_view", { refresh }),
+  /** `accepted`: karşı taraf da istemişti, arkadaş olundu. */
+  friendRequest: (handle: string) => invoke<"sent" | "accepted">("friend_request", { handle }),
+  friendAccept: (account: string) => invoke<FriendsView>("friend_accept", { account }),
+  friendDecline: (account: string) => invoke<FriendsView>("friend_decline", { account }),
+  friendCancel: (account: string) => invoke<FriendsView>("friend_cancel", { account }),
+  friendRemove: (account: string) => invoke<FriendsView>("friend_remove", { account }),
+  /** Arkadaşı dünyana çağırır (kısa kod yoksa önce alınır). */
+  friendInvite: (account: string, instanceId: string) => invoke<void>("friend_invite", { account, instanceId }),
+  friendDismiss: (id: string) => invoke<FriendsView>("friend_dismiss", { id }),
+  friendSuggestions: () => invoke<FriendPerson[]>("friend_suggestions"),
+  friendsLink: () => invoke<string>("friends_link"),
   accountStatus: () => invoke<AccountStatus>("account_status"),
   accountLogin: () => invoke<Account>("account_login"),
   accountLogout: () => invoke<void>("account_logout"),

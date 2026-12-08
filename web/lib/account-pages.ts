@@ -12,6 +12,7 @@ import { cells, escapeHtml as e, layout, statusLine } from "./html.js";
 import type { Lang } from "./i18n.js";
 import type { Login } from "./logins.js";
 import type { Provider } from "./oauth.js";
+import type { FriendsView } from "./friends.js";
 import type { InvitePreview } from "./preview.js";
 import type { LinkView } from "./web-auth.js";
 
@@ -70,6 +71,11 @@ details[open] summary{margin-bottom:12px}
 .choice{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line-strong);border-radius:18px}
 .choice div{flex:1}
 .cells{justify-content:center}
+.pill{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1px solid var(--line-strong);border-radius:999px;color:var(--text-2);font-size:14px}
+.pill.on{border-color:rgba(108,192,74,.4);color:var(--accent)}
+.rows .person{display:flex;align-items:center;gap:12px}
+.rows .acts{display:flex;gap:8px}
+input.link{height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:12px;background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:14px}
 .mini{display:flex;justify-content:center;padding:28px 0 36px;font-size:13px}
 .mini a{color:var(--text-3);text-decoration:none}
 .mini a:hover{color:var(--text-2)}
@@ -220,6 +226,7 @@ ${
 
 export interface AccountPageView extends Base {
   me: Account;
+  friends: FriendsView;
   devices: Device[];
   logins: Login[];
   providers: Provider[];
@@ -288,6 +295,7 @@ ${presetPicker(t, a.avatar, a.avatar === "skin" ? avatarUrl(a) : null)}
 <button class="btn primary" type="submit">${e(t.save)}</button>
 </form>
 </section>
+${friendsSection(t, v)}
 <section class="card"><h2>${e(t.devices)}</h2>${devices}</section>
 <section class="card"><h2>${e(t.logins)}</h2>${logins}${add}</section>
 <section class="card">
@@ -299,6 +307,43 @@ ${presetPicker(t, a.avatar, a.avatar === "skin" ? avatarUrl(a) : null)}
 </form>
 </section>
 </div>`,
+  );
+}
+
+function friendsSection(t: AccountText, v: AccountPageView): string {
+  const f = v.friends;
+  const row = (p: { id: string; handle: string; name: string; avatar: string }, acts: string) =>
+    `<li><a class="person user" href="/@${e(p.handle)}">${head(p.avatar, 36)}<span><b>${e(p.name)}</b><small>@${e(p.handle)}</small></span></a><div class="acts">${acts}</div></li>`;
+  const post = (op: string, id: string, label: string, cls = "btn small") =>
+    `<form method="post" action="${action(op)}">${hidden("account", id)}<button class="${cls}" type="submit">${e(label)}</button></form>`;
+  const list = (title: string, items: string[]) => (items.length ? `<h3 class="hint">${e(title)}</h3><ul class="rows">${items.join("")}</ul>` : "");
+  const link = `${v.origin}/@${v.me.handle}/add`;
+  return `<section class="card" id="friends">
+<h2>${e(t.friendsTitle)}</h2>
+${list(t.incomingTitle, f.incoming.map((p) => row(p, post("friend.accept", p.id, t.accept, "btn small primary") + post("friend.decline", p.id, t.decline, "btn small ghost"))))}
+${
+  f.friends.length
+    ? `<ul class="rows">${f.friends.map((p) => row(p, post("friend.remove", p.id, t.remove, "btn small ghost"))).join("")}</ul>`
+    : `<p>${e(t.friendsEmpty)}</p>`
+}
+${list(t.outgoingTitle, f.outgoing.map((p) => row(p, post("friend.cancel", p.id, t.cancelRequest, "btn small ghost"))))}
+<label>${e(t.friendLink)}<input class="link" type="text" readonly value="${e(link)}"><span class="hint">${e(t.friendLinkHint)}</span></label>
+</section>`;
+}
+
+/** Arkadaş bağlantısı (`/@ad/add`): istek göndermeden önce onay. */
+export function friendAddPage(o: Base & { account: Account; relation: Relation }): string {
+  const t = ACCOUNT_TEXT[o.lang];
+  const a = o.account;
+  const self = o.relation === "self";
+  return page(
+    o,
+    t.addTitle(a.handle),
+    `<section class="card">
+<div class="who">${head(avatarUrl(a), 64)}<div><b>${e(a.displayName)}</b><span>@${e(a.handle)}</span></div></div>
+<p>${e(self ? t.addSelf : t.addText(a.handle))}</p>
+<div class="row">${friendAction(t, a, o.relation)}<a class="btn small ghost" href="/@${e(a.handle)}">${e(t.seeProfile)}</a></div>
+</section>`,
   );
 }
 
@@ -336,7 +381,7 @@ export function appLoginPage(o: Base & { code: string; nonce: string }): string 
   const script = `(()=>{const s=document.getElementById("s");let n=0;const tick=async()=>{try{const r=await fetch(${JSON.stringify(
     action("applogin.poll"),
   )},{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:"code=${o.code}"});const j=await r.json();
-if(j.status==="done"){location.href="/account";return}if(j.status==="expired"){s.textContent=${JSON.stringify(t.appExpired)};document.getElementById("again").hidden=false;return}}catch(e){}
+if(j.status==="done"){location.href="/login";return}if(j.status==="expired"){s.textContent=${JSON.stringify(t.appExpired)};document.getElementById("again").hidden=false;return}}catch(e){}
 if(++n<240)setTimeout(tick,2500)};setTimeout(tick,2500)})();`;
   return page(
     o,
@@ -352,11 +397,13 @@ ${cells(o.code)}
   );
 }
 
-export function messageCard(o: Base, title: string, text: string, link?: { href: string; label: string }): string {
+/** `actionsHtml` önceden kaçışlanmış olmalı (ör. `friendAction`). */
+export function messageCard(o: Base, title: string, text: string, link?: { href: string; label: string }, actionsHtml = ""): string {
+  const acts = actionsHtml ? `<div class="row">${actionsHtml}</div>` : "";
   return page(
     o,
     title,
-    `<section class="card"><h1>${e(title)}</h1><p>${e(text)}</p>${link ? `<a class="btn" href="${e(link.href)}">${e(link.label)}</a>` : ""}</section>`,
+    `<section class="card"><h1>${e(title)}</h1><p>${e(text)}</p>${link ? `<a class="btn" href="${e(link.href)}">${e(link.label)}</a>` : ""}${acts}</section>`,
   );
 }
 
@@ -380,6 +427,28 @@ export interface ProfileView extends Base {
   /** Gizli profili sahibi görüyor. */
   own: boolean;
   worlds: { code: string; preview: InvitePreview }[];
+  /** Bakanla ilişki; girişsizse null. */
+  relation: Relation | null;
+}
+
+export type Relation = "self" | "friends" | "sent" | "received" | "none";
+
+/** Profildeki arkadaşlık düğmesi (ilişkiye göre). */
+export function friendAction(t: AccountText, a: Pick<Account, "id" | "handle">, relation: Relation | null): string {
+  switch (relation) {
+    case null:
+      return `<a class="btn small primary" href="/@${e(a.handle)}/add">${e(t.addFriend)}</a>`;
+    case "none":
+      return `<form method="post" action="${action("friend.request")}">${hidden("handle", a.handle)}<button class="btn small primary" type="submit">${e(t.addFriend)}</button></form>`;
+    case "received":
+      return `<form method="post" action="${action("friend.accept")}">${hidden("account", a.id)}${hidden("back", a.handle)}<button class="btn small primary" type="submit">${e(t.acceptRequest)}</button></form>`;
+    case "sent":
+      return `<span class="pill">${e(t.requestSent)}</span>`;
+    case "friends":
+      return `<span class="pill on">${e(t.alreadyFriends)}</span>`;
+    case "self":
+      return "";
+  }
 }
 
 /** Herkese açık profil (`/@ad`). Gizliyse yalnız sahibi görür; başkasına `privateProfilePage`. */
@@ -418,6 +487,7 @@ export function profilePage(v: ProfileView): string {
 ${banner}
 <section class="card">
 <div class="who">${head(avatarUrl(a), 88)}<div><b>${e(a.displayName)}</b><span>@${e(a.handle)} · ${e(t.joined(when))}</span></div></div>
+${v.own ? "" : `<div class="row">${friendAction(t, a, v.relation)}</div>`}
 </section>
 <section class="card">
 <h2>${e(t.worldsTitle)}</h2>

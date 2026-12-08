@@ -137,7 +137,27 @@ pub struct JoinManager {
     status: Mutex<HashMap<String, JoinStatus>>,
     /// Ortak dünyada şu an açık olan (yoksa davetteki sahip).
     live: std::sync::Mutex<HashMap<String, Target>>,
+    /// Süren Minecraft bağlantıları: sıra → (dünya, başladığı an). Arkadaşlara "… dünyasında" için.
+    active: Arc<std::sync::Mutex<HashMap<u64, (String, std::time::Instant)>>>,
 }
+
+/// Bağlantı bitince (hata da olsa) kaydı siler.
+struct ActiveConn {
+    map: Arc<std::sync::Mutex<HashMap<u64, (String, std::time::Instant)>>>,
+    key: u64,
+}
+
+impl Drop for ActiveConn {
+    fn drop(&mut self) {
+        self.map
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&self.key);
+    }
+}
+
+/// Sunucu listesinin yokladığı kısa bağlantılar oyun sayılmasın.
+const PLAYING_AFTER: Duration = Duration::from_secs(8);
 
 fn host_id(w: &JoinedWorld) -> AppResult<EndpointId> {
     w.host.parse().map_err(|_| {
@@ -221,6 +241,7 @@ impl JoinManager {
             listeners: Mutex::new(HashMap::new()),
             status: Mutex::new(HashMap::new()),
             live: std::sync::Mutex::new(HashMap::new()),
+            active: Arc::new(std::sync::Mutex::new(HashMap::new())),
         })
     }
 
@@ -268,6 +289,28 @@ impl JoinManager {
             .try_lock()
             .map(|w| !w.is_empty())
             .unwrap_or(true)
+    }
+
+    /// Şu an oynanan katılınan dünya: en az birkaç saniyedir süren bir bağlantısı olan.
+    pub fn playing_world(&self) -> Option<String> {
+        let map = self.active.lock().unwrap_or_else(|e| e.into_inner());
+        map.values()
+            .filter(|(_, since)| since.elapsed() >= PLAYING_AFTER)
+            .min_by_key(|(_, since)| *since)
+            .map(|(id, _)| id.clone())
+    }
+
+    fn track(&self, id: &str) -> ActiveConn {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let key = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.active
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key, (id.to_string(), std::time::Instant::now()));
+        ActiveConn {
+            map: self.active.clone(),
+            key,
+        }
     }
 
     pub async fn find(&self, host: &str, world: &str) -> Option<JoinedWorld> {
@@ -501,7 +544,9 @@ impl JoinManager {
                 // Ortak dünyada bağlantı o an kim açıksa ona gider.
                 let Ok(target) = me.target(&w) else { continue };
                 let (p2p, world, secret) = (me.p2p.clone(), w.world.clone(), w.token.clone());
+                let conn = me.track(&w.id);
                 tauri::async_runtime::spawn(async move {
+                    let _conn = conn;
                     // Hata olursa TCP kapanır; Minecraft "bağlantı kurulamadı" der, durum kartı nedenini gösterir.
                     match target {
                         Target::Remote(host) => {

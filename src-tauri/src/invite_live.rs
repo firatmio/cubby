@@ -113,7 +113,7 @@ pub fn player_name(app: &AppHandle) -> Option<String> {
 // ---- Meta ----
 
 /// Dünyanın geçerli kısa kodu (davet anahtarı yenilendiyse eskisi sayılmaz).
-fn current_short(inst: &Instance) -> Option<ShortInvite> {
+pub(crate) fn current_short(inst: &Instance) -> Option<ShortInvite> {
     inst.short_invite
         .clone()
         .filter(|s| Some(&s.token) == inst.invite_token.as_ref())

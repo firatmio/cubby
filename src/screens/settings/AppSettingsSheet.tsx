@@ -11,6 +11,7 @@ import { PillTabs } from "../../ui/PillTabs";
 import { Select } from "../../ui/Select";
 import { Sheet } from "../../ui/Sheet";
 import { Toggle } from "../../ui/Toggle";
+import { useProfile } from "../../store/profileStore";
 import { AccountCard } from "./AccountCard";
 import { ProfileCard } from "./ProfileCard";
 import { UpdateCard } from "./UpdateCard";
@@ -150,6 +151,7 @@ export function AppSettingsSheet() {
   const setLang = useLang((s) => s.setLang);
   const setMotion = useMotion((s) => s.setSetting);
   const motionOff = useMotion((s) => s.detected === "off");
+  const hasAccount = useProfile((s) => !!s.state?.account);
 
   useEffect(() => {
     if (!open) return;
@@ -180,6 +182,22 @@ export function AppSettingsSheet() {
       {view && (
         <div className={styles.stack}>
           <ProfileCard />
+          {hasAccount && (
+            <Card title={t.friends.settingsTitle}>
+              <Toggle
+                checked={!!view.settings.invisible}
+                onChange={(invisible) => save({ ...view.settings, invisible })}
+                label={t.friends.invisible}
+                description={t.friends.invisibleText}
+              />
+              <Toggle
+                checked={view.settings.friendNotifications ?? true}
+                onChange={(friendNotifications) => save({ ...view.settings, friendNotifications })}
+                label={t.friends.notifications}
+                description={t.friends.notificationsText}
+              />
+            </Card>
+          )}
           <Card title={t.settings.language} description={t.settings.languageText}>
             <PillTabs<LangChoice>
               tabs={[

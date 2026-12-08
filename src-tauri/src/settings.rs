@@ -39,6 +39,10 @@ pub struct AppSettings {
     pub tlauncher_exe: Option<PathBuf>,
     /// Cubby hesabının ilk açılış ekranı gösterildi (bir kez).
     pub account_prompt_seen: bool,
+    /// Arkadaşlar çevrimiçi olduğumu ve hangi dünyada olduğumu görmesin.
+    pub invisible: bool,
+    /// Yeni arkadaşlık isteği ve dünya davetinde Windows bildirimi.
+    pub friend_notifications: bool,
 }
 
 impl Default for AppSettings {
@@ -57,6 +61,8 @@ impl Default for AppSettings {
             prism_exe: None,
             tlauncher_exe: None,
             account_prompt_seen: false,
+            invisible: false,
+            friend_notifications: true,
         }
     }
 }
@@ -218,5 +224,7 @@ mod tests {
         assert!(s.use_screenshots);
         assert!(s.language.is_none());
         assert!(s.animations.is_none());
+        assert!(!s.invisible);
+        assert!(s.friend_notifications);
     }
 }

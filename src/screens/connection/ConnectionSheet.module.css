@@ -200,3 +200,58 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Arkadaşını davet et: çevrimiçi arkadaşlar. */
+.friends {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.friendsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.friendsHead h3 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.friend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 40px;
+}
+
+.friendWho {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.friendWho strong {
+  font-weight: 600;
+}
+
+.friendWho span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+  font-size: var(--fs-sm);
+}

@@ -12,6 +12,8 @@ import { PlayersSheet } from "./screens/players/PlayersSheet";
 import { HomeScreen } from "./screens/home/HomeScreen";
 import { AppSettingsSheet } from "./screens/settings/AppSettingsSheet";
 import { ConnectionSheet } from "./screens/connection/ConnectionSheet";
+import { FriendsSheet } from "./screens/friends/FriendsSheet";
+import { FriendsToast } from "./shell/FriendsButton";
 import { JoinDialog } from "./screens/join/JoinDialog";
 import { UpdateDialog, UpdatedToast } from "./shell/Update";
 import { DiscoverPage } from "./screens/discover/DiscoverPage";
@@ -114,9 +116,11 @@ export default function App() {
         <AdvancedSheet />
         <CoverSheet />
         <AppSettingsSheet />
+        <FriendsSheet />
         <JoinDialog />
         <UpdateDialog />
         <UpdatedToast />
+        <FriendsToast />
         <AccountCelebration />
         <Welcome />
 
