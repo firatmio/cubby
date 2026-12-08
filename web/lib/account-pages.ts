@@ -6,11 +6,13 @@
 
 import type { Account, Device } from "./accounts.js";
 import { ACCOUNT_TEXT, ago, type AccountText } from "./account-text.js";
+import { avatarUrl, presetUrl } from "./avatar.js";
 import { PRESETS } from "./handle.js";
-import { cells, escapeHtml as e, layout } from "./html.js";
+import { cells, escapeHtml as e, layout, statusLine } from "./html.js";
 import type { Lang } from "./i18n.js";
 import type { Login } from "./logins.js";
 import type { Provider } from "./oauth.js";
+import type { InvitePreview } from "./preview.js";
 import type { LinkView } from "./web-auth.js";
 
 const STYLE = `
@@ -68,6 +70,9 @@ details[open] summary{margin-bottom:12px}
 .choice{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line-strong);border-radius:18px}
 .choice div{flex:1}
 .cells{justify-content:center}
+.mini{display:flex;justify-content:center;padding:28px 0 36px;font-size:13px}
+.mini a{color:var(--text-3);text-decoration:none}
+.mini a:hover{color:var(--text-2)}
 @media (max-width:520px){.card{padding:20px}}
 `;
 
@@ -77,13 +82,7 @@ export function head(url: string, size: number): string {
   return `<span class="head" style="width:${size}px;height:${size}px"><i style="${bg}"></i><i style="${bg}"></i></span>`;
 }
 
-export const presetUrl = (n: number) => `/heads/preset-${n}.png`;
-
-export function avatarUrl(a: Account): string {
-  if (a.avatar === "skin") return `/avatar/${a.id}/${a.avatarVersion}`;
-  const n = Number(a.avatar.split(":")[1] ?? 0);
-  return presetUrl(Number.isInteger(n) && n >= 0 && n < PRESETS ? n : 0);
-}
+export { avatarUrl, presetUrl };
 
 interface Base {
   lang: Lang;
@@ -100,9 +99,11 @@ function page(b: Base, title: string, body: string, script?: { nonce: string; co
     b.lang,
     { title: `${title} — Cubby`, desc: title, url: b.origin, image: `${b.origin}/icon.png`, noindex: true },
     { style: STYLE, topHtml, script },
-    `<main class="page narrow">${body}</main>`,
+    `<main class="page narrow">${body}</main>${footer(b.lang)}`,
   );
 }
+
+const footer = (lang: Lang) => `<footer class="mini"><a href="/privacy">${e(ACCOUNT_TEXT[lang].privacy)}</a></footer>`;
 
 const action = (op: string) => `/api/account?op=${op}`;
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${e(value)}">`;
@@ -275,7 +276,7 @@ export function accountPage(v: AccountPageView): string {
 <section class="card">
 <div class="who">${head(avatarUrl(a), 64)}<div><b>${e(a.displayName)}</b><span>@${e(a.handle)}</span></div></div>
 ${v.notice ? `<p class="ok" role="status">${e(v.notice)}</p>` : ""}${err(t, v.error)}
-<form method="post" action="${action("signout")}"><button class="btn small ghost" type="submit">${e(t.signOut)}</button></form>
+<div class="row"><a class="btn small" href="/@${e(a.handle)}">${e(t.viewProfile)}</a><form method="post" action="${action("signout")}"><button class="btn small ghost" type="submit">${e(t.signOut)}</button></form></div>
 </section>
 <section class="card">
 <h2>${e(t.profile)}</h2>
@@ -356,5 +357,73 @@ export function messageCard(o: Base, title: string, text: string, link?: { href:
     o,
     title,
     `<section class="card"><h1>${e(title)}</h1><p>${e(text)}</p>${link ? `<a class="btn" href="${e(link.href)}">${e(link.label)}</a>` : ""}</section>`,
+  );
+}
+
+const PROFILE_STYLE = `
+.profile{display:grid;gap:22px}
+.profile .who{gap:20px}
+.profile .who b{font-size:30px;letter-spacing:-.02em}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.world{display:grid;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--glass)}
+.world .cover{aspect-ratio:1200/630;background:#222 center/cover no-repeat}
+.world .cover.none{background:radial-gradient(circle at 30% 20%,rgba(108,192,74,.18),transparent 60%),#202020 url(/icon.png) center/44px no-repeat}
+.world div{display:grid;gap:6px;padding:14px 16px 16px}
+.world b{font-size:17px}
+.world small{color:var(--text-3);font-size:13px}
+.world .status{margin:0;font-size:13px}
+.world .btn{justify-self:start;margin-top:6px}
+`;
+
+export interface ProfileView extends Base {
+  account: Account;
+  /** Gizli profili sahibi görüyor. */
+  own: boolean;
+  worlds: { code: string; preview: InvitePreview }[];
+}
+
+/** Herkese açık profil (`/@ad`). Gizliyse yalnız sahibi görür; başkasına `privateProfilePage`. */
+export function profilePage(v: ProfileView): string {
+  const t = ACCOUNT_TEXT[v.lang];
+  const a = v.account;
+  const when = new Intl.DateTimeFormat(v.lang, { month: "long", year: "numeric" }).format(new Date(a.createdAt * 1000));
+  const banner =
+    v.own && !a.profilePublic
+      ? `<p class="note">${e(t.profileOwnPrivate)}</p><form method="post" action="${action("profile.public")}"><button class="btn small primary" type="submit">${e(t.makePublic)}</button></form>`
+      : "";
+  const worlds = v.worlds.length
+    ? `<div class="worlds">${v.worlds
+        .map(({ code, preview: w }) => {
+          const line = statusLine(v.lang, w.status, w.shared);
+          const cover = w.cover ? ` style="background-image:url('${e(w.cover)}')"` : "";
+          return `<article class="world"><span class="cover${w.cover ? "" : " none"}"${cover}></span><div><b>${e(w.world)}</b><small>${e(w.tech)}</small>${
+            line ? `<p class="status ${line.state}"><span class="dot"></span>${e(line.text)}</p>` : ""
+          }<a class="btn small primary" href="/join/${e(code)}">${e(t.joinWorld)}</a></div></article>`;
+        })
+        .join("")}</div>`
+    : `<p>${e(t.noWorlds)}</p>`;
+  const topHtml = v.me ? `<a class="user" href="/account">${head(avatarUrl(v.me), 28)} @${e(v.me.handle)}</a>` : "";
+  return layout(
+    v.lang,
+    {
+      title: `${a.displayName} (@${a.handle}) · Cubby`,
+      desc: t.profileDesc(a.displayName),
+      url: `${v.origin}/@${a.handle}`,
+      image: `${v.origin}/icon.png`,
+      noindex: !a.profilePublic,
+    },
+    { style: STYLE + PROFILE_STYLE, topHtml },
+    `<main class="page narrow" style="grid-template-columns:minmax(0,760px)">
+<div class="profile">
+${banner}
+<section class="card">
+<div class="who">${head(avatarUrl(a), 88)}<div><b>${e(a.displayName)}</b><span>@${e(a.handle)} · ${e(t.joined(when))}</span></div></div>
+</section>
+<section class="card">
+<h2>${e(t.worldsTitle)}</h2>
+${worlds}
+</section>
+</div>
+</main>${footer(v.lang)}`,
   );
 }

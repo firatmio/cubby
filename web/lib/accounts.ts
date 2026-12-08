@@ -49,6 +49,19 @@ export async function accountById(d: Db, id: string): Promise<Account | null> {
   return rows[0] ? tidy(rows[0]) : null;
 }
 
+/**
+ * Adla hesap. Ad bırakılmışsa (yakında değiştirildiyse) `moved` yeni ad: eski bağlantılar oraya gider.
+ */
+export async function accountByHandle(d: Db, handle: string): Promise<{ account: Account } | { moved: string } | null> {
+  const rows = await d.query<Account>(`select ${ACCOUNT_COLS} from accounts a where a.handle = $1`, [handle]);
+  if (rows[0]) return { account: tidy(rows[0]) };
+  const old = await d.query<{ handle: string }>(
+    `select a.handle from handle_history h join accounts a on a.id = h.account_id where h.handle = $1 and h.until > now()`,
+    [handle],
+  );
+  return old[0] ? { moved: old[0].handle } : null;
+}
+
 /** Cihazın hesabı; varsa son görülme tazelenir. */
 export async function accountByDevice(d: Db, device: string): Promise<Account | null> {
   const rows = await d.query<Account>(

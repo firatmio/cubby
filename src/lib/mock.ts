@@ -1357,6 +1357,9 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       emit("java://progress", { major: args.major, stage: "extract", downloaded: 0, total: null });
       await sleep(500);
       return { ...JAVAS[1], managed: true };
+    case "instance_set_profile_listed":
+      byId(args.id).showOnProfile = args.listed;
+      return { ...byId(args.id) };
     case "set_instance_java":
       byId(args.id).javaPath = args.path;
       return { ...byId(args.id) };

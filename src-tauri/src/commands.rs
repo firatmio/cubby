@@ -346,6 +346,7 @@ pub async fn create_instance(
             invite_token: None,
             short_invite: None,
             shared: None,
+            show_on_profile: false,
         };
         let mut props = Properties::load(&server_dir)?;
         props.set("motd", inst.name.clone());

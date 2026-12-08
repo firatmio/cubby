@@ -7,6 +7,7 @@
 import { formatCode } from "./code.js";
 import { TEXT, type Lang } from "./i18n.js";
 import type { StatusView } from "./meta.js";
+import type { HostProfile } from "./preview.js";
 import type { SharedView } from "./shared.js";
 
 export const DOWNLOAD_URL = "https://github.com/firatmio/cubby/releases/latest";
@@ -45,6 +46,11 @@ linear-gradient(to right,rgba(22,22,22,.72),rgba(22,22,22,0) 62%)}
 h1{margin:6px 0 10px;font-size:clamp(40px,7vw,88px);font-weight:650;line-height:1.02;letter-spacing:-.04em;overflow-wrap:anywhere;
 text-shadow:0 2px 24px rgba(0,0,0,.35)}
 .tech{margin:0;color:var(--text-2);font-size:16px}
+.hostlink{display:inline-flex;align-items:center;gap:8px;margin-top:12px;color:var(--text-2);font-size:14px;text-decoration:none}
+.hostlink:hover{color:var(--text)}
+.face{position:relative;display:inline-block;flex:none;overflow:hidden;border-radius:22%;background:#2a2a2a}
+.face i{position:absolute;inset:0;background-size:800% 800%;image-rendering:pixelated;background-position:14.2857% 14.2857%}
+.face i+i{background-position:71.4286% 14.2857%}
 .status{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:17px;font-weight:500}
 .status .dot{width:9px;height:9px;border-radius:50%;background:var(--text-3)}
 .status.open .dot{background:var(--accent);box-shadow:0 0 0 4px rgba(108,192,74,.2)}
@@ -162,6 +168,8 @@ export interface InviteView {
   shared: SharedView | null;
   /** Oyuncuda gereken mod sayısı (0 ya da bilinmiyorsa gösterilmez). */
   mods: number;
+  /** Davet edenin açık Cubby profili. */
+  hostProfile?: HostProfile | null;
   /** "12 MB"; bilinmiyorsa boş. */
   downloadSize: string;
   nonce: string;
@@ -185,6 +193,18 @@ export function statusLine(
   if (shared && shared.names.length > 0) return { state: "closed", text: t.sharedCanOpen(shared.names) };
   if (status?.state === "closed") return { state: "closed", text: t.statusClosed };
   return null;
+}
+
+/** Skin'in yüzü ve şapka katmanı (`url` 64×64 skin, göreli ya da mutlak). */
+export function face(url: string, size: number): string {
+  const bg = `background-image:url('${escapeHtml(url)}')`;
+  return `<span class="face" style="width:${size}px;height:${size}px"><i style="${bg}"></i><i style="${bg}"></i></span>`;
+}
+
+/** Davet edenin profil bağlantısı: küçük avatar ve `@ad`. */
+export function hostLink(p: HostProfile | null | undefined): string {
+  if (!p) return "";
+  return `<a class="hostlink" href="/@${escapeHtml(p.handle)}">${face(p.avatar, 24)}<span>${escapeHtml(p.name)} · @${escapeHtml(p.handle)}</span></a>`;
 }
 
 /** Kod hücreleri: K 7 M – 2 Q X. */
@@ -232,6 +252,7 @@ export function invitePage(v: InviteView): string {
 <p class="eyebrow">${e(v.host ? t.hostInvites(v.host) : t.eyebrow)}</p>
 <h1>${e(v.world)}</h1>
 <p class="tech">${e(v.tech)}</p>
+${hostLink(v.hostProfile)}
 ${status}
 <div class="actions">
 <a class="btn primary only-desktop" id="open" href="${e(deep)}">${e(t.open)}</a>

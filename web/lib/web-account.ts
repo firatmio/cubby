@@ -16,11 +16,12 @@ import {
   linkPage,
   loginPage,
   messageCard,
+  profilePage,
   signupPage,
   type LoginOptions,
 } from "./account-pages.js";
 import { ACCOUNT_TEXT } from "./account-text.js";
-import { accountById, deleteAccount, listDevices, removeDevice, updateProfile, type Account } from "./accounts.js";
+import { accountByHandle, accountById, deleteAccount, listDevices, removeDevice, updateProfile, type Account } from "./accounts.js";
 import { normalizeCode } from "./code.js";
 import { db, type Db } from "./db.js";
 import { checkEmailCode, issueEmailCode, normalizeEmail } from "./email-code.js";
@@ -43,9 +44,12 @@ import {
 import { codeMail, emailLoginAvailable, mailConfigured, sendMail } from "./mail.js";
 import { finishOAuth, isProvider, PROVIDERS, providerEnabled, startOAuth, takeState, type Intent } from "./oauth.js";
 import { burnPasswordTime, hashPassword, passwordProblem, verifyPassword } from "./password.js";
+import { loadPreview } from "./preview.js";
+import { listedCodes } from "./profile.js";
 import {
   EMAIL_IP_RULES,
   EMAIL_RULES,
+  LOOKUP_RULES,
   PASSWORD_RULES,
   WEB_RULES,
   allowed,
@@ -271,6 +275,22 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       return flash ? withCookies(res, [clearCookie(FLASH)]) : res;
     }
 
+    case "user": {
+      if (!(await allowed(c.req, "lookup", LOOKUP_RULES))) return html(messageCard(c, t.profileMissingTitle, t.errors.rate_limited), 429);
+      const h = normalizeHandle(url.searchParams.get("h"));
+      const r = h ? await accountByHandle(c.d, h) : null;
+      if (!r) return html(messageCard(c, t.profileMissingTitle, t.profileMissingText), 404);
+      // Ad değişmiş: eski bağlantı yeni ada gider.
+      if ("moved" in r) return new Response(null, { status: 301, headers: { location: `/@${r.moved}` } });
+      const a = r.account;
+      const own = c.me?.id === a.id;
+      if (!a.profilePublic && !own) return html(messageCard(c, t.profilePrivateTitle, t.profilePrivateText));
+      const codes = await listedCodes(c.kv, a.id);
+      const previews = await Promise.all(codes.map((code) => loadPreview(code, { kv: c.kv, db: c.d })));
+      const worlds = codes.flatMap((code, i) => (previews[i] ? [{ code, preview: previews[i] }] : []));
+      return html(profilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, own, worlds }));
+    }
+
     case "link": {
       const code = normalizeCode(url.searchParams.get("c"));
       if (!code) return html(messageCard(c, t.linkTitle, t.linkExpired), 404);
@@ -412,6 +432,11 @@ export async function webPost(req: Request, op: string): Promise<Response> {
     case "signout":
       await deleteSession(c.d, c.session.id);
       return redirect("/", [clearCookie(SID)]);
+
+    case "profile.public": {
+      await updateProfile(c.d, c.me.id, { profilePublic: true });
+      return redirect(`/@${c.me.handle}`);
+    }
 
     case "profile": {
       const name = cleanDisplay(f.get("name"));

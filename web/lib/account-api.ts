@@ -15,6 +15,8 @@
  * - `link.start {label}`: webde hesap açmak/girmek ya da bu cihazın profilini hesaba çevirmek için kod;
  *   tarayıcı `/link/KOD`'u açar. `link.status`: bağlandı mı.
  * - `weblogin.approve {code}` (hesaplı cihaz): webdeki "Cubby uygulamasıyla gir" kodu onaylanır.
+ * - `invite.attach {code, owner, listed}`: kısa davet bu cihazın hesabına bağlanır (hesap yoksa bağ
+ *   çözülür); `listed` ise dünya profilde görünür. `owner` davetin sahiplik anahtarı.
  */
 
 import {
@@ -35,6 +37,7 @@ import type { Db } from "./db.js";
 import { cleanDisplay, cleanLabel, isReserved, normalizeHandle, parseAvatar } from "./handle.js";
 import { decodeBase64 } from "./meta.js";
 import { isSkinPng } from "./png.js";
+import { attachInvite } from "./profile.js";
 import { isDevice, type SignedBase } from "./signed.js";
 
 /** Eşleme kodu bu kadar geçerli. */
@@ -105,6 +108,7 @@ export const ACCOUNT_ACTIONS = [
   "link.start",
   "link.status",
   "weblogin.approve",
+  "invite.attach",
 ] as const;
 
 async function sha256Hex(b: Uint8Array): Promise<string> {
@@ -165,6 +169,11 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
 
   if (p.action.startsWith("pair.")) return pair(p, me, { db: d, kv });
   if (p.action.startsWith("link.") || p.action === "weblogin.approve") return link(p, me, { db: d, kv });
+  if (p.action === "invite.attach") {
+    const r = await attachInvite(kv, me?.id ?? null, p.code, p.owner, p.listed);
+    if (r !== "ok") return fail(r, r === "not_found" ? 404 : r === "forbidden" ? 403 : r === "too_many" ? 409 : 400);
+    return ok({ ok: true });
+  }
   if (!me) return fail("no_account", 404);
 
   switch (p.action) {

@@ -40,6 +40,8 @@ export interface Instance {
   shortInvite?: { code: string } | null;
   /** Ortak dünya: grubun dünyası, en güncel hâline sahip arkadaş açabilir. */
   shared?: { code: string; role: "owner" | "member" } | null;
+  /** Sahibin Cubby profilinde (`/@ad`) listelensin mi. */
+  showOnProfile?: boolean;
 }
 
 /** Ortak dünyada davetle girmiş bir arkadaş; `member`: dünyayı açabilir. */
@@ -762,6 +764,9 @@ export const api = {
   createInvite: (id: string) => invoke<InviteLinks>("create_invite", { id }),
   /** Yeni anahtar; eski linkler ve kodlar geçersiz olur. */
   resetInvite: (id: string) => invoke<InviteLinks>("reset_invite", { id }),
+  /** "Profilimde göster": dünya Cubby profilinde listelensin mi. */
+  setProfileListed: (id: string, listed: boolean) =>
+    invoke<Instance>("instance_set_profile_listed", { id, listed }),
   previewInvite: (code: string) => invoke<InvitePreview>("preview_invite", { code }),
   perfStatus: (id: string) => invoke<PerfView>("perf_status", { id }),
   pregenStart: (id: string, radius: number) => invoke<PerfView>("pregen_start", { id, radius }),

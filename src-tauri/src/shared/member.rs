@@ -337,6 +337,7 @@ async fn install_copy(
                 origin_world: w.world.clone(),
                 owner_device: w.host.clone(),
             }),
+            show_on_profile: false,
         };
         inst.save(&dir)?;
         registry.insert(&id, dir.clone())?;

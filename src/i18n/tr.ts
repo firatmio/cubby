@@ -457,6 +457,9 @@ const tr = {
     upnpTipAfter: "'yi açıp dünyayı yeniden başlatırsan çalışır.",
     whitelistOff: "Beyaz liste kapalı: adresi bilen her premium oyuncu girebilir.",
     turnOnWhitelist: "Beyaz listeyi aç",
+    showOnProfile: "Profilimde göster",
+    showOnProfileText: "Bu dünya Cubby profil sayfanda listelenir; arkadaşın oradan da katılabilir.",
+    profilePrivate: "Profilin gizli; görünmesi için Ayarlar › Cubby hesabı'ndan aç.",
   },
   players: {
     title: "Oyuncular",
@@ -1215,6 +1218,9 @@ const tr = {
     webApproveText: "Cubby sitesinde \"Cubby uygulamasıyla gir\"e bastığında çıkan kodu buraya gir.",
     webApproveGo: "Onayla",
     webApproved: (handle: string) => `Tarayıcı @${handle} olarak girdi.`,
+    publicProfile: "Profilimi herkese göster",
+    publicProfileText: "Açıkken profil sayfanı herkes görebilir; orada profilinde göstermeyi seçtiğin dünyalar listelenir.",
+    openProfile: "Profili aç",
   },
   motion: {
     title: "Animasyonlar",

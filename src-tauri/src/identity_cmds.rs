@@ -94,7 +94,10 @@ pub async fn profile_create(
         None,
     )
     .await?;
-    store(&app, &v)
+    let view = store(&app, &v)?;
+    // Kısa kodu olan dünyalar yeni hesaba bağlansın.
+    crate::invite_live::spawn_meta_all(&app);
+    Ok(view)
 }
 
 #[tauri::command]
@@ -203,7 +206,10 @@ pub async fn pair_status(app: AppHandle) -> AppResult<PairStatus> {
     let v = call(&app, "pair.status", json!({}), None).await?;
     let status = v["status"].as_str().unwrap_or("expired").to_string();
     let view = if status == "done" {
-        Some(store(&app, &v)?)
+        // Bu cihaz bir hesaba katıldı: dünyaları ona bağlansın.
+        let view = store(&app, &v)?;
+        crate::invite_live::spawn_meta_all(&app);
+        Some(view)
     } else {
         None
     };
@@ -222,8 +228,10 @@ pub struct PairApproved {
 #[tauri::command]
 pub async fn pair_approve(app: AppHandle, code: String) -> AppResult<PairApproved> {
     let v = call(&app, "pair.approve", json!({ "code": code }), None).await?;
+    let view = store(&app, &v)?;
+    crate::invite_live::spawn_meta_all(&app);
     Ok(PairApproved {
-        view: store(&app, &v)?,
+        view,
         added: v["added"].as_str().unwrap_or_default().to_string(),
     })
 }
@@ -255,7 +263,9 @@ pub async fn link_status(app: AppHandle) -> AppResult<PairStatus> {
     let v = call(&app, "link.status", json!({}), None).await?;
     let status = v["status"].as_str().unwrap_or("expired").to_string();
     let view = if status == "done" {
-        Some(store(&app, &v)?)
+        let view = store(&app, &v)?;
+        crate::invite_live::spawn_meta_all(&app);
+        Some(view)
     } else {
         None
     };
@@ -302,5 +312,7 @@ pub async fn device_remove(app: AppHandle, target: String) -> AppResult<AccountV
 #[tauri::command]
 pub async fn profile_delete(app: AppHandle) -> AppResult<AccountView> {
     let v = call(&app, "account.delete", json!({}), None).await?;
-    store(&app, &v)
+    let view = store(&app, &v)?;
+    crate::invite_live::spawn_meta_all(&app);
+    Ok(view)
 }

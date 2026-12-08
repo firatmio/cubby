@@ -370,6 +370,7 @@ pub fn run() {
             net_cmds::set_internet,
             join_cmds::create_invite,
             join_cmds::reset_invite,
+            join_cmds::instance_set_profile_listed,
             shared_cmds::shared_view,
             shared_cmds::set_shared,
             shared_cmds::disable_shared,

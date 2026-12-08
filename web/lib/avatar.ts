@@ -3,8 +3,9 @@
  * Adres sürümle değiştiği için uzun süre önbellekte kalabilir.
  */
 
-import { skinOf } from "./accounts.js";
+import { skinOf, type Account } from "./accounts.js";
 import { db } from "./db.js";
+import { PRESETS } from "./handle.js";
 import { decodeBase64 } from "./meta.js";
 import { LOOKUP_RULES, allowed } from "./store.js";
 
@@ -25,4 +26,13 @@ export async function avatarResponse(req: Request): Promise<Response> {
       "access-control-allow-origin": "*",
     },
   });
+}
+
+export const presetUrl = (n: number) => `/heads/preset-${n}.png`;
+
+/** Hesabın avatarının adresi (göreli): hazır kafa ya da yüklenen skin. */
+export function avatarUrl(a: Pick<Account, "id" | "avatar" | "avatarVersion">): string {
+  if (a.avatar === "skin") return `/avatar/${a.id}/${a.avatarVersion}`;
+  const n = Number(a.avatar.split(":")[1] ?? 0);
+  return presetUrl(Number.isInteger(n) && n >= 0 && n < PRESETS ? n : 0);
 }

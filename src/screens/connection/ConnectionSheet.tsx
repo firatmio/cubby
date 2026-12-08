@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, Check, ChevronDown, Copy, Link2, Loader2, RotateCcw } from "lucide-react";
-import { api, errorMessage, type AccessView, type InviteLinks, type Route } from "../../lib/api";
+import { api, errorMessage, type AccessView, type Instance, type InviteLinks, type Route } from "../../lib/api";
 import { EVENT_INVITE_SHORT, listen } from "../../lib/events";
 import { useT } from "../../i18n";
 import { rise, spring } from "../../lib/motion";
 import { useAppStore, useSelected, useServer } from "../../store/appStore";
+import { useProfile } from "../../store/profileStore";
 import { Button } from "../../ui/Button";
 import { CodeDisplay } from "../../ui/CodeCells";
 import { Dialog } from "../../ui/Dialog";
@@ -163,6 +164,44 @@ function Invite({ id }: { id: string }) {
   );
 }
 
+/** "Profilimde göster": yalnız bu cihazın hesabı varsa ve dünyanın kısa kodu alındıysa. */
+function ProfileListing({ instance }: { instance: Instance }) {
+  const replaceInstance = useAppStore((s) => s.replaceInstance);
+  const account = useProfile((s) => s.state?.account ?? null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const t = useT().connection;
+
+  if (!account || !instance.shortInvite || instance.shared?.role === "member") return null;
+  const listed = !!instance.showOnProfile;
+
+  const set = async (on: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      replaceInstance(await api.setProfileListed(instance.id, on));
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className={styles.listing}>
+      <Toggle
+        checked={listed}
+        onChange={set}
+        disabled={busy}
+        label={t.showOnProfile}
+        description={t.showOnProfileText}
+      />
+      {listed && !account.profilePublic && <p className={styles.hint}>{t.profilePrivate}</p>}
+      {error && <p className={styles.error}>{error}</p>}
+    </section>
+  );
+}
+
 /** Modem üzerinden açılan adres (UPnP) ya da neden açılamadığı. */
 function RouterAddress({ route }: { route: Route }) {
   const t = useT().connection;
@@ -312,6 +351,7 @@ export function ConnectionSheet() {
       {instance && (
         <div ref={fade} className={styles.scroll}>
           <Invite id={instance.id} />
+          <ProfileListing instance={instance} />
           <WithoutCubby id={instance.id} />
         </div>
       )}

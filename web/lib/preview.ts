@@ -1,5 +1,8 @@
 /** Davetin sayfada görünen özeti: davet sayfası (`/join/:code`) ve sitedeki Katıl (`/api/peek`) ortak. */
 
+import { accountById } from "./accounts.js";
+import { avatarUrl } from "./avatar.js";
+import { db as defaultDb, type Db } from "./db.js";
 import { LOADER_LABELS } from "./invite.js";
 import { statusKey, statusView, type StatusUpdate, type StatusView } from "./meta.js";
 import { sharedView, type SharedState, type SharedView } from "./shared.js";
@@ -16,6 +19,19 @@ export interface InvitePreview {
   /** Ortak dünyaysa: kim açık, kimler açabilir. */
   shared: SharedView | null;
   mods: number;
+  /** Davet edenin Cubby profili; yalnız profil herkese açıksa. */
+  hostProfile: HostProfile | null;
+}
+
+export interface HostProfile {
+  handle: string;
+  name: string;
+  /** Avatarın adresi (göreli). */
+  avatar: string;
+}
+
+interface Getter {
+  get<T>(key: string): Promise<T | null>;
 }
 
 export function techOf(record: InviteRecord): string {
@@ -26,13 +42,21 @@ export function techOf(record: InviteRecord): string {
 }
 
 /** Kod geçerli biçimde olmalı (`normalizeCode`); davet yoksa null. */
-export async function loadPreview(code: string): Promise<InvitePreview | null> {
+export async function loadPreview(
+  code: string,
+  deps: { kv?: Getter; db?: Db } = {},
+): Promise<InvitePreview | null> {
+  const kv = deps.kv ?? redis();
   const [record, status, shared] = await Promise.all([
-    redis().get<InviteRecord>(inviteKey(code)),
-    redis().get<StatusUpdate>(statusKey(code)),
-    redis().get<SharedState>(sharedKey(code)),
+    kv.get<InviteRecord>(inviteKey(code)),
+    kv.get<StatusUpdate>(statusKey(code)),
+    kv.get<SharedState>(sharedKey(code)),
   ]);
   if (!record) return null;
+  const owner = record.account ? await accountById(deps.db ?? defaultDb(), record.account).catch(() => null) : null;
+  const hostProfile = owner?.profilePublic
+    ? { handle: owner.handle, name: owner.displayName, avatar: avatarUrl(owner) }
+    : null;
   return {
     world: record.name,
     tech: techOf(record),
@@ -41,5 +65,6 @@ export async function loadPreview(code: string): Promise<InvitePreview | null> {
     status: statusView(status),
     shared: sharedView(shared, record.host ?? null, Math.floor(Date.now() / 1000)),
     mods: record.mods ?? 0,
+    hostProfile,
   };
 }

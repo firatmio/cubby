@@ -11,6 +11,7 @@ import { Card } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
 import { IconButton } from "../../ui/IconButton";
 import { Field, Input } from "../../ui/Input";
+import { Toggle } from "../../ui/Toggle";
 import { CodeInput } from "../join/CodeInput";
 import { HandleHint, HandleInput } from "../../shell/Welcome";
 import { useHandleCheck } from "../../shell/useHandleCheck";
@@ -147,6 +148,23 @@ export function ProfileCard() {
               }
             }}
           />
+        )}
+      </div>
+
+      <div className={styles.section}>
+        <Toggle
+          checked={account.profilePublic}
+          onChange={(on) => run(() => api.profileUpdate({ public: on }))}
+          disabled={busy || !!state?.offline}
+          label={t.publicProfile}
+          description={t.publicProfileText}
+        />
+        {account.profilePublic && state?.web && (
+          <div className={sections.row}>
+            <Button size="sm" icon={ExternalLink} onClick={() => openExternal(`${state.web}/@${account.handle}`)}>
+              {t.openProfile}
+            </Button>
+          </div>
         )}
       </div>
 

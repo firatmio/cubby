@@ -3,6 +3,13 @@
   "regions": [
     "fra1"
   ],
+  "redirects": [
+    {
+      "source": "/u/:handle",
+      "destination": "/@:handle",
+      "statusCode": 301
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/invites/:code/meta",
@@ -79,6 +86,14 @@
     {
       "source": "/join",
       "destination": "/api/join"
+    },
+    {
+      "source": "/@:handle",
+      "destination": "/api/account?op=user&h=:handle"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/page?privacy=1"
     },
     {
       "source": "/",

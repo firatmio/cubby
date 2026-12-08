@@ -451,6 +451,9 @@ const en: Dict = {
     upnpTipAfter: " in your router's admin page (usually 192.168.0.1 or 192.168.1.1) and restart the world.",
     whitelistOff: "Whitelist is off: any premium player who knows the address can join.",
     turnOnWhitelist: "Turn on the whitelist",
+    showOnProfile: "Show on my profile",
+    showOnProfileText: "This world is listed on your Cubby profile page; your friend can join from there too.",
+    profilePrivate: "Your profile is private; to show it, turn it on in Settings › Cubby account.",
   },
   players: {
     title: "Players",
@@ -1209,6 +1212,9 @@ const en: Dict = {
     webApproveText: "Enter the code the Cubby site shows when you press \"Sign in with the Cubby app\".",
     webApproveGo: "Approve",
     webApproved: (handle: string) => `The browser is signed in as @${handle}.`,
+    publicProfile: "Show my profile to everyone",
+    publicProfileText: "When on, anyone can see your profile page, with the worlds you chose to show there.",
+    openProfile: "Open profile",
   },
   motion: {
     title: "Animations",

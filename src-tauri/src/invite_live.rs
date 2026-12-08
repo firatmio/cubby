@@ -5,6 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -13,7 +14,9 @@ use tauri::{AppHandle, Listener, Manager};
 
 use crate::commands::AppState;
 use crate::covers::COVER_FILE;
+use crate::identity::AccountCache;
 use crate::instance::{self, Instance};
+use crate::p2p::P2p;
 use crate::properties::Properties;
 use crate::sessions::META_DIR;
 use crate::settings::SettingsStore;
@@ -138,6 +141,18 @@ fn required_mods(app: &AppHandle, inst: &Instance) -> usize {
     .count()
 }
 
+/// Gönderilen sayfa bilgilerinin özeti: aynıysa davet sunucusuna yeniden gidilmez. Hesap ve
+/// "Profilimde göster" de içinde: değişince dünya hesaba yeniden bağlanır (`invite.attach`).
+fn meta_signature(
+    host: Option<&str>,
+    mods: usize,
+    cover: Option<u64>,
+    account: Option<&str>,
+    listed: bool,
+) -> String {
+    format!("{host:?}|{mods}|{cover:?}|{account:?}|{listed}")
+}
+
 async fn publish_meta(app: &AppHandle, id: &str) -> crate::error::AppResult<()> {
     let inst = instance::get(app, id)?;
     let Some(short) = current_short(&inst) else {
@@ -165,12 +180,34 @@ async fn publish_meta(app: &AppHandle, id: &str) -> crate::error::AppResult<()> 
     };
     let host = player_name(app);
     let mods = required_mods(app, &inst);
+    let account = app.state::<AccountCache>().get().account.map(|a| a.id);
+    let listed = inst.show_on_profile;
     // Hiçbir şey değişmediyse (ör. her açılışta) davet sunucusuna yeniden gidilmez.
-    let signature = format!("{host:?}|{mods}|{version:?}");
+    let signature = meta_signature(host.as_deref(), mods, version, account.as_deref(), listed);
     if cover.is_none() && short.meta_sent.as_deref() == Some(signature.as_str()) {
         return Ok(());
     }
     short_invite::publish_meta(&http, &short, host.as_deref(), mods, cover).await?;
+    // Hesap varsa dünya ona bağlanır (profilde listelenip listelenmeyeceğiyle). Olmazsa özet
+    // yazılmaz: bir sonraki gönderimde yeniden denenir.
+    let attached = match &account {
+        Some(_) => {
+            let p2p = app.state::<Arc<P2p>>().inner().clone();
+            let fields = serde_json::json!({
+                "code": short.code,
+                "owner": short.owner,
+                "listed": listed,
+            });
+            match crate::identity::call(&http, &p2p, "invite.attach", fields, None).await {
+                Ok(_) => true,
+                Err(e) => {
+                    eprintln!("Dünya Cubby hesabına bağlanamadı: {e}");
+                    false
+                }
+            }
+        }
+        None => true,
+    };
     let sent_cover = cover.is_some().then(|| jpeg.map(|(_, v)| v));
     let dir = paths::instance_dir(app, id)?;
     let code = short.code.clone();
@@ -179,7 +216,9 @@ async fn publish_meta(app: &AppHandle, id: &str) -> crate::error::AppResult<()> 
             if let Some(c) = sent_cover {
                 s.cover_sent = c;
             }
-            s.meta_sent = Some(signature);
+            if attached {
+                s.meta_sent = Some(signature);
+            }
         }
         Ok(())
     })?;
@@ -346,6 +385,22 @@ pub fn install(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn meta_signature_follows_account_and_listing() {
+        let base = meta_signature(Some("Steve"), 2, Some(1), None, false);
+        assert_eq!(base, meta_signature(Some("Steve"), 2, Some(1), None, false));
+        let with_account = meta_signature(Some("Steve"), 2, Some(1), Some("acc1"), false);
+        assert_ne!(base, with_account);
+        assert_ne!(
+            with_account,
+            meta_signature(Some("Steve"), 2, Some(1), Some("acc2"), false)
+        );
+        assert_ne!(
+            with_account,
+            meta_signature(Some("Steve"), 2, Some(1), Some("acc1"), true)
+        );
+    }
 
     #[test]
     fn reads_the_active_launcher_account() {

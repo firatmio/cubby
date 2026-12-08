@@ -22,6 +22,10 @@ export interface InviteRecord {
   coverVersion?: number | null;
   /** Oyuncuda gereken mod sayısı. */
   mods?: number;
+  /** Davet edenin Cubby hesabı (`invite.attach`); profil açıksa sayfada görünür. */
+  account?: string;
+  /** Dünya sahibinin profilinde listelensin mi. */
+  listed?: boolean;
 }
 
 let client: Redis | null = null;

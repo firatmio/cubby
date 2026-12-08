@@ -360,6 +360,22 @@ pub async fn reset_invite(app: AppHandle, id: String) -> AppResult<InviteLinks> 
     invite_for(&app, &id, true).await
 }
 
+/// "Profilimde göster": dünya sahibin Cubby profilinde (`/@ad`) listelensin mi. Davet sayfası
+/// bilgileriyle birlikte sunucuya gider (`invite.attach`).
+#[tauri::command]
+pub fn instance_set_profile_listed(
+    app: AppHandle,
+    id: String,
+    listed: bool,
+) -> AppResult<instance::Instance> {
+    let inst = instance::modify(&paths::instance_dir(&app, &id)?, |i| {
+        i.show_on_profile = listed;
+        Ok(())
+    })?;
+    crate::invite_live::spawn_meta(&app, &id);
+    Ok(inst)
+}
+
 /// Katıl penceresi açılınca: panoda davet kodu ya da linki varsa yalnız kodu döner (panonun geri
 /// kalanı arayüze gitmez).
 #[tauri::command]

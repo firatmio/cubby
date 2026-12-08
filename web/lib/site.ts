@@ -133,7 +133,7 @@ const TEXT = {
     joinedMore: "Modlu dünya · 2/10 oyuncu",
     shotAlt: "Cubby'nin Oyna ekranı",
     langLabel: "Dil",
-    footer: ["GitHub", "Sürüm notları", "Katıl"],
+    footer: ["GitHub", "Sürüm notları", "Katıl", "Gizlilik"],
     joinEyebrow: "Davet kodun mu var?",
     joinTitle: "Arkadaşının dünyasına katıl",
     joinLead: "Arkadaşının attığı 6 karakterlik kodu yaz; dünyayı, açık olup olmadığını ve seni kimin çağırdığını hemen gör.",
@@ -276,7 +276,7 @@ const TEXT = {
     joinedMore: "Modded world · 2/10 players",
     shotAlt: "Cubby's Play screen",
     langLabel: "Language",
-    footer: ["GitHub", "Release notes", "Join"],
+    footer: ["GitHub", "Release notes", "Join", "Privacy"],
     joinEyebrow: "Got an invite code?",
     joinTitle: "Join your friend's world",
     joinLead: "Type the 6-character code your friend sent and see the world, whether it's open and who's inviting you.",
@@ -555,7 +555,12 @@ font:700 26px var(--mono);letter-spacing:.2em;text-transform:uppercase}
 .fname{margin:2px 0 4px;font-size:30px;font-weight:650;line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}
 .ftech{margin:0;color:var(--text-2);font-size:14px}
 .fstatus{display:flex;align-items:center;gap:9px;margin:12px 0 0;font-size:15px;font-weight:500}
-.fstatus[hidden],.fmods[hidden]{display:none}
+.fstatus[hidden],.fmods[hidden],.fprofile[hidden]{display:none}
+.fprofile{display:inline-flex;align-items:center;gap:8px;margin-top:10px;color:var(--text-2);font-size:13px;text-decoration:none}
+.fprofile:hover{color:var(--text)}
+.fprofile .face{position:relative;width:22px;height:22px;overflow:hidden;border-radius:22%;background:#2a2a2a}
+.fprofile .face i{position:absolute;inset:0;background-size:800% 800%;image-rendering:pixelated;background-position:14.2857% 14.2857%}
+.fprofile .face i+i{background-position:71.4286% 14.2857%}
 .fstatus .dot{width:8px;height:8px;border-radius:50%;background:var(--text-3)}
 .fstatus.open .dot{background:var(--accent);box-shadow:0 0 0 4px rgba(108,192,74,.2)}
 .fstatus.closed{color:var(--text-2)}
@@ -854,6 +859,9 @@ function texts(v){
   q(".fhost").textContent=v.host?T.hostInvites.replace("{host}",v.host):T.eyebrow;
   q(".fname").textContent=v.world;
   q(".ftech").textContent=v.tech;
+  // Davet edenin açık Cubby profili.
+  const pr=q(".fprofile"),hp=v.hostProfile;pr.hidden=!hp;
+  if(hp){pr.href="/@"+hp.handle;pr.lastChild.textContent=hp.name+" · @"+hp.handle;pr.querySelectorAll("i").forEach((i)=>i.style.backgroundImage='url("'+hp.avatar+'")');}
   // Durum satırı sunucudan iki dilde hazır gelir (ortak dünyada kimin açtığını da yazar).
   const st=q(".fstatus"),line=v.line&&v.line[document.documentElement.lang==="en"?"en":"tr"];
   st.hidden=!line;
@@ -916,7 +924,7 @@ export function sitePage(lang: Lang, origin: string, release: LatestRelease | nu
     return `href="${i ? `#${page}` : "./"}" data-go="${i}"`;
   };
   const toDownload = (label: string) => `<a class="btn primary" ${go("download")}>${ICONS.download}${e(label)}</a>`;
-  const footer = `<footer><span>© Cubby · ${e(t.rights)}</span><nav><a href="${REPO_URL}" rel="noopener">${e(t.footer[0])}</a><a href="${REPO_URL}/releases" rel="noopener">${e(t.footer[1])}</a><a ${go("join")}>${e(t.footer[2])}</a></nav></footer>`;
+  const footer = `<footer><span>© Cubby · ${e(t.rights)}</span><nav><a href="${REPO_URL}" rel="noopener">${e(t.footer[0])}</a><a href="${REPO_URL}/releases" rel="noopener">${e(t.footer[1])}</a><a ${go("join")}>${e(t.footer[2])}</a><a href="/privacy">${e(t.footer[3])}</a></nav></footer>`;
   const rows = t.rows
     .map((r, i) => {
       const wide = r.ui === "discover";
@@ -1050,6 +1058,7 @@ ${footer}
 <p class="fhost" data-live></p>
 <h2 class="fname" data-live></h2>
 <p class="ftech" data-live></p>
+<a class="fprofile" hidden><span class="face"><i></i><i></i></span><span></span></a>
 <p class="fstatus" hidden data-live><span class="dot"></span><span></span></p>
 <p class="fmods" hidden data-live></p>
 <p class="fmobile">${e(it.desktopOnly)}</p>
