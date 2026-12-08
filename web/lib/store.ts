@@ -81,6 +81,12 @@ export const STATUS_RULES: [number, Window][] = [[600, "1 h"]];
 /** Ortak dünyanın imzalı istekleri: açık olan cihaz kirayı dakikada bir tazeler. */
 export const SHARED_RULES: [number, Window][] = [[600, "1 h"]];
 
+/** Hesap işlemleri (uygulama açılışında birkaç istek; ad denetimi yazarken). */
+export const ACCOUNT_RULES: [number, Window][] = [
+  [60, "1 m"],
+  [600, "1 h"],
+];
+
 export const sharedKey = (code: string) => `shared:${code}`;
 export const nonceKey = (code: string, nonce: string) => `nonce:${code}:${nonce}`;
 

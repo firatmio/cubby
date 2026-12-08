@@ -1,0 +1,325 @@
+import { useEffect, useState } from "react";
+import { Laptop, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useT } from "../../i18n";
+import { api, errorMessage, type ProfileDevice, type ProfileView } from "../../lib/api";
+import { relativeTime } from "../../lib/format";
+import { useProfile } from "../../store/profileStore";
+import { Avatar, avatarUrl } from "../../ui/Avatar";
+import { AvatarPicker } from "../../ui/AvatarPicker";
+import { Button } from "../../ui/Button";
+import { Card } from "../../ui/Card";
+import { Dialog } from "../../ui/Dialog";
+import { IconButton } from "../../ui/IconButton";
+import { Field, Input } from "../../ui/Input";
+import { CodeInput } from "../join/CodeInput";
+import { HandleHint, HandleInput } from "../../shell/Welcome";
+import { useHandleCheck } from "../../shell/useHandleCheck";
+import sections from "../instance/sections.module.css";
+import styles from "./ProfileCard.module.css";
+
+type Confirm = { kind: "device"; device: ProfileDevice } | { kind: "delete" };
+
+/** Ayarlar › Cubby hesabı: profil, avatar, cihazlar. */
+export function ProfileCard() {
+  const all = useT();
+  const t = all.profile;
+  const common = all.common;
+  const state = useProfile((s) => s.state);
+  const applyView = useProfile((s) => s.apply);
+  const openWelcome = useProfile((s) => s.openWelcome);
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+
+  useEffect(() => {
+    useProfile.getState().load(true).catch((e) => setError(errorMessage(e)));
+  }, []);
+
+  const run = async (f: () => Promise<ProfileView>, after?: (v: ProfileView) => void) => {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      const v = await f();
+      applyView(v);
+      after?.(v);
+      return true;
+    } catch (e) {
+      setError(errorMessage(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const account = state?.account ?? null;
+
+  if (!account) {
+    return (
+      <Card title={t.cardTitle} description={t.cardTextNone}>
+        <div className={sections.row}>
+          <Button size="sm" variant="primary" onClick={() => openWelcome("create")}>
+            {t.createProfile}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => openWelcome("pair")}>
+            {t.haveAccount}
+          </Button>
+        </div>
+        {state?.offline && <p className={sections.dim}>{t.offline}</p>}
+        {error && <p className={sections.error}>{error}</p>}
+      </Card>
+    );
+  }
+
+  const skinUrl = account.avatar === "skin" ? avatarUrl("skin", account.id, account.avatarVersion, state?.web ?? null) : null;
+
+  return (
+    <Card title={t.cardTitle} description={t.cardTextDevice}>
+      <div className={styles.head}>
+        <Avatar profile={account} size={48} />
+        <div className={styles.who}>
+          <strong>{account.displayName}</strong>
+          <span>@{account.handle}</span>
+        </div>
+        {!editing && (
+          <Button size="sm" icon={Pencil} onClick={() => setEditing(true)}>
+            {t.edit}
+          </Button>
+        )}
+      </div>
+      {state?.offline && <p className={sections.dim}>{t.offline}</p>}
+
+      {editing && (
+        <EditProfile
+          busy={busy}
+          onCancel={() => setEditing(false)}
+          onSave={async (v) => {
+            if (await run(() => api.profileUpdate(v))) setEditing(false);
+          }}
+          skinUrl={skinUrl}
+          onAvatar={(avatar) => run(() => api.profileUpdate({ avatar }))}
+          onFile={(path) => run(() => api.profileSkinFile(path))}
+          onPremium={(name) => run(() => api.profileSkinPremium(name))}
+        />
+      )}
+
+      <div className={styles.section}>
+        <div className={styles.sectionHead}>
+          <h4>{t.devices}</h4>
+          {!adding && (
+            <Button size="sm" variant="ghost" icon={Plus} onClick={() => setAdding(true)}>
+              {t.addDevice}
+            </Button>
+          )}
+        </div>
+        {adding && (
+          <AddDevice
+            busy={busy}
+            onCancel={() => setAdding(false)}
+            onAdd={(code) =>
+              run(
+                async () => {
+                  const r = await api.pairApprove(code);
+                  setNote(t.added(r.added));
+                  return r.view;
+                },
+                () => setAdding(false),
+              )
+            }
+          />
+        )}
+        <ul className={styles.devices}>
+          {(state?.devices ?? []).map((d) => (
+            <DeviceRow
+              key={d.key}
+              device={d}
+              busy={busy}
+              onRename={(label) => run(() => api.deviceRename(d.key, label))}
+              onRemove={() => setConfirm({ kind: "device", device: d })}
+            />
+          ))}
+        </ul>
+      </div>
+
+      {note && <p className={sections.ok}>{note}</p>}
+      {error && <p className={sections.error}>{error}</p>}
+
+      <div className={styles.danger}>
+        <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => setConfirm({ kind: "delete" })}>
+          {t.deleteAccount}
+        </Button>
+      </div>
+
+      {confirm && (
+        <Dialog
+          title={
+            confirm.kind === "delete"
+              ? t.deleteTitle
+              : confirm.device.self
+                ? t.removeSelfTitle
+                : t.removeTitle(confirm.device.label)
+          }
+          actions={
+            <>
+              <Button variant="ghost" onClick={() => setConfirm(null)}>
+                {common.cancel}
+              </Button>
+              <Button
+                variant="danger"
+                loading={busy}
+                onClick={async () => {
+                  const c = confirm;
+                  await run(() => (c.kind === "delete" ? api.profileDelete() : api.deviceRemove(c.device.key)));
+                  setConfirm(null);
+                }}
+              >
+                {confirm.kind === "delete" ? t.deleteAccount : t.removeDevice}
+              </Button>
+            </>
+          }
+        >
+          <p>{confirm.kind === "delete" ? t.deleteText : confirm.device.self ? t.removeSelfText : t.removeText}</p>
+        </Dialog>
+      )}
+    </Card>
+  );
+}
+
+function EditProfile({
+  busy,
+  skinUrl,
+  onCancel,
+  onSave,
+  onAvatar,
+  onFile,
+  onPremium,
+}: {
+  busy: boolean;
+  skinUrl: string | null;
+  onCancel: () => void;
+  onSave: (v: { handle?: string; name?: string }) => void;
+  onAvatar: (avatar: string) => void;
+  onFile: (path: string) => void;
+  onPremium: (name: string) => void;
+}) {
+  const all = useT();
+  const t = all.profile;
+  const common = all.common;
+  const account = useProfile((s) => s.state?.account)!;
+  const [name, setName] = useState(account.displayName);
+  const [handle, setHandle] = useState(account.handle);
+  const check = useHandleCheck(handle, account.handle);
+  const changed = name.trim() !== account.displayName || handle !== account.handle;
+
+  return (
+    <div className={styles.edit}>
+      <Field label={t.displayName} htmlFor="profile-name">
+        <Input id="profile-name" value={name} maxLength={32} spellCheck={false} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label={t.handle} htmlFor="profile-handle" hint={<HandleHint check={check} />}>
+        <HandleInput id="profile-handle" value={handle} onChange={setHandle} />
+      </Field>
+      <Field label={t.avatar}>
+        <AvatarPicker
+          value={account.avatar}
+          skinUrl={skinUrl}
+          busy={busy}
+          onPreset={onAvatar}
+          onFile={onFile}
+          onPremium={onPremium}
+        />
+      </Field>
+      <div className={sections.row}>
+        <Button
+          size="sm"
+          variant="primary"
+          loading={busy}
+          disabled={!changed || !name.trim() || check.status !== "ok"}
+          onClick={() =>
+            onSave({
+              name: name.trim() !== account.displayName ? name.trim() : undefined,
+              handle: handle !== account.handle ? handle : undefined,
+            })
+          }
+        >
+          {common.save}
+        </Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+          {common.cancel}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function DeviceRow({
+  device,
+  busy,
+  onRename,
+  onRemove,
+}: {
+  device: ProfileDevice;
+  busy: boolean;
+  onRename: (label: string) => void;
+  onRemove: () => void;
+}) {
+  const t = useT().profile;
+  const [renaming, setRenaming] = useState(false);
+  const [label, setLabel] = useState(device.label);
+
+  return (
+    <li className={styles.device}>
+      <Laptop size={18} aria-hidden className={styles.deviceIcon} />
+      {renaming ? (
+        <form
+          className={styles.rename}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (label.trim() && label.trim() !== device.label) onRename(label.trim());
+            setRenaming(false);
+          }}
+        >
+          <Input value={label} maxLength={32} autoFocus onChange={(e) => setLabel(e.target.value)} aria-label={t.rename} />
+          <IconButton icon={X} label={t.back} size="sm" variant="ghost" onClick={() => setRenaming(false)} />
+        </form>
+      ) : (
+        <div className={styles.deviceText}>
+          <strong>
+            {device.label}
+            {device.self && <span className={styles.self}> · {t.thisDevice}</span>}
+          </strong>
+          {!device.self && <small>{t.lastSeen(relativeTime(device.lastSeen * 1000))}</small>}
+        </div>
+      )}
+      {!renaming && (
+        <div className={styles.deviceActions}>
+          <IconButton icon={Pencil} label={t.rename} size="sm" variant="ghost" disabled={busy} onClick={() => setRenaming(true)} />
+          <IconButton icon={Trash2} label={t.removeDevice} size="sm" variant="ghost" disabled={busy} onClick={onRemove} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function AddDevice({ busy, onCancel, onAdd }: { busy: boolean; onCancel: () => void; onAdd: (code: string) => void }) {
+  const all = useT();
+  const t = all.profile;
+  const [code, setCode] = useState("");
+  return (
+    <div className={styles.add}>
+      <p className={sections.dim}>{t.addDeviceText}</p>
+      <CodeInput initial="" onChange={setCode} onComplete={(c) => onAdd(c)} onEnter={() => code.length === 6 && onAdd(code)} disabled={busy} />
+      <div className={sections.row}>
+        <Button size="sm" variant="primary" loading={busy} disabled={code.length !== 6} onClick={() => onAdd(code)}>
+          {t.addDeviceGo}
+        </Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+          {all.common.cancel}
+        </Button>
+      </div>
+    </div>
+  );
+}

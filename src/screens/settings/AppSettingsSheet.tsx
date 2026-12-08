@@ -12,6 +12,7 @@ import { Select } from "../../ui/Select";
 import { Sheet } from "../../ui/Sheet";
 import { Toggle } from "../../ui/Toggle";
 import { AccountCard } from "./AccountCard";
+import { ProfileCard } from "./ProfileCard";
 import { UpdateCard } from "./UpdateCard";
 import styles from "../instance/sections.module.css";
 import own from "./AppSettingsSheet.module.css";
@@ -178,6 +179,7 @@ export function AppSettingsSheet() {
     <Sheet open={open} title={t.settings.title} onClose={() => openSheet(null)}>
       {view && (
         <div className={styles.stack}>
+          <ProfileCard />
           <Card title={t.settings.language} description={t.settings.languageText}>
             <PillTabs<LangChoice>
               tabs={[

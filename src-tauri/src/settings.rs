@@ -37,6 +37,8 @@ pub struct AppSettings {
     pub prism_exe: Option<PathBuf>,
     /// TLauncher'ın exe'si (bulunamadıysa oyuncu seçer).
     pub tlauncher_exe: Option<PathBuf>,
+    /// Cubby hesabının ilk açılış ekranı gösterildi (bir kez).
+    pub account_prompt_seen: bool,
 }
 
 impl Default for AppSettings {
@@ -54,6 +56,7 @@ impl Default for AppSettings {
             launcher: None,
             prism_exe: None,
             tlauncher_exe: None,
+            account_prompt_seen: false,
         }
     }
 }

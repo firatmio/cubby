@@ -638,6 +638,27 @@ function versions(includeSnapshots: boolean) {
 
 const byId = (id: unknown) => instances.find((i) => i.id === id)!;
 
+// Cubby hesabı. localStorage.mockProfile: "none" (ilk açılış ekranı) ya da boş (hazır profil).
+const MOCK_SELF = "a".repeat(64);
+type MockProfile = { account: Record<string, any> | null; devices: Record<string, any>[] };
+function mockProfileLoad(): MockProfile {
+  const raw = localStorage.getItem("mockProfileData");
+  if (raw) return JSON.parse(raw);
+  if (localStorage.getItem("mockProfile") === "none") return { account: null, devices: [] };
+  return {
+    account: { id: "00000000-0000-4000-8000-000000000001", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: false, createdAt: Date.now() / 1000 - 40 * 86400, hasLogin: false },
+    devices: [
+      { key: MOCK_SELF, label: "Masaüstü", addedAt: Date.now() / 1000 - 40 * 86400, lastSeen: Date.now() / 1000, self: true },
+      { key: "b".repeat(64), label: "Laptop", addedAt: Date.now() / 1000 - 9 * 86400, lastSeen: Date.now() / 1000 - 3 * 86400, self: false },
+    ],
+  };
+}
+function mockProfileSave(p: MockProfile) {
+  localStorage.setItem("mockProfileData", JSON.stringify(p));
+  return { ...p, offline: false };
+}
+let mockPairPolls = 0;
+
 export async function mockInvoke(cmd: string, args: Record<string, any> = {}): Promise<unknown> {
   await sleep(150);
   switch (cmd) {
@@ -1360,6 +1381,77 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       return args.id === "mock-2" ? { lastPlayedAt: null, totalMs: 0 } : { lastPlayedAt: Date.now() - 26 * HOUR, totalMs: 7.5 * HOUR };
     case "lan_address":
       return `192.168.1.24:${byId(args.id).port}`;
+    case "profile_view":
+      return { ...mockProfileLoad(), offline: false, playerName: "Firat_Mio", promptSeen: localStorage.getItem("mockProfile") !== "none", web: "https://cubby.quacomes.com" };
+    case "profile_prompt_seen":
+      return null;
+    case "handle_check": {
+      const h = String(args.handle).toLowerCase();
+      if (!/^[a-z0-9](?:[a-z0-9_]|\.(?!\.))*[a-z0-9_]$/.test(h) || h.length < 3) return { available: false, handle: null, reason: "bad_handle" };
+      if (["admin", "cubby"].includes(h)) return { available: false, handle: null, reason: "handle_reserved" };
+      if (h === "steve") return { available: false, handle: null, reason: "handle_taken" };
+      return { available: true, handle: h, reason: null };
+    }
+    case "profile_create":
+      return mockProfileSave({
+        account: { id: "00000000-0000-4000-8000-000000000002", handle: args.handle, displayName: args.name, avatar: args.avatar, avatarVersion: 0, profilePublic: false, createdAt: Date.now() / 1000, hasLogin: false },
+        devices: [{ key: MOCK_SELF, label: args.label, addedAt: Date.now() / 1000, lastSeen: Date.now() / 1000, self: true }],
+      });
+    case "profile_update": {
+      const p = mockProfileLoad();
+      if (args.handle === "steve") throw "[HANDLE_TAKEN] Bu ad alınmış.";
+      if (args.handle) p.account!.handle = args.handle;
+      if (args.name) p.account!.displayName = args.name;
+      if (args.avatar) p.account!.avatar = args.avatar;
+      if (args.public !== undefined) p.account!.profilePublic = args.public;
+      return mockProfileSave(p);
+    }
+    case "profile_skin_file":
+    case "profile_skin_premium": {
+      if (args.name === "yok") throw "[NO_SKIN] \"yok\" hesabının özel bir skin'i yok.";
+      const p = mockProfileLoad();
+      p.account!.avatar = "preset:5";
+      p.account!.avatarVersion++;
+      return mockProfileSave(p);
+    }
+    case "skin_preview":
+      if (args.name === "yok") throw "[NO_SKIN] \"yok\" hesabının özel bir skin'i yok.";
+      return new URL("../assets/heads/preset-6.png", import.meta.url).href;
+    case "pair_start":
+      mockPairPolls = 0;
+      return { code: "K7M2QX", expiresIn: 600 };
+    case "pair_status":
+      if (++mockPairPolls < 3) return { status: "pending", view: null };
+      return {
+        status: "done",
+        view: mockProfileSave({
+          account: { id: "00000000-0000-4000-8000-000000000001", handle: "firat", displayName: "Fırat", avatar: "preset:3", avatarVersion: 0, profilePublic: false, createdAt: Date.now() / 1000 - 40 * 86400, hasLogin: false },
+          devices: [
+            { key: "b".repeat(64), label: "Masaüstü", addedAt: Date.now() / 1000 - 40 * 86400, lastSeen: Date.now() / 1000 - 600, self: false },
+            { key: MOCK_SELF, label: "Bilgisayarım", addedAt: Date.now() / 1000, lastSeen: Date.now() / 1000, self: true },
+          ],
+        }),
+      };
+    case "pair_approve": {
+      if (args.code !== "K7M2QX") throw "[BAD_CODE] Kod bulunamadı ya da süresi doldu. Diğer bilgisayarda yeni kod al.";
+      const p = mockProfileLoad();
+      p.devices.push({ key: "c".repeat(64), label: "Bilgisayarım", addedAt: Date.now() / 1000, lastSeen: Date.now() / 1000, self: false });
+      return { view: mockProfileSave(p), added: "Bilgisayarım" };
+    }
+    case "device_rename": {
+      const p = mockProfileLoad();
+      p.devices.find((d) => d.key === args.target)!.label = args.label;
+      return mockProfileSave(p);
+    }
+    case "device_remove": {
+      const p = mockProfileLoad();
+      if (p.devices.length === 1) throw "[LAST_DEVICE] Bu, hesabın tek cihazı. Kaldırmak yerine hesabı silebilirsin.";
+      if (args.target === MOCK_SELF) return mockProfileSave({ account: null, devices: [] });
+      p.devices = p.devices.filter((d) => d.key !== args.target);
+      return mockProfileSave(p);
+    }
+    case "profile_delete":
+      return mockProfileSave({ account: null, devices: [] });
     default:
       return null;
   }

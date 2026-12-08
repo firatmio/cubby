@@ -151,12 +151,13 @@ async fn outcome(resp: reqwest::Response) -> AppResult<Outcome> {
 
 /// Cihazın imzalı işlemi.
 pub async fn act(http: &reqwest::Client, p2p: &P2p, code: &str, act: Act) -> AppResult<Outcome> {
-    let t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let nonce = uuid::Uuid::new_v4().simple().to_string();
-    let text = payload(act, code, &p2p.id(), t, &nonce);
+    let text = payload(
+        act,
+        code,
+        &p2p.id(),
+        crate::signed::now_secs(),
+        &crate::signed::nonce(),
+    );
     let sig = hex::encode(p2p.sign(text.as_bytes()));
     let resp = http
         .post(format!("{}/api/invites/{code}/shared/act", web()))

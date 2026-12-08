@@ -5,13 +5,16 @@
   "description": "Cubby davet sayfası ve kısa kod API'si (Vercel)",
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migrate": "bun scripts/migrate.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.39.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/bun": "^1.4.3",
     "typescript": "~6.0.3"
   }

@@ -1,0 +1,150 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.head > span:first-child {
+  border-radius: 12px !important;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.who strong {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sectionHead h4 {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.devices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 calc(-1 * var(--sp-3));
+  padding: 0;
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  border-radius: var(--radius-sm);
+}
+
+.device:hover {
+  background: var(--hover);
+}
+
+.deviceIcon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.deviceText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.deviceText strong {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.deviceText small {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.self {
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.deviceActions {
+  display: flex;
+  gap: 2px;
+  opacity: 0.6;
+  transition: opacity 120ms;
+}
+
+.device:hover .deviceActions,
+.deviceActions:focus-within {
+  opacity: 1;
+}
+
+.rename {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.rename input {
+  height: var(--h-sm);
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius);
+}
+
+.danger {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.danger button {
+  color: var(--text-3);
+}
+
+.danger button:hover:not(:disabled) {
+  color: var(--danger);
+}

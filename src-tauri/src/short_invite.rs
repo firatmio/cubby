@@ -195,9 +195,10 @@ pub async fn delete(http: &reqwest::Client, s: &ShortInvite) -> AppResult<()> {
     Ok(())
 }
 
-/// Davet sunucusunun adresi; testlerde `CUBBY_JOIN_WEB` ile (ör. önizleme dağıtımı) değiştirilebilir.
+/// Davet sunucusunun adresi; testlerde ve geliştirirken `CUBBY_JOIN_WEB` ile (ör. önizleme dağıtımı)
+/// değiştirilebilir.
 pub(crate) fn web() -> String {
-    if cfg!(test)
+    if (cfg!(test) || cfg!(debug_assertions))
         && let Ok(v) = std::env::var("CUBBY_JOIN_WEB")
     {
         return v;

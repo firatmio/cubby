@@ -1,5 +1,5 @@
 /**
- * POST /api/invites/:code/shared/act {payload, sig} (vercel.json → /api/shared-act?code=:code):
+ * POST /api/invites/:code/shared/act {payload, sig} (vercel.json → /api/shared?code=:code&op=act):
  * ortak dünyada cihazın kendi işlemleri, iroh anahtarıyla imzalı (`lib/shared.ts` `verifySigned`).
  * - state: tam durum (üyeler, nesil, kim açık).
  * - acquire: "Sen aç" — kira; en güncel nesil sende değilse `needSync`.
@@ -9,11 +9,11 @@
  * - release: kapattım; davet sayfası "kapalı" der.
  */
 
-import { error, json, readJson } from "../lib/http.js";
-import { OPEN_TTL_SECONDS, statusKey, type StatusUpdate } from "../lib/meta.js";
-import { codeOf } from "../lib/owned.js";
-import { apply, isMember, publicState, verifySigned, type Action, type SharedState, type Signed } from "../lib/shared.js";
-import { SHARED_RULES, TTL_SECONDS, allowed, nonceKey, redis, sharedKey, withLock } from "../lib/store.js";
+import { error, json, readJson } from "./http.js";
+import { OPEN_TTL_SECONDS, statusKey, type StatusUpdate } from "./meta.js";
+import { codeOf } from "./owned.js";
+import { apply, isMember, publicState, verifySigned, type Action, type SharedState, type Signed } from "./shared.js";
+import { SHARED_RULES, TTL_SECONDS, allowed, nonceKey, redis, sharedKey, withLock } from "./store.js";
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -31,7 +31,7 @@ function action(p: Signed): Action | null {
   }
 }
 
-export async function POST(req: Request): Promise<Response> {
+export async function deviceAct(req: Request): Promise<Response> {
   if (!(await allowed(req, "shared", SHARED_RULES))) return error("rate_limited", 429);
   const code = codeOf(req);
   if (!code) return error("not_found", 404);

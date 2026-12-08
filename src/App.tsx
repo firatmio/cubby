@@ -21,6 +21,8 @@ import { AccountCelebration } from "./shell/AccountCelebration";
 import { Backdrops } from "./shell/Backdrops";
 import { Pages } from "./shell/Pages";
 import { TitleBar } from "./shell/TitleBar";
+import { Welcome } from "./shell/Welcome";
+import { bootProfile } from "./store/profileStore";
 import { useAppStore, useSelected, useSelectedJoined } from "./store/appStore";
 import { Dialog } from "./ui/Dialog";
 import { Progress } from "./ui/Progress";
@@ -47,6 +49,7 @@ export default function App() {
     st.loadInstances().catch(console.error);
     api.updateStatus().then(st.setUpdate).catch(console.error);
     st.loadJoined().catch(console.error);
+    bootProfile().catch(console.error);
     // Etkin dil Rust'ta (ayar ya da bilgisayarın dili).
     api
       .getSettings()
@@ -115,6 +118,7 @@ export default function App() {
         <UpdateDialog />
         <UpdatedToast />
         <AccountCelebration />
+        <Welcome />
 
         {shuttingDown && (
           <Dialog title={t.app.shuttingDownTitle}>

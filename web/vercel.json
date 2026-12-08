@@ -14,7 +14,11 @@
     },
     {
       "source": "/api/invites/:code/shared/act",
-      "destination": "/api/shared-act?code=:code"
+      "destination": "/api/shared?code=:code&op=act"
+    },
+    {
+      "source": "/api/avatar",
+      "destination": "/api/account?op=avatar"
     },
     {
       "source": "/api/invites/:code/shared/force",

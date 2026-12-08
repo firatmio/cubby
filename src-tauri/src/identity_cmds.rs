@@ -1,0 +1,265 @@
+//! Cubby hesabının arayüz komutları (`profile_*`; `account_*` Microsoft girişine ait).
+
+use std::sync::Arc;
+
+use serde::Serialize;
+use serde_json::{Value, json};
+use tauri::{AppHandle, Manager, State};
+
+use crate::commands::AppState;
+use crate::error::AppResult;
+use crate::identity::{self, AccountCache, AccountView, HandleCheck, skin};
+use crate::p2p::P2p;
+use crate::settings::SettingsStore;
+
+async fn call(
+    app: &AppHandle,
+    action: &str,
+    fields: Value,
+    extra: Option<(&str, Value)>,
+) -> AppResult<Value> {
+    let http = app.state::<AppState>().http.clone();
+    let p2p = app.state::<Arc<P2p>>().inner().clone();
+    identity::call(&http, &p2p, action, fields, extra).await
+}
+
+/// Yanıtı görünüme çevirip önbelleğe yazar.
+fn store(app: &AppHandle, v: &Value) -> AppResult<AccountView> {
+    let cache = app.state::<AccountCache>();
+    let view = identity::view_of(v, &cache.get())?;
+    cache.set(&view);
+    Ok(view)
+}
+
+/// İlk açılış ekranı için: hesap, oyundaki ad (önerilen ad için) ve ekran görüldü mü.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileState {
+    #[serde(flatten)]
+    pub view: AccountView,
+    pub player_name: Option<String>,
+    pub prompt_seen: bool,
+    /// Cubby sunucusunun adresi (yüklenen skin `…/api/avatar?id=` adresinden gelir).
+    pub web: String,
+}
+
+/// `refresh`: sunucudan tazele (ulaşılamazsa önbellek, `offline` işaretli). Yoksa yalnız önbellek.
+#[tauri::command]
+pub async fn profile_view(app: AppHandle, refresh: bool) -> AppResult<ProfileState> {
+    let mut view = app.state::<AccountCache>().get();
+    if refresh {
+        match call(&app, "account.me", json!({}), None).await {
+            Ok(v) => view = store(&app, &v)?,
+            Err(e) if e.to_string().starts_with("[OFFLINE]") => view.offline = true,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(ProfileState {
+        view,
+        player_name: crate::invite_live::player_name(&app),
+        prompt_seen: app.state::<SettingsStore>().get().account_prompt_seen,
+        web: crate::short_invite::web(),
+    })
+}
+
+/// İlk açılış ekranı bir kez gösterilir.
+#[tauri::command]
+pub fn profile_prompt_seen(settings: State<'_, SettingsStore>) -> AppResult<()> {
+    let mut s = settings.get();
+    if !s.account_prompt_seen {
+        s.account_prompt_seen = true;
+        settings.set(s)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn handle_check(app: AppHandle, handle: String) -> AppResult<HandleCheck> {
+    let v = call(&app, "handle.check", json!({ "handle": handle }), None).await?;
+    Ok(identity::handle_check_of(&v))
+}
+
+#[tauri::command]
+pub async fn profile_create(
+    app: AppHandle,
+    handle: String,
+    name: String,
+    avatar: String,
+    label: String,
+) -> AppResult<AccountView> {
+    let v = call(
+        &app,
+        "account.create",
+        json!({ "handle": handle, "name": name, "avatar": avatar, "label": label }),
+        None,
+    )
+    .await?;
+    store(&app, &v)
+}
+
+#[tauri::command]
+pub async fn profile_update(
+    app: AppHandle,
+    handle: Option<String>,
+    name: Option<String>,
+    avatar: Option<String>,
+    public: Option<bool>,
+) -> AppResult<AccountView> {
+    let mut fields = serde_json::Map::new();
+    if let Some(h) = handle {
+        fields.insert("handle".into(), h.into());
+    }
+    if let Some(n) = name {
+        fields.insert("name".into(), n.into());
+    }
+    if let Some(a) = avatar {
+        fields.insert("avatar".into(), a.into());
+    }
+    if let Some(p) = public {
+        fields.insert("public".into(), p.into());
+    }
+    let v = call(&app, "account.update", Value::Object(fields), None).await?;
+    store(&app, &v)
+}
+
+async fn upload_skin(app: &AppHandle, png: &[u8], source: &str) -> AppResult<AccountView> {
+    let (b64, hash) = skin::prepare(png)?;
+    let v = call(
+        app,
+        "account.skin",
+        json!({ "sha256": hash, "source": source }),
+        Some(("png", Value::String(b64))),
+    )
+    .await?;
+    store(app, &v)
+}
+
+/// Hesap açılmadan önce önizleme: dosyadaki ya da premium addaki skin, `data:` adresi olarak.
+/// Kurala uymayan dosya ve bulunamayan ad burada hata verir.
+#[tauri::command]
+pub async fn skin_preview(
+    app: AppHandle,
+    path: Option<String>,
+    name: Option<String>,
+) -> AppResult<String> {
+    use base64::Engine;
+    let png = match (path, name) {
+        (Some(p), _) => tokio::fs::read(&p).await?,
+        (None, Some(n)) => {
+            let http = app.state::<AppState>().http.clone();
+            skin::from_premium_name(&http, n.trim()).await?
+        }
+        (None, None) => return Err(crate::error::AppError::msg("path or name")),
+    };
+    skin::prepare(&png)?;
+    Ok(format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(&png)
+    ))
+}
+
+/// Seçilen PNG dosyası avatar olur.
+#[tauri::command]
+pub async fn profile_skin_file(app: AppHandle, path: String) -> AppResult<AccountView> {
+    let png = tokio::fs::read(&path).await?;
+    upload_skin(&app, &png, "upload").await
+}
+
+/// Premium bir adın şu anki skin'i avatar olur.
+#[tauri::command]
+pub async fn profile_skin_premium(app: AppHandle, name: String) -> AppResult<AccountView> {
+    let http = app.state::<AppState>().http.clone();
+    let png = skin::from_premium_name(&http, name.trim()).await?;
+    upload_skin(&app, &png, "mojang").await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairStart {
+    pub code: String,
+    pub expires_in: u64,
+}
+
+/// Hesapsız bu cihaz için eşleme kodu (hesaplı cihazda girilir).
+#[tauri::command]
+pub async fn pair_start(app: AppHandle, label: String) -> AppResult<PairStart> {
+    let v = call(&app, "pair.start", json!({ "label": label }), None).await?;
+    Ok(PairStart {
+        code: v["code"].as_str().unwrap_or_default().to_string(),
+        expires_in: v["expiresIn"].as_u64().unwrap_or(600),
+    })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairStatus {
+    /// `pending`, `done` ya da `expired`.
+    pub status: String,
+    pub view: Option<AccountView>,
+}
+
+#[tauri::command]
+pub async fn pair_status(app: AppHandle) -> AppResult<PairStatus> {
+    let v = call(&app, "pair.status", json!({}), None).await?;
+    let status = v["status"].as_str().unwrap_or("expired").to_string();
+    let view = if status == "done" {
+        Some(store(&app, &v)?)
+    } else {
+        None
+    };
+    Ok(PairStatus { status, view })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairApproved {
+    pub view: AccountView,
+    /// Eklenen cihazın adı.
+    pub added: String,
+}
+
+/// Diğer cihazın kodu girilir; o cihaz bu hesaba eklenir.
+#[tauri::command]
+pub async fn pair_approve(app: AppHandle, code: String) -> AppResult<PairApproved> {
+    let v = call(&app, "pair.approve", json!({ "code": code }), None).await?;
+    Ok(PairApproved {
+        view: store(&app, &v)?,
+        added: v["added"].as_str().unwrap_or_default().to_string(),
+    })
+}
+
+#[tauri::command]
+pub async fn device_rename(
+    app: AppHandle,
+    target: String,
+    label: String,
+) -> AppResult<AccountView> {
+    let v = call(
+        &app,
+        "account.device.rename",
+        json!({ "target": target, "label": label }),
+        None,
+    )
+    .await?;
+    store(&app, &v)
+}
+
+/// Cihazı hesaptan çıkarır (bu cihazsa profil bu bilgisayardan gider).
+#[tauri::command]
+pub async fn device_remove(app: AppHandle, target: String) -> AppResult<AccountView> {
+    let v = call(
+        &app,
+        "account.device.remove",
+        json!({ "target": target }),
+        None,
+    )
+    .await?;
+    store(&app, &v)
+}
+
+/// Hesap ve bağlı her şey silinir.
+#[tauri::command]
+pub async fn profile_delete(app: AppHandle) -> AppResult<AccountView> {
+    let v = call(&app, "account.delete", json!({}), None).await?;
+    store(&app, &v)
+}

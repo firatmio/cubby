@@ -5,16 +5,22 @@
     "": {
       "name": "cubby-join",
       "dependencies": {
+        "@neondatabase/serverless": "^1.2.2",
         "@upstash/ratelimit": "^2.2.0",
         "@upstash/redis": "^1.39.0",
       },
       "devDependencies": {
+        "@electric-sql/pglite": "^0.6.3",
         "@types/bun": "^1.4.3",
         "typescript": "~6.0.3",
       },
     },
   },
   "packages": {
+    "@electric-sql/pglite": ["@electric-sql/pglite@0.6.3", "https://registry.npmmirror.com/@electric-sql/pglite/-/pglite-0.6.3.tgz", {}, "sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ=="],
+
+    "@neondatabase/serverless": ["@neondatabase/serverless@1.2.2", "https://registry.npmmirror.com/@neondatabase/serverless/-/serverless-1.2.2.tgz", {}, "sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg=="],
+
     "@types/bun": ["@types/bun@1.4.3", "https://registry.npmmirror.com/@types/bun/-/bun-1.4.3.tgz", { "dependencies": { "bun-types": "1.4.3" } }, "sha512-N67Pqy8JXbAY/j0tNraS3V5mubGvc6rrrNDmDCtZLlFzccbUJPDb0tvgUBC5q4m8ybkP93Jcn1QB+RYQ6PvBhw=="],
 
     "@types/node": ["@types/node@26.6.5", "https://registry.npmmirror.com/@types/node/-/node-26.6.5.tgz", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-uMzsv9stDdofIZBx4UGh4Z9ZgXnGC9seRDscilBcTHAeOFk67MZg/k9bWVfO+bk4qZmG+l52hRnLwUiH2LnJTg=="],

@@ -4,7 +4,7 @@ import styles from "./SkinHead.module.css";
 /** Minecraft skin'inin yüzü (8×8) ve şapka katmanı; skin 64×64 PNG, `size` piksele büyütülür. */
 export function SkinHead({ url, size = 40 }: { url: string | null; size?: number }) {
   // textures.minecraft.net http adres veriyor; uygulama sayfası https olduğu için https'e çevrilir.
-  const src = url?.replace(/^http:\/\//, "https://");
+  const src = url?.replace(/^http:\/\/textures\.minecraft\.net\//, "https://textures.minecraft.net/");
   const layer = (x: number) => ({
     backgroundImage: `url("${src}")`,
     backgroundSize: `${size * 8}px ${size * 8}px`,

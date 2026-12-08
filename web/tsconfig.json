@@ -11,5 +11,5 @@
     "noUnusedParameters": true,
     "types": ["bun"]
   },
-  "include": ["api", "lib"]
+  "include": ["api", "lib", "scripts"]
 }

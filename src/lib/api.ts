@@ -106,6 +106,63 @@ export type CoverSource =
   | { type: "file"; path: string }
   | { type: "auto" };
 
+// ---- Cubby hesabı (`identity_cmds.rs`) ----
+
+export interface CubbyProfile {
+  id: string;
+  handle: string;
+  displayName: string;
+  /** `preset:<n>` ya da `skin`. */
+  avatar: string;
+  avatarVersion: number;
+  profilePublic: boolean;
+  createdAt: number;
+  /** Web girişi var mı (yoksa "Hesaba çevir"). */
+  hasLogin: boolean;
+}
+
+export interface ProfileDevice {
+  key: string;
+  label: string;
+  addedAt: number;
+  lastSeen: number;
+  /** Bu cihaz. */
+  self: boolean;
+}
+
+export interface ProfileView {
+  account: CubbyProfile | null;
+  devices: ProfileDevice[];
+  /** Sunucuya ulaşılamadı; gösterilen önbellekten. */
+  offline: boolean;
+}
+
+export interface ProfileState extends ProfileView {
+  /** Oyundaki ad (önerilen `@ad` için). */
+  playerName: string | null;
+  /** İlk açılış ekranı gösterildi. */
+  promptSeen: boolean;
+  /** Cubby sunucusunun adresi. */
+  web: string;
+}
+
+export interface HandleCheck {
+  available: boolean;
+  handle: string | null;
+  /** `bad_handle`, `handle_reserved`, `handle_taken`. */
+  reason: string | null;
+}
+
+export interface PairStart {
+  code: string;
+  expiresIn: number;
+}
+
+export interface PairStatus {
+  status: "pending" | "done" | "expired";
+  view: ProfileView | null;
+}
+
 export interface AppSettings {
   minecraftDir: string | null;
   useScreenshots: boolean;
@@ -126,6 +183,8 @@ export interface AppSettings {
   launcher: Launcher | null;
   /** Prism Launcher'ın exe'si (bulunamadıysa oyuncu seçer) */
   prismExe: string | null;
+  /** Cubby hesabının ilk açılış ekranı gösterildi */
+  accountPromptSeen?: boolean;
   /** TLauncher'ın exe'si (bulunamadıysa oyuncu seçer) */
   tlauncherExe: string | null;
 }
@@ -724,6 +783,23 @@ export const api = {
   acceptShared: (joinedId: string) => invoke<string>("accept_shared", { joinedId }),
   openShared: (joinedId: string, join = false) => invoke<void>("open_shared", { joinedId, join }),
   joinOwnShared: (id: string) => invoke<string>("join_own_shared", { id }),
+  profileView: (refresh: boolean) => invoke<ProfileState>("profile_view", { refresh }),
+  profilePromptSeen: () => invoke<void>("profile_prompt_seen"),
+  handleCheck: (handle: string) => invoke<HandleCheck>("handle_check", { handle }),
+  profileCreate: (handle: string, name: string, avatar: string, label: string) =>
+    invoke<ProfileView>("profile_create", { handle, name, avatar, label }),
+  profileUpdate: (v: { handle?: string; name?: string; avatar?: string; public?: boolean }) =>
+    invoke<ProfileView>("profile_update", v),
+  profileSkinFile: (path: string) => invoke<ProfileView>("profile_skin_file", { path }),
+  profileSkinPremium: (name: string) => invoke<ProfileView>("profile_skin_premium", { name }),
+  /** Hesap açılmadan önce skin önizlemesi (`data:` adresi); dosya ya da premium ad. */
+  skinPreview: (v: { path?: string; name?: string }) => invoke<string>("skin_preview", v),
+  pairStart: (label: string) => invoke<PairStart>("pair_start", { label }),
+  pairStatus: () => invoke<PairStatus>("pair_status"),
+  pairApprove: (code: string) => invoke<{ view: ProfileView; added: string }>("pair_approve", { code }),
+  deviceRename: (target: string, label: string) => invoke<ProfileView>("device_rename", { target, label }),
+  deviceRemove: (target: string) => invoke<ProfileView>("device_remove", { target }),
+  profileDelete: () => invoke<ProfileView>("profile_delete"),
   accountStatus: () => invoke<AccountStatus>("account_status"),
   accountLogin: () => invoke<Account>("account_login"),
   accountLogout: () => invoke<void>("account_logout"),
@@ -816,6 +892,13 @@ export async function pickImage(title: string): Promise<string | null> {
     title,
     filters: [{ name: "Resim", extensions: ["png", "jpg", "jpeg"] }],
   });
+  return typeof picked === "string" ? picked : null;
+}
+
+/** Skin (PNG) seçme penceresi; iptal edilirse null. */
+export async function pickSkin(title: string): Promise<string | null> {
+  if (import.meta.env.DEV && IS_MOCK) return "C:\\Resimler\\skin.png";
+  const picked = await openDialog({ multiple: false, title, filters: [{ name: "PNG", extensions: ["png"] }] });
   return typeof picked === "string" ? picked : null;
 }
 

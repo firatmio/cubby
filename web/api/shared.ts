@@ -4,12 +4,14 @@
  * - DELETE … {owner}: ortak dünyayı kapatır.
  * - POST /api/invites/:code/shared/force {owner}: en güncel hâli kalan cihaz dönmüyorsa beklemeyi
  *   kaldırır; o cihazın son ilerlemesinden vazgeçilir.
- * (vercel.json → /api/shared?code=:code[&op=force])
+ * - POST /api/invites/:code/shared/act {payload, sig}: cihazın kendi işlemleri (`lib/shared-act.ts`).
+ * (vercel.json → /api/shared?code=:code[&op=force|act]; Hobby planında fonksiyon sayısı sınırlı, tek dosya)
  */
 
 import { error, json } from "../lib/http.js";
 import { parseInvite } from "../lib/invite.js";
 import { owned } from "../lib/owned.js";
+import { deviceAct } from "../lib/shared-act.js";
 import { apply, parseMembers, publicState, type Action, type SharedState } from "../lib/shared.js";
 import { TTL_SECONDS, redis, sharedKey, withLock } from "../lib/store.js";
 
@@ -46,7 +48,9 @@ export async function PUT(req: Request): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  if (new URL(req.url).searchParams.get("op") !== "force") return error("not_found", 404);
+  const op = new URL(req.url).searchParams.get("op");
+  if (op === "act") return deviceAct(req);
+  if (op !== "force") return error("not_found", 404);
   const o = await owned(req);
   if (o instanceof Response) return o;
   return run(o.code, [{ kind: "force" }]);

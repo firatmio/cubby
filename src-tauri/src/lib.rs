@@ -16,6 +16,8 @@ mod error;
 mod game;
 mod game_cmds;
 mod hash;
+mod identity;
+mod identity_cmds;
 mod instance;
 mod invite;
 mod invite_live;
@@ -45,6 +47,7 @@ mod settings;
 mod shared;
 mod shared_cmds;
 mod short_invite;
+mod signed;
 mod updates;
 mod util;
 mod world_cmds;
@@ -213,6 +216,7 @@ pub fn run() {
                 migrate::app_data(&data);
                 app.manage(Registry::load(&data));
                 app.manage(SettingsStore::load(&data));
+                app.manage(identity::AccountCache::load(&data));
                 app.manage(JavaManager::new(data.join("java"), http.clone()));
                 app.manage(auth::AuthManager::new(http.clone(), data.clone()));
                 app.manage(game_cmds::GameState::default());
@@ -304,6 +308,20 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            identity_cmds::profile_view,
+            identity_cmds::profile_prompt_seen,
+            identity_cmds::handle_check,
+            identity_cmds::profile_create,
+            identity_cmds::profile_update,
+            identity_cmds::profile_skin_file,
+            identity_cmds::profile_skin_premium,
+            identity_cmds::skin_preview,
+            identity_cmds::pair_start,
+            identity_cmds::pair_status,
+            identity_cmds::pair_approve,
+            identity_cmds::device_rename,
+            identity_cmds::device_remove,
+            identity_cmds::profile_delete,
             commands::system_info,
             commands::list_game_versions,
             commands::list_loader_versions,

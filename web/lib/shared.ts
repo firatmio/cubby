@@ -7,13 +7,14 @@
  */
 
 import { cleanHost } from "./meta.js";
+import { isDevice, verifyPayload } from "./signed.js";
+
+export { isDevice, MAX_SKEW_SECONDS } from "./signed.js";
 
 /** Açık olan cihaz bu kadar tazelemezse kira düşer (uygulama çöktü, internet gitti). */
 export const LEASE_SECONDS = 180;
 /** Sahip hariç en çok bu kadar üye. */
 export const MAX_MEMBERS = 16;
-/** İmzalı isteğin saati bu kadar saparsa reddedilir. */
-export const MAX_SKEW_SECONDS = 300;
 
 export interface Member {
   device: string;
@@ -66,8 +67,6 @@ export type Refusal =
   | { error: "noCopy" };
 
 export type Outcome = { state: SharedState | null; result: { ok: true } | Refusal };
-
-export const isDevice = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
 
 export const isMember = (s: SharedState, device: string) =>
   device === s.owner || s.members.some((m) => m.device === device);
@@ -201,49 +200,26 @@ export interface Signed {
   maxPlayers?: number;
 }
 
-const fromHex = (h: string) => Uint8Array.from(h.match(/../g)!.map((b) => parseInt(b, 16)));
-
 /**
- * `{payload, sig}`: imzalanan, `payload` metninin baytlarının kendisi (JSON biçim farkı sorun olmaz).
- * Geçerliyse içerik, değilse hatanın adı. Nonce'un daha önce görülmediğini çağıran denetler.
+ * `{payload, sig}` (`lib/signed.ts`): geçerliyse içerik, değilse hatanın adı. Nonce'un daha önce
+ * görülmediğini çağıran denetler.
  */
 export async function verifySigned(
   body: Record<string, unknown> | null,
   code: string,
   now: number,
 ): Promise<Signed | "bad_request" | "bad_signature" | "stale"> {
-  if (!body || typeof body.payload !== "string" || typeof body.sig !== "string") return "bad_request";
-  if (body.payload.length > 1024 || !/^[0-9a-f]{128}$/.test(body.sig)) return "bad_request";
-  let p: Record<string, unknown>;
-  try {
-    const parsed = JSON.parse(body.payload);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "bad_request";
-    p = parsed as Record<string, unknown>;
-  } catch {
-    return "bad_request";
-  }
+  const p = await verifyPayload(body, now);
+  if (typeof p === "string") return p;
   const int = (v: unknown, max: number) => v === undefined || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max);
   if (
-    p.v !== 1 ||
     !SIGNED_ACTIONS.includes(p.action as SignedAction) ||
     p.code !== code ||
-    !isDevice(p.device) ||
-    !Number.isInteger(p.t) ||
-    typeof p.nonce !== "string" ||
-    !/^[0-9a-f]{32}$/.test(p.nonce) ||
     !int(p.gen, Number.MAX_SAFE_INTEGER) ||
     !int(p.players, 10000) ||
     !int(p.maxPlayers, 10000)
   ) {
     return "bad_request";
-  }
-  if (Math.abs(now - (p.t as number)) > MAX_SKEW_SECONDS) return "stale";
-  try {
-    const key = await crypto.subtle.importKey("raw", fromHex(p.device as string), { name: "Ed25519" }, false, ["verify"]);
-    const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, fromHex(body.sig), new TextEncoder().encode(body.payload));
-    if (!ok) return "bad_signature";
-  } catch {
-    return "bad_signature";
   }
   return p as unknown as Signed;
 }
