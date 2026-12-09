@@ -381,7 +381,7 @@
   transition-delay: 0ms;
 }
 
-.side[data-mini] .heading::after {
+.side[data-mini] .heading[data-divider]::after {
   opacity: 1;
   transition-delay: 120ms;
 }

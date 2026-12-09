@@ -266,7 +266,12 @@ export function Sidebar() {
         {instances.map((i) => (
           <WorldRow key={i.id} instance={i} />
         ))}
-        {joined.length > 0 && <div className={styles.heading}>{t.sidebar.friendsWorlds}</div>}
+        {joined.length > 0 && (
+          // Dar çubukta yazılar söner; iki liste birden varsa aralarında ince bir çizgi kalır.
+          <div className={styles.heading} data-divider={instances.length > 0 || undefined}>
+            {t.sidebar.friendsWorlds}
+          </div>
+        )}
         {joined.map((j) => (
           <JoinedRow key={j.world.id} view={j} />
         ))}
