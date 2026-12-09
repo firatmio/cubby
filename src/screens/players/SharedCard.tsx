@@ -19,10 +19,14 @@ export function useSharedView(instance: Instance | null | undefined) {
         .then((v) => alive && setView(v))
         .catch(() => {});
     load();
-    const timer = window.setInterval(load, 20_000);
+    // Pencere gizliyken (tepside, küçültülmüş) sorulmaz; görünür olunca hemen tazelenir.
+    const timer = window.setInterval(() => document.visibilityState === "visible" && load(), 20_000);
+    const onShow = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       alive = false;
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, [id]);
   return [view, setView] as const;

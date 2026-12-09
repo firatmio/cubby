@@ -6,7 +6,7 @@ import { formatDuration, relativeTime } from "../../lib/format";
 import { formatCode } from "../../lib/inviteCode";
 import { useT } from "../../i18n";
 import { rise, stagger } from "../../lib/motion";
-import { useAppStore, useServer } from "../../store/appStore";
+import { useAppStore, useServerLive } from "../../store/appStore";
 import { Tooltip } from "../../ui/Tooltip";
 import { usePlayStats } from "./usePlayStats";
 import styles from "./InfoCards.module.css";
@@ -93,7 +93,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
 /** Seçili dünyanın oyuncuları, davet kodu ve son oynanma. */
 export function InfoCards({ instance }: { instance: Instance }) {
-  const { status, players, rejected } = useServer(instance.id);
+  const { status, players, rejected } = useServerLive(instance.id);
   const stats = usePlayStats(instance.id, status);
   const openSheet = useAppStore((s) => s.openSheet);
   const running = status === "running";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense, lazy } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, ArrowDownToLine, CircleArrowUp, Download, RotateCcw, Sparkles, X } from "lucide-react";
 import { api, errorMessage, type UpdateView, type WhatsNew } from "../lib/api";
@@ -7,9 +7,11 @@ import { spring } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { Markdown } from "../ui/Markdown";
 import { Progress } from "../ui/Progress";
 import styles from "./Update.module.css";
+
+// Notlar için marked + DOMPurify yalnız pencere açılınca yüklenir.
+const Markdown = lazy(() => import("../ui/Markdown").then((m) => ({ default: m.Markdown })));
 
 /** İnen güncellemenin halkası; boyut bilinmiyorsa dönen yay. */
 function Ring({ value }: { value: number | null }) {
@@ -79,8 +81,8 @@ export function UpdatePill() {
 
 /** Açık dünyalar (kendi sunucuların): yeniden başlatınca kapanacaklar. */
 function useOpenWorlds() {
-  const servers = useAppStore((s) => s.servers);
-  return Object.values(servers).filter((r) => r.status === "running" || r.status === "starting").length;
+  // Sayı seçilir: konsol satırı ve istatistik bu bileşeni yeniden çizmez.
+  return useAppStore((s) => Object.values(s.servers).filter((r) => r.status === "running" || r.status === "starting").length);
 }
 
 /**
@@ -173,7 +175,9 @@ export function UpdateDialog() {
       {notes.trim() && (
         <div className={styles.notes}>
           <h3>{t.whatsNew}</h3>
-          <Markdown source={notes} />
+          <Suspense fallback={null}>
+            <Markdown source={notes} />
+          </Suspense>
         </div>
       )}
       {s.state === "ready" && risky && (
@@ -261,7 +265,9 @@ export function UpdatedToast() {
           }
         >
           <div className={styles.notes}>
-            <Markdown source={whatsNew.notes} />
+            <Suspense fallback={null}>
+              <Markdown source={whatsNew.notes} />
+            </Suspense>
           </div>
         </Dialog>
       )}

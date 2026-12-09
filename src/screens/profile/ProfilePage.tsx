@@ -3,7 +3,7 @@ import { ArrowRight, Check, ExternalLink, ImageIcon, Lock, Pencil, Sparkles, Use
 import { useLang, useT } from "../../i18n";
 import { api, errorMessage, mediaUrl, openExternal, type Instance, type ProfileView } from "../../lib/api";
 import { KIND_COLORS } from "../../lib/format";
-import { useAppStore, useServer } from "../../store/appStore";
+import { useAppStore, useServerStatus } from "../../store/appStore";
 import { useEmblems } from "../../store/emblemsStore";
 import { useFriends } from "../../store/friendsStore";
 import { useProfile } from "../../store/profileStore";
@@ -38,7 +38,12 @@ export function ProfilePage() {
   const setPage = useAppStore((s) => s.setPage);
   const openSettings = useAppStore((s) => s.openSettings);
   const instances = useAppStore((s) => s.instances);
-  const servers = useAppStore((s) => s.servers);
+  // Yalnız çalışan dünyaların kimlikleri (metin): konsol satırı profili yeniden çizmesin.
+  const running = useAppStore((s) =>
+    Object.keys(s.servers)
+      .filter((id) => s.servers[id].status === "running")
+      .join(" "),
+  );
   const state = useProfile((s) => s.state);
   const openWelcome = useProfile((s) => s.openWelcome);
   const { view, load } = useEmblems();
@@ -58,7 +63,7 @@ export function ProfilePage() {
   const listed = useMemo(() => instances.filter((i) => i.showOnProfile), [instances]);
   // Kapak (sitedekiyle aynı kural): seçilen dünya, yoksa açık olan, yoksa kapağı olan ilk dünya;
   // hiçbiri yoksa sitenin varsayılan kapağı.
-  const live = listed.find((i) => servers[i.id]?.status === "running") ?? null;
+  const live = listed.find((i) => running.split(" ").includes(i.id)) ?? null;
   const chosen = coverable(listed).find((i) => codeOf(i) === account?.profileCover) ?? null;
   const coverOf = chosen ?? (live?.cover ? live : (listed.find((i) => i.cover) ?? null));
   const coverImage = coverOf?.cover
@@ -238,7 +243,7 @@ function Stat({ value, label, onClick }: { value: number | string | undefined; l
 
 function WorldCard({ instance }: { instance: Instance }) {
   const t = useT().profilePage;
-  const { status } = useServer(instance.id);
+  const status = useServerStatus(instance.id);
   const select = useAppStore((s) => s.select);
   const setPage = useAppStore((s) => s.setPage);
   const running = status === "running";

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 import {
   api,
   type ContentKind,
@@ -48,13 +49,15 @@ export type WorldTab = "general" | "performance" | "access" | "properties" | "ja
 export interface ServerRuntime {
   status: ServerStatus;
   logs: LogLine[];
+  /** Baştan atılan satır sayısı: `logBase + i` satırın sabit kimliği (konsol anahtarı). */
+  logBase: number;
   stats: ProcessStats | null;
   players: string[];
   /** Beyaz listede olmadığı için atılanlar */
   rejected: string[];
 }
 
-const EMPTY_RUNTIME: ServerRuntime = { status: "stopped", logs: [], stats: null, players: [], rejected: [] };
+const EMPTY_RUNTIME: ServerRuntime = { status: "stopped", logs: [], logBase: 0, stats: null, players: [], rejected: [] };
 
 /** Keşfet'ten "Yeni dünya olarak kur": sihirbaz bu paketle, altyapı ve sürüm sormadan açılır. */
 export interface ModpackPreset {
@@ -271,8 +274,9 @@ export const useAppStore = create<AppStore>((set, get) => {
     appendLogs: (id, lines) =>
       updateServer(id, (s) => {
         const logs = s.logs.concat(lines);
-        if (logs.length > MAX_LOG_LINES) logs.splice(0, logs.length - MAX_LOG_LINES);
-        return { ...s, logs };
+        const drop = Math.max(0, logs.length - MAX_LOG_LINES);
+        if (drop) logs.splice(0, drop);
+        return { ...s, logs, logBase: s.logBase + drop };
       }),
     setStatus: (id, status) =>
       updateServer(id, (s) => ({
@@ -280,6 +284,7 @@ export const useAppStore = create<AppStore>((set, get) => {
         status,
         // Yeni başlatmada eski log temizlenir (Rust tarafı da temizliyor).
         logs: status === "starting" ? [] : s.logs,
+        logBase: status === "starting" ? 0 : s.logBase,
         stats: status === "running" || status === "starting" ? s.stats : null,
         players: status === "running" || status === "stopping" ? s.players : [],
         rejected: status === "starting" ? [] : s.rejected,
@@ -292,6 +297,7 @@ export const useAppStore = create<AppStore>((set, get) => {
         ...s,
         status: snapshot.status,
         logs: snapshot.logs,
+        logBase: 0,
         players: snapshot.players,
         rejected: snapshot.rejected,
       })),
@@ -368,8 +374,37 @@ export function useSelectedJoined(): JoinedView | undefined {
   return useAppStore((s) => s.joined.find((j) => joinKey(j.world.id) === s.selectedId));
 }
 
+/**
+ * Sunucunun bütün kaydı: konsol satırı ve istatistikte de yeniden çizer. Ekranlar çoğunlukla
+ * yalnız durumu ya da oyuncuları okur; onlar için `useServerStatus` / `useServerLive`.
+ */
 export function useServer(id: string | null): ServerRuntime {
   return useAppStore((s) => (id && s.servers[id]) || EMPTY_RUNTIME);
+}
+
+/** Yalnız durum: konsol ve istatistik akarken yeniden çizmez. */
+export function useServerStatus(id: string | null): ServerStatus {
+  return useAppStore((s) => (id && s.servers[id]?.status) || "stopped");
+}
+
+/** Durum, oyuncular ve atılanlar (diziler yalnız değişince yenilenir). */
+export function useServerLive(id: string | null): Pick<ServerRuntime, "status" | "players" | "rejected"> {
+  return useAppStore(
+    useShallow((s) => {
+      const r = (id && s.servers[id]) || EMPTY_RUNTIME;
+      return { status: r.status, players: r.players, rejected: r.rejected };
+    }),
+  );
+}
+
+/** Konsol satırları ve ilk satırın sırası. */
+export function useServerLogs(id: string | null): Pick<ServerRuntime, "logs" | "logBase"> {
+  return useAppStore(
+    useShallow((s) => {
+      const r = (id && s.servers[id]) || EMPTY_RUNTIME;
+      return { logs: r.logs, logBase: r.logBase };
+    }),
+  );
 }
 
 export function useSelected(): Instance | undefined {

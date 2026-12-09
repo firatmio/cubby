@@ -3,7 +3,7 @@ import { AlertTriangle, Sparkles, Zap } from "lucide-react";
 import { api, type Instance } from "../../lib/api";
 import { kindCaption, relativeTime } from "../../lib/format";
 import { rise, stagger } from "../../lib/motion";
-import { useAppStore, useServer } from "../../store/appStore";
+import { useAppStore, useServerLive } from "../../store/appStore";
 import { statusLabel } from "../../ui/Badge";
 import { Tooltip } from "../../ui/Tooltip";
 import { busyWithPregen } from "../world/PerformanceSection";
@@ -16,7 +16,7 @@ import styles from "./Hero.module.css";
  * `compact`: dünya sayfasının üst bandı (tür satırı yok, isim küçük).
  */
 export function Hero({ instance, compact }: { instance: Instance; compact?: boolean }) {
-  const { status, players } = useServer(instance.id);
+  const { status, players } = useServerLive(instance.id);
   const stats = usePlayStats(instance.id, status);
   const pregen = useAppStore((s) => s.pregen[instance.id]);
   const health = useAppStore((s) => s.health[instance.id]);

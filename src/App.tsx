@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { api, mediaUrl } from "./lib/api";
 import { useLang, useT } from "./i18n";
@@ -9,16 +9,11 @@ import { settingFrom, useMotion, useMotionLevel } from "./lib/perf";
 import { CoverSheet } from "./screens/cover/CoverSheet";
 import { PlayersSheet } from "./screens/players/PlayersSheet";
 import { HomeScreen } from "./screens/home/HomeScreen";
-import { SettingsPage } from "./screens/settings/SettingsPage";
 import { ConnectionSheet } from "./screens/connection/ConnectionSheet";
-import { AchievementsPage } from "./screens/achievements/AchievementsPage";
-import { FriendsPage } from "./screens/friends/FriendsPage";
 import { AchievementToast } from "./shell/AchievementToast";
 import { FriendsToast } from "./shell/FriendsToast";
 import { JoinDialog } from "./screens/join/JoinDialog";
 import { UpdateDialog, UpdatedToast } from "./shell/Update";
-import { DiscoverPage } from "./screens/discover/DiscoverPage";
-import { SetupFlow } from "./screens/setup/SetupFlow";
 import { WorldSettingsSheet } from "./screens/world/WorldSettingsSheet";
 import { AccountCelebration } from "./shell/AccountCelebration";
 import { Backdrops } from "./shell/Backdrops";
@@ -26,12 +21,23 @@ import { Pages } from "./shell/Pages";
 import { Sidebar } from "./shell/Sidebar";
 import { TitleBar } from "./shell/TitleBar";
 import { Welcome } from "./shell/Welcome";
-import { ProfilePage } from "./screens/profile/ProfilePage";
 import { bootProfile } from "./store/profileStore";
 import { useAppStore, useSelected, useSelectedJoined } from "./store/appStore";
 import { Dialog } from "./ui/Dialog";
 import { Progress } from "./ui/Progress";
 import styles from "./App.module.css";
+
+// Açılışta gerekmeyen ekranlar ayrı parçalarda: ilk açıldıklarında yerel dosyadan yüklenir.
+const DiscoverPage = lazy(() => import("./screens/discover/DiscoverPage").then((m) => ({ default: m.DiscoverPage })));
+const FriendsPage = lazy(() => import("./screens/friends/FriendsPage").then((m) => ({ default: m.FriendsPage })));
+const AchievementsPage = lazy(() =>
+  import("./screens/achievements/AchievementsPage").then((m) => ({ default: m.AchievementsPage })),
+);
+const SettingsPage = lazy(() => import("./screens/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const ProfilePage = lazy(() => import("./screens/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })));
+const SetupFlow = lazy(() => import("./screens/setup/SetupFlow").then((m) => ({ default: m.SetupFlow })));
+
+const Later = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>;
 
 export default function App() {
   const view = useAppStore((s) => s.view);
@@ -113,15 +119,37 @@ export default function App() {
             exit="exit"
           >
             {inSetup ? (
-              <SetupFlow />
+              <Later>
+                <SetupFlow />
+              </Later>
             ) : (
               <Pages
                 play={<HomeScreen />}
-                discover={<DiscoverPage />}
-                friends={<FriendsPage />}
-                achievements={<AchievementsPage />}
-                settings={<SettingsPage />}
-                profile={<ProfilePage />}
+                discover={
+                  <Later>
+                    <DiscoverPage />
+                  </Later>
+                }
+                friends={
+                  <Later>
+                    <FriendsPage />
+                  </Later>
+                }
+                achievements={
+                  <Later>
+                    <AchievementsPage />
+                  </Later>
+                }
+                settings={
+                  <Later>
+                    <SettingsPage />
+                  </Later>
+                }
+                profile={
+                  <Later>
+                    <ProfilePage />
+                  </Later>
+                }
               />
             )}
           </motion.main>

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { api, errorMessage, openExternal, type Instance } from "../../lib/api";
 import { useT } from "../../i18n";
-import { useAppStore, useServer } from "../../store/appStore";
+import { useAppStore, useServerStatus } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { JavaDownloadProgress } from "../instance/JavaDownloadProgress";
@@ -14,7 +14,7 @@ const EULA_URL = "https://aka.ms/MinecraftEULA";
  */
 export function useServerControl(instance: Instance) {
   const id = instance.id;
-  const { status } = useServer(id);
+  const status = useServerStatus(id);
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);

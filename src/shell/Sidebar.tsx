@@ -15,7 +15,7 @@ import {
 import { mediaUrl, type Instance, type JoinedView } from "../lib/api";
 import { kindLabel } from "../lib/format";
 import { useT } from "../i18n";
-import { joinKey, useAppStore, useServer, type Page } from "../store/appStore";
+import { joinKey, useAppStore, type Page, useServerLive } from "../store/appStore";
 import { useFriends, useFriendsBadge } from "../store/friendsStore";
 import { useProfile } from "../store/profileStore";
 import { useSidebar } from "../store/sidebarStore";
@@ -114,7 +114,7 @@ function Row({
 
 function WorldRow({ instance }: { instance: Instance }) {
   const t = useT();
-  const { status, players } = useServer(instance.id);
+  const { status, players } = useServerLive(instance.id);
   const sub =
     status === "running"
       ? `${t.status.running} · ${t.sidebar.players(players.length)}`

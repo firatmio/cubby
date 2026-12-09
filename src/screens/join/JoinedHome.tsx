@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Download, Hourglass, ListPlus, Network, Play, Power, RefreshCw, Send, Square, Trash2 } from "lucide-react";
 import { api, errorMessage, type JoinedView, type JoinStatus, type LaunchResult, type SharedProgress } from "../../lib/api";
 import { listen } from "../../lib/events";
-import { useServer } from "../../store/appStore";
+import { useServerStatus } from "../../store/appStore";
 import { getT, useT } from "../../i18n";
 import { isModded, kindLabel } from "../../lib/format";
 import { launchNotice } from "../../lib/launchNotice";
@@ -143,7 +143,7 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
   // Ortak dünya: davet, kopyanın inişi, "Sen aç".
   const sh = view.status.shared ?? null;
   const st = t.shared;
-  const local = useServer(sh?.local ?? null);
+  const local = { status: useServerStatus(sh?.local ?? null) };
   const localActive = local.status === "starting" || local.status === "running" || local.status === "stopping";
   const [progress, setProgress] = useState<number | null>(null);
   const [askDownload, setAskDownload] = useState(false);

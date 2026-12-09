@@ -6,7 +6,7 @@ import { useT } from "../../i18n";
 import { describeInstance, formatRam } from "../../lib/format";
 import { spring } from "../../lib/motion";
 import { RAM_MIN, RAM_STEP, ramBounds, ramMinFor } from "../../lib/ram";
-import { useAppStore, useSelected, useServer, type WorldTab } from "../../store/appStore";
+import { useAppStore, useSelected, type WorldTab, useServerStatus } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
@@ -81,8 +81,7 @@ export function WorldSettingsSheet() {
   const replaceInstance = useAppStore((s) => s.replaceInstance);
   const removeInstance = useAppStore((s) => s.removeInstance);
   const instance = useSelected();
-  const server = useServer(instance?.id ?? null);
-  const status = server.status;
+  const status = useServerStatus(instance?.id ?? null);
   const active = status === "starting" || status === "running" || status === "stopping";
   const id = instance?.id;
   const tt = useT();
@@ -400,7 +399,7 @@ export function WorldSettingsSheet() {
                       <JavaSection instance={instance} />
                     </div>
                   )}
-                  {tab === "console" && <ConsoleTab id={instance.id} status={status} logs={server.logs} />}
+                  {tab === "console" && <ConsoleTab id={instance.id} status={status} />}
                   {tab === "files" && <FilesTab instance={instance} />}
                 </>
               )}

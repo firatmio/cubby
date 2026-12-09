@@ -1,14 +1,14 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { memo, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ChevronRight, SendHorizontal } from "lucide-react";
 import { useT } from "../../i18n";
 import { api, errorMessage, type LogLine, type ServerStatus } from "../../lib/api";
+import { useServerLogs } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import styles from "./ConsoleTab.module.css";
 
 type Props = {
   id: string;
   status: ServerStatus;
-  logs: LogLine[];
 };
 
 /** Alttan bu kadar piksel içindeyse yeni satırlarda otomatik kaydırılır. */
@@ -21,7 +21,14 @@ function lineClass(l: LogLine): string {
   return "";
 }
 
-export function ConsoleTab({ id, status, logs }: Props) {
+/** Satır bir kez çizilir; yeni satır gelince ya da komut yazılırken eskiler yeniden çizilmez. */
+const Line = memo(function Line({ line }: { line: LogLine }) {
+  return <div className={`${styles.line} ${lineClass(line)}`}>{line.line}</div>;
+});
+
+export function ConsoleTab({ id, status }: Props) {
+  // Satırlara yalnız konsol abone: dünya ayarlarının formları konsol akarken yeniden çizilmez.
+  const { logs, logBase } = useServerLogs(id);
   const logRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const history = useRef<string[]>([]);
@@ -83,11 +90,8 @@ export function ConsoleTab({ id, status, logs }: Props) {
             {status === "stopped" ? t.instance.consoleStopped : t.instance.waiting}
           </p>
         ) : (
-          logs.map((l, i) => (
-            <div key={i} className={`${styles.line} ${lineClass(l)}`}>
-              {l.line}
-            </div>
-          ))
+          // Anahtar satırın sabit sırası: 5000 sınırında baştan atılınca kalanlar yeniden çizilmez.
+          logs.map((l, i) => <Line key={logBase + i} line={l} />)
         )}
       </div>
       {error && <div className={styles.sendError}>{error}</div>}

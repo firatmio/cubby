@@ -5,7 +5,7 @@ import { api, errorMessage, type AccessView, type Instance, type InviteLinks, ty
 import { EVENT_INVITE_SHORT, listen } from "../../lib/events";
 import { useT } from "../../i18n";
 import { rise, spring } from "../../lib/motion";
-import { useAppStore, useSelected, useServer } from "../../store/appStore";
+import { useAppStore, useSelected, useServerStatus } from "../../store/appStore";
 import { useProfile } from "../../store/profileStore";
 import { useFriends } from "../../store/friendsStore";
 import { PersonAvatar } from "../../ui/Avatar";
@@ -322,7 +322,7 @@ function RouterAddress({ route }: { route: Route }) {
 function WithoutCubby({ id }: { id: string }) {
   const openSheet = useAppStore((s) => s.openSheet);
   const setConnection = useAppStore((s) => s.setConnection);
-  const { status } = useServer(id);
+  const status = useServerStatus(id);
   const view = useConnection(id);
   const [open, setOpen] = useState(false);
   const [access, setAccess] = useState<AccessView | null>(null);

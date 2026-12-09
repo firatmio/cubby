@@ -14,7 +14,7 @@ import { useT } from "../../i18n";
 import { categoryLabels, isModded } from "../../lib/format";
 import { spring } from "../../lib/motion";
 import { useMotionLevel } from "../../lib/perf";
-import { useAppStore, useSelected, useSelectedJoined, useServer } from "../../store/appStore";
+import { useAppStore, useSelected, useSelectedJoined, useServerStatus } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
 import { Input } from "../../ui/Input";
@@ -139,7 +139,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
   const plugin = kind === "mod" && loader === "paper";
   const modpack = kind === "modpack";
   const sheet = useAppStore((s) => s.sheet);
-  const { status } = useServer(own ? world : null);
+  const status = useServerStatus(own ? world : null);
   const level = useMotionLevel();
   const tt = useT();
   const t = tt.mods;

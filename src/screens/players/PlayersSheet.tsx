@@ -4,7 +4,7 @@ import { Ban, Crown, LogOut, Plus, Unlink, UserPlus, X } from "lucide-react";
 import { api, errorMessage, type AccessView } from "../../lib/api";
 import { locale, useT } from "../../i18n";
 import { rise } from "../../lib/motion";
-import { useAppStore, useSelected, useServer } from "../../store/appStore";
+import { useAppStore, useSelected, useServerLive } from "../../store/appStore";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
@@ -24,7 +24,7 @@ export function PlayersSheet() {
   const open = useAppStore((s) => s.sheet === "players");
   const openWorld = useAppStore((s) => s.openWorld);
   const instance = useSelected();
-  const { status, players, rejected } = useServer(instance?.id ?? null);
+  const { status, players, rejected } = useServerLive(instance?.id ?? null);
   const running = status === "running";
   const t = useT().players;
 
