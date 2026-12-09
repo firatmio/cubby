@@ -143,7 +143,7 @@ function PlayerNameCard({ view, save }: { view: SettingsView; save: (s: AppSetti
 
 const WEB = "https://cubby.quacomes.com";
 const SOURCE = "https://github.com/firatmio/cubby";
-const CONTACT = "contact@quacomes.com";
+const CONTACT = "firattunaarslan@gmail.com";
 
 const ICONS: Record<SettingsSection, LucideIcon> = {
   account: UserRound,

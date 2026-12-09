@@ -34,7 +34,7 @@ describe("tema", () => {
 
   test("alt bilgide yasal sayfalar ve iletişim var", () => {
     const f = siteFooter("tr", "/");
-    for (const href of ["/privacy", "/terms", "mailto:contact@quacomes.com", "/LICENSE"]) expect(f).toContain(href);
+    for (const href of ["/privacy", "/terms", "mailto:firattunaarslan@gmail.com", "/LICENSE"]) expect(f).toContain(href);
     expect(siteFooter("en", "/").toLowerCase()).toContain("terms of service");
   });
 

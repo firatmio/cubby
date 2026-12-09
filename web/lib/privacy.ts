@@ -8,7 +8,7 @@ import type { Lang } from "./i18n.js";
 import type { HeaderUser } from "./theme.js";
 
 /** Gizlilik soruları ve KVKK/GDPR istekleri için tek iletişim adresi. */
-export const PRIVACY_CONTACT = "contact@quacomes.com";
+export const PRIVACY_CONTACT = "firattunaarslan@gmail.com";
 
 /** Gizlilik ve Kullanım Koşulları'nın ortak metin düzeni. */
 export const PROSE_STYLE = `

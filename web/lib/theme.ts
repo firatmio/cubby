@@ -18,7 +18,7 @@ export const JOIN_PATH = "/join";
 /** Kurulum dosyasının kendisi (son sürüme yönlendirir). */
 export const DOWNLOAD_FILE = "/download/windows";
 /** Sitedeki tek iletişim adresi. */
-export const CONTACT = "contact@quacomes.com";
+export const CONTACT = "firattunaarslan@gmail.com";
 
 /** Uygulamayla ortak token'lar; ad ve değerler `src/styles/tokens.css` ile aynı. */
 export const APP_TOKENS = {
