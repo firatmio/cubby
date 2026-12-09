@@ -30,7 +30,7 @@ export function Welcome() {
   };
   return createPortal(
     <div className={styles.backdrop} role="dialog" aria-modal="true">
-      <div className={styles.dialog}>
+      <div className={[styles.dialog, mode === "create" && styles.wide].filter(Boolean).join(" ")}>
         {mode === "create" ? (
           <Create onClose={close} onPair={() => openWelcome("pair")} onLink={() => openWelcome("link")} />
         ) : mode === "pair" ? (
@@ -121,12 +121,15 @@ function Create({ onClose, onPair, onLink }: { onClose: () => void; onPair: () =
       </div>
 
       <div className={styles.fields}>
-        <Field label={t.displayName} htmlFor="welcome-name">
-          <Input id="welcome-name" value={name} maxLength={32} spellCheck={false} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label={t.handle} htmlFor="welcome-handle" hint={<HandleHint check={check} />}>
-          <HandleInput id="welcome-handle" value={handle} onChange={setHandle} />
-        </Field>
+        {/* Ad ve kullanıcı adı yan yana: pencere 720 yükseklikte de kaydırmadan sığar. */}
+        <div className={styles.pair}>
+          <Field label={t.displayName} htmlFor="welcome-name">
+            <Input id="welcome-name" value={name} maxLength={32} spellCheck={false} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t.handle} htmlFor="welcome-handle" hint={<HandleHint check={check} />}>
+            <HandleInput id="welcome-handle" value={handle} onChange={setHandle} />
+          </Field>
+        </div>
         <Field label={t.avatar}>
           <AvatarPicker
             value={chosen ? "skin" : avatar}

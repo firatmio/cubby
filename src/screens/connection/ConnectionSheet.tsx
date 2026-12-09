@@ -14,7 +14,7 @@ import { Button } from "../../ui/Button";
 import { CodeDisplay } from "../../ui/CodeCells";
 import { Dialog } from "../../ui/Dialog";
 import { IconButton } from "../../ui/IconButton";
-import { Sheet } from "../../ui/Sheet";
+import { WorldSection } from "../world/WorldSection";
 import { Toggle } from "../../ui/Toggle";
 import { useConnection } from "./useConnection";
 import { useScrollFade } from "../../ui/useScrollFade";
@@ -409,12 +409,10 @@ function WithoutCubby({ id }: { id: string }) {
 export function ConnectionSheet() {
   const fade = useScrollFade();
   const open = useAppStore((s) => s.sheet === "connection");
-  const openSheet = useAppStore((s) => s.openSheet);
   const instance = useSelected();
-  const t = useT().connection;
 
   return (
-    <Sheet open={open && !!instance} title={t.title} subtitle={instance?.name} onClose={() => openSheet(null)}>
+    <WorldSection open={open && !!instance}>
       {instance && (
         <div ref={fade} className={styles.scroll}>
           <Invite id={instance.id} />
@@ -423,6 +421,6 @@ export function ConnectionSheet() {
           <WithoutCubby id={instance.id} />
         </div>
       )}
-    </Sheet>
+    </WorldSection>
   );
 }

@@ -118,7 +118,6 @@ export function PerformanceSection({ id, view, sim, onPreset }: Props) {
 
   return (
     <section className={styles.section} id="world-performance">
-      <h3 className={styles.sectionTitle}>{t.title}</h3>
 
       {overloaded && (
         <div className={styles.warn}>

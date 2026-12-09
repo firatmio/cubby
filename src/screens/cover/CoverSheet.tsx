@@ -7,7 +7,7 @@ import { relativeTime } from "../../lib/format";
 import { rise, stagger } from "../../lib/motion";
 import { useAppStore, useSelected } from "../../store/appStore";
 import { Button } from "../../ui/Button";
-import { Sheet } from "../../ui/Sheet";
+import { WorldSection } from "../world/WorldSection";
 import { useScrollFade } from "../../ui/useScrollFade";
 import styles from "./CoverSheet.module.css";
 
@@ -96,13 +96,7 @@ export function CoverSheet() {
   const isAuto = instance?.cover?.kind !== "manual";
 
   return (
-    <Sheet
-      open={open && !!instance}
-      title={t.cover.title}
-      subtitle={t.cover.subtitle}
-      onClose={() => openSheet(null)}
-      width={620}
-    >
+    <WorldSection open={open && !!instance}>
       <div className={styles.actions}>
         <Button icon={ImagePlus} loading={busy === "file"} disabled={busy !== null} onClick={fromComputer}>
           {t.cover.fromComputer}
@@ -146,6 +140,6 @@ export function CoverSheet() {
           </>
         )}
       </div>
-    </Sheet>
+    </WorldSection>
   );
 }

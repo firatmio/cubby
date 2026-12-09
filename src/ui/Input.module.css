@@ -2,8 +2,9 @@
   width: 100%;
   height: var(--h-lg);
   padding: 0 var(--sp-5);
-  background: var(--surface);
-  border: 1px solid transparent;
+  /* Kartın renginden ayrışsın: hem sayfa zemininde hem kartın içinde kutu belli olur. */
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
   border-radius: var(--radius-full);
   color: var(--text);
   outline: none;
@@ -14,12 +15,12 @@
 }
 
 .input:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .input:focus {
   border-color: var(--line-strong);
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .input::placeholder {

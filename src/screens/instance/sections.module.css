@@ -10,6 +10,12 @@
   gap: var(--sp-3);
 }
 
+/* Sığmayan düğmeler alt satıra geçer (Hakkında bağlantıları gibi). */
+.wrap {
+  flex-wrap: wrap;
+  row-gap: var(--sp-1);
+}
+
 .ok {
   color: var(--ok);
   font-size: var(--fs-sm);

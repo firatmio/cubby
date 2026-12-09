@@ -40,9 +40,9 @@ export type SettingsSection = "account" | "friends" | "minecraft" | "appearance"
 /** Keşfet'in sekmeleri: içerik türleri. */
 export type DiscoverTab = ContentKind;
 
-/** Sağdan kayan paneller. */
+/** Dünya sayfasının bölümleri (eski paneller); `world` Dünya ayarlarının sekmeleridir. */
 export type SheetName = "cover" | "players" | "world" | "connection";
-/** Dünya ayarları panelinin sekmeleri. */
+/** Dünya ayarlarının sekmeleri (dünya sayfasının menüsünde). */
 export type WorldTab = "general" | "performance" | "access" | "properties" | "java" | "console" | "files";
 
 export interface ServerRuntime {
@@ -227,7 +227,8 @@ export const useAppStore = create<AppStore>((set, get) => {
 
     instances: [],
     selectedId: null,
-    select: (selectedId) => set({ selectedId }),
+    // Arkadaşın dünyasının ayar sayfası yok: ona geçince dünya sayfası kapanır.
+    select: (selectedId) => set((st) => ({ selectedId, sheet: selectedId.startsWith("join:") ? null : st.sheet })),
     selectStep: (delta) => {
       const ids = allIds(get());
       if (ids.length === 0) return;

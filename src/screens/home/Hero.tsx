@@ -11,8 +11,11 @@ import { useT } from "../../i18n";
 import { usePlayStats } from "./usePlayStats";
 import styles from "./Hero.module.css";
 
-/** Seçili dünyanın kimliği: tür, büyük isim, tek satır durum. Dünya değişince kademeli belirir. */
-export function Hero({ instance }: { instance: Instance }) {
+/**
+ * Seçili dünyanın kimliği: tür, büyük isim, tek satır durum. Dünya değişince kademeli belirir.
+ * `compact`: dünya sayfasının üst bandı (tür satırı yok, isim küçük).
+ */
+export function Hero({ instance, compact }: { instance: Instance; compact?: boolean }) {
   const { status, players } = useServer(instance.id);
   const stats = usePlayStats(instance.id, status);
   const pregen = useAppStore((s) => s.pregen[instance.id]);
@@ -47,10 +50,14 @@ export function Hero({ instance }: { instance: Instance }) {
           : null;
 
   return (
-    <motion.div className={styles.hero} variants={stagger} initial="hidden" animate="show" exit="exit">
-      <motion.p className={styles.caption} variants={rise}>
-        {kindCaption(instance)}
-      </motion.p>
+    <motion.div
+      className={[styles.hero, compact && styles.compact].filter(Boolean).join(" ")}
+      variants={stagger} initial="hidden" animate="show" exit="exit">
+      {!compact && (
+        <motion.p className={styles.caption} variants={rise}>
+          {kindCaption(instance)}
+        </motion.p>
+      )}
       <motion.h1 className={styles.name} variants={rise}>
         {instance.name}
       </motion.h1>

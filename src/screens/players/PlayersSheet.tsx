@@ -9,7 +9,7 @@ import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
 import { Input } from "../../ui/Input";
-import { Sheet } from "../../ui/Sheet";
+import { WorldSection } from "../world/WorldSection";
 import { Toggle } from "../../ui/Toggle";
 import { useScrollFade } from "../../ui/useScrollFade";
 import { SharedCard } from "./SharedCard";
@@ -23,7 +23,6 @@ function Avatar({ name }: { name: string }) {
 export function PlayersSheet() {
   const fade = useScrollFade();
   const open = useAppStore((s) => s.sheet === "players");
-  const openSheet = useAppStore((s) => s.openSheet);
   const openWorld = useAppStore((s) => s.openWorld);
   const instance = useSelected();
   const { status, players, rejected } = useServer(instance?.id ?? null);
@@ -114,13 +113,7 @@ export function PlayersSheet() {
   const suggestions = (view?.known ?? []).filter((n) => !inWhitelist(n));
 
   return (
-    <Sheet
-      open={open && !!instance}
-      title={t.title}
-      subtitle={instance?.name}
-      onClose={() => openSheet(null)}
-      width={560}
-    >
+    <WorldSection open={open && !!instance}>
       <div ref={fade} className={styles.scroll}>
         {error && <p className={styles.error}>{error}</p>}
         {view?.notice && <p className={styles.notice}>{view.notice}</p>}
@@ -320,6 +313,6 @@ export function PlayersSheet() {
           </section>
         )}
       </div>
-    </Sheet>
+    </WorldSection>
   );
 }

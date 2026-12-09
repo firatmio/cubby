@@ -236,10 +236,6 @@
   color: var(--text);
 }
 
-.addButton svg {
-  margin: 0 10px 0 9px;
-}
-
 .foot {
   display: grid;
   gap: 2px;

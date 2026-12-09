@@ -1,0 +1,156 @@
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Üst bant: arkadaki kapak burada görünür kalır, altı sayfanın zeminine kararır. */
+.band {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 148px;
+  padding: var(--edge) var(--sp-8) var(--sp-5);
+  background: linear-gradient(to bottom, transparent, rgba(27, 27, 27, 0.55) 55%, #1b1b1b);
+}
+
+.back {
+  position: absolute;
+  top: var(--sp-3);
+  left: var(--sp-6);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 var(--sp-3) 0 var(--sp-2);
+  border: none;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: var(--blur);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms;
+}
+
+.back:hover {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* Koyu zemin yerinde durur; içindeki menü ve içerik kayar. */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: var(--sp-2) 0 0 var(--sp-8);
+  background: #1b1b1b;
+}
+
+.inner {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  gap: var(--sp-8);
+}
+
+.menu {
+  flex: 0 0 188px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow-y: auto;
+  padding-bottom: var(--sp-6);
+  scrollbar-width: none;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.groupName {
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Ayarlar sayfasının menüsüyle aynı. */
+.item {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 140ms,
+    color 140ms;
+}
+
+.item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.item[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-right: var(--sp-8);
+}
+
+.head {
+  flex-shrink: 0;
+  max-width: 760px;
+  padding-bottom: var(--sp-4);
+}
+
+.head h2 {
+  font-size: var(--fs-xl);
+  letter-spacing: -0.01em;
+}
+
+.head p {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+/* Bölümün kendisi: içerik buradan kayar; kendi kaydırma alanı olan bölümler (Konsol) yüksekliği doldurur. */
+.slot {
+  flex: 1;
+  min-height: 0;
+  /* Bölümlerin iç kaydırma alanları odak halkasına yer açmak için yanlara 8 px taşar; yuva da
+     o kadar dolgu verir ki yatay kaydırma çubuğu çıkmasın. */
+  max-width: calc(760px + 2 * var(--sp-2));
+  margin: 0 calc(-1 * var(--sp-2));
+  padding: 0 var(--sp-2) var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

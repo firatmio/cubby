@@ -26,6 +26,23 @@
   animation: pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* İlk açılış formu: alanlar ve seçenekler iki sütun. */
+.wide {
+  width: min(680px, 100%);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  align-items: start;
+}
+
+.wide .choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .hero {
   display: flex;
   align-items: center;

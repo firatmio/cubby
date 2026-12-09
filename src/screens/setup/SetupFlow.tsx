@@ -296,7 +296,8 @@ export function SetupFlow() {
                 <LoaderLogo kind={shown} size={48} />
               </motion.span>
               <span className={styles.kindLabel}>{kindLabel(id)}</span>
-              <span className={styles.kindTech}>{LOADER_LABELS[shown]}</span>
+              {/* Başlıkla aynıysa (İngilizcede "Vanilla") tekrar yazılmaz. */}
+              {LOADER_LABELS[shown] !== kindLabel(id) && <span className={styles.kindTech}>{LOADER_LABELS[shown]}</span>}
               <span className={styles.kindText}>{text}</span>
             </motion.button>
           );

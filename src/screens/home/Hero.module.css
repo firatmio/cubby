@@ -2,6 +2,13 @@
   max-width: 720px;
 }
 
+/* Dünya sayfasının bandında: isim daha küçük, altında boşluk az. */
+.compact .name {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.02em;
+}
+
 .caption {
   color: var(--text-2);
   font-size: var(--fs-md);

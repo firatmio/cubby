@@ -165,7 +165,7 @@ function About() {
   );
   return (
     <Card title={`Cubby${version ? ` · ${t.version(version)}` : ""}`} description={t.aboutText}>
-      <div className={styles.row}>
+      <div className={`${styles.row} ${styles.wrap}`}>
         {link(t.website, WEB)}
         {link(t.source, SOURCE)}
         {link(t.privacy, `${WEB}/privacy`)}

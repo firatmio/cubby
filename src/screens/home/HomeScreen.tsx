@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useAppStore, useSelected, useSelectedJoined } from "../../store/appStore";
+import { WorldPage } from "../world/WorldPage";
 import { JoinedActions, JoinedCards, JoinedHero } from "../join/JoinedHome";
 import { ActionBar } from "./ActionBar";
 import { EmptyHome } from "./EmptyHome";
@@ -14,6 +15,7 @@ export function HomeScreen() {
   const joinedCount = useAppStore((s) => s.joined.length);
   const selected = useSelected();
   const joined = useSelectedJoined();
+  const sheet = useAppStore((s) => s.sheet);
   // Dünya araçları (Oyuncular, Dünya ayarları…) en üstte; düğmeleri eylem çubuğu buraya taşır.
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
 
@@ -32,32 +34,46 @@ export function HomeScreen() {
 
   if ((instances.length === 0 && joinedCount === 0) || (!selected && !joined)) return <EmptyHome />;
 
+  // Dünya araçlarından biri açıksa Oyna'nın yerinde dünyanın kendi sayfası; aralarında geçiş var.
   return (
-    <div className={styles.home}>
-      <div ref={setToolbar} className={styles.toolbar} />
-      <div className={styles.hero}>
-        <AnimatePresence mode="wait">
-          {selected ? (
-            <Hero key={selected.id} instance={selected} />
-          ) : (
-            joined && <JoinedHero key={joined.world.id} view={joined} />
-          )}
-        </AnimatePresence>
-      </div>
-      <div className={styles.bottom}>
-        <AnimatePresence mode="wait">
-          {selected ? (
-            <InfoCards key={selected.id} instance={selected} />
-          ) : (
-            joined && <JoinedCards key={joined.world.id} view={joined} />
-          )}
-        </AnimatePresence>
-        {selected ? (
-          <ActionBar key={`a-${selected.id}`} instance={selected} toolbar={toolbar} />
-        ) : (
-          joined && <JoinedActions key={`a-${joined.world.id}`} view={joined} toolbar={toolbar} />
-        )}
-      </div>
-    </div>
+    <AnimatePresence mode="wait" initial={false}>
+      {sheet && selected ? (
+        <WorldPage key={`page-${selected.id}`} instance={selected} />
+      ) : (
+        <motion.div
+          key="home"
+          className={styles.home}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.12 } }}
+          transition={{ duration: 0.2 }}
+        >
+          <div ref={setToolbar} className={styles.toolbar} />
+          <div className={styles.hero}>
+            <AnimatePresence mode="wait">
+              {selected ? (
+                <Hero key={selected.id} instance={selected} />
+              ) : (
+                joined && <JoinedHero key={joined.world.id} view={joined} />
+              )}
+            </AnimatePresence>
+          </div>
+          <div className={styles.bottom}>
+            <AnimatePresence mode="wait">
+              {selected ? (
+                <InfoCards key={selected.id} instance={selected} />
+              ) : (
+                joined && <JoinedCards key={joined.world.id} view={joined} />
+              )}
+            </AnimatePresence>
+            {selected ? (
+              <ActionBar key={`a-${selected.id}`} instance={selected} toolbar={toolbar} />
+            ) : (
+              joined && <JoinedActions key={`a-${joined.world.id}`} view={joined} toolbar={toolbar} />
+            )}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

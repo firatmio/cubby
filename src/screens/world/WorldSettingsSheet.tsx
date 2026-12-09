@@ -12,7 +12,7 @@ import { Card } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
 import { Field, Input } from "../../ui/Input";
 import { PillTabs } from "../../ui/PillTabs";
-import { Sheet } from "../../ui/Sheet";
+import { WorldSection } from "./WorldSection";
 import { Slider } from "../../ui/Slider";
 import { Toggle } from "../../ui/Toggle";
 import { useScrollFade } from "../../ui/useScrollFade";
@@ -70,7 +70,7 @@ function toProps(f: Form): Record<string, string> {
 }
 
 /**
- * Bir dünyanın bütün ayarları tek panelde, sekmelerle: Genel (kurallar, ad, bellek, silme),
+ * Bir dünyanın bütün ayarları; sekme dünya sayfasının menüsünden seçilir: Genel (kurallar, ad, bellek, silme),
  * Performans, Erişim, Tüm ayarlar (`server.properties`), Java, Konsol, Dosyalar.
  */
 export function WorldSettingsSheet() {
@@ -78,7 +78,6 @@ export function WorldSettingsSheet() {
   const open = useAppStore((s) => s.sheet === "world");
   const openSheet = useAppStore((s) => s.openSheet);
   const tab = useAppStore((s) => s.worldTab);
-  const setTab = useAppStore((s) => s.setWorldTab);
   const replaceInstance = useAppStore((s) => s.replaceInstance);
   const removeInstance = useAppStore((s) => s.removeInstance);
   const instance = useSelected();
@@ -89,15 +88,6 @@ export function WorldSettingsSheet() {
   const tt = useT();
   const t = tt.world;
   const a = tt.advanced;
-  const tabs: { id: WorldTab; label: string }[] = [
-    { id: "general", label: t.tabGeneral },
-    { id: "performance", label: tt.perf.title },
-    { id: "access", label: t.tabAccess },
-    { id: "properties", label: a.tabProperties },
-    { id: "java", label: "Java" },
-    { id: "console", label: a.tabConsole },
-    { id: "files", label: a.tabFiles },
-  ];
   const difficulties = [
     { id: "peaceful", label: t.peaceful },
     { id: "easy", label: t.easy },
@@ -361,18 +351,9 @@ export function WorldSettingsSheet() {
   );
 
   return (
-    <Sheet
-      open={open && !!instance}
-      title={t.title}
-      subtitle={instance?.name}
-      onClose={() => openSheet(null)}
-      width={700}
-    >
+    <WorldSection open={open && !!instance}>
       {instance && (
         <>
-          <div className={styles.tabs}>
-            <PillTabs tabs={tabs} active={tab} onChange={setTab} />
-          </div>
           <AnimatePresence mode="wait">
             <motion.div
               key={tab}
@@ -459,6 +440,6 @@ export function WorldSettingsSheet() {
           )}
         </>
       )}
-    </Sheet>
+    </WorldSection>
   );
 }
