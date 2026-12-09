@@ -150,7 +150,11 @@ fn accent_color(img: &DynamicImage) -> String {
 
 /// Kaynaktan `cover.jpg` + `thumb.jpg` üretir; baskın rengi döner. Yavaş: blocking bağlamda çağır.
 pub fn render_cover(src: &Path, meta_dir: &Path) -> AppResult<String> {
-    let img = image::open(src)
+    // Biçim içerikten anlaşılır: arkadaştan inen kapak uzantısız geçici dosyadır.
+    let img = image::ImageReader::open(src)
+        .and_then(|r| r.with_guessed_format())
+        .map_err(|e| AppError::msg(tx!("Resim açılamadı: {e}", "Couldn't open the image: {e}")))?
+        .decode()
         .map_err(|e| AppError::msg(tx!("Resim açılamadı: {e}", "Couldn't open the image: {e}")))?;
     std::fs::create_dir_all(meta_dir)?;
     write_jpeg(&resize(&img, COVER_MAX), &meta_dir.join(COVER_FILE))?;
@@ -427,6 +431,21 @@ mod tests {
             (64, 64)
         );
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Arkadaştan inen kapak uzantısız (`cover.download`) geçici dosyadır: biçim içerikten anlaşılmalı.
+    #[test]
+    fn renders_cover_without_extension() {
+        let dir = std::env::temp_dir().join(format!("cubby-cover-noext-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("cover.download");
+        image::RgbImage::from_pixel(64, 36, image::Rgb([40, 120, 200]))
+            .save_with_format(&src, image::ImageFormat::Jpeg)
+            .unwrap();
+        let out = dir.join("out");
+        render_cover(&src, &out).unwrap();
+        assert!(out.join(COVER_FILE).is_file() && out.join(THUMB_FILE).is_file());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Bu makinedeki en yeni gerçek ekran görüntüsünden kapak üretir (yalnız okur):

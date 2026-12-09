@@ -256,41 +256,35 @@ fn build_report(app: &AppHandle, id: &str) -> AppResult<Value> {
     let ids = crate::players_guard::load(&meta_dir);
     let meta = load_meta(&meta_dir.join(META_FILE));
 
+    // Oyuncular usercache'ten gelir: Minecraft istatistik dosyasını ancak otomatik kayıtta (~5 dk)
+    // ya da çıkışta yazar; dosyası henüz olmayan oyuncunun Nether girişi de beklemeden gider.
+    // Sunucu her değerin en büyüğünü tuttuğu için eksik istatistiğin sıfırı bir şeyi düşürmez.
+    let stats_dir = crate::content::level_dir(&server).join("stats");
     let mut players = Vec::new();
-    if let Ok(dir) = std::fs::read_dir(crate::content::level_dir(&server).join("stats")) {
-        for entry in dir.flatten() {
-            let path = entry.path();
-            let Some(uuid) = path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .map(str::to_ascii_lowercase)
-            else {
-                continue;
-            };
-            let Some(name) = names.get(&uuid) else {
-                continue;
-            };
-            let Some(owner) = owner_of(name, me.as_deref(), &ids.seen) else {
-                continue;
-            };
-            let Some(stats) = std::fs::read_to_string(&path)
-                .ok()
-                .and_then(|t| game_stats(&t))
-            else {
-                continue;
-            };
-            let mut s = serde_json::to_value(&stats)?;
-            s["nether"] = json!(
-                meta.nether
-                    .get(&name.to_ascii_lowercase())
-                    .copied()
-                    .unwrap_or(0)
-            );
-            players.push(match owner {
-                Owner::Me => json!({ "self": true, "stats": s }),
-                Owner::Device(d) => json!({ "device": d, "stats": s }),
-            });
-        }
+    for (uuid, name) in &names {
+        let Some(owner) = owner_of(name, me.as_deref(), &ids.seen) else {
+            continue;
+        };
+        let file = std::fs::read_to_string(stats_dir.join(format!("{uuid}.json"))).ok();
+        let nether = meta
+            .nether
+            .get(&name.to_ascii_lowercase())
+            .copied()
+            .unwrap_or(0);
+        let stats = match file.as_deref().map(game_stats) {
+            Some(Some(s)) => s,
+            // Bozuk dosya: o oyuncuyu bu sefer atla.
+            Some(None) => continue,
+            // Dosya yok: yalnız Nether sayısı varsa gönder.
+            None if nether > 0 => GameStats::default(),
+            None => continue,
+        };
+        let mut s = serde_json::to_value(&stats)?;
+        s["nether"] = json!(nether);
+        players.push(match owner {
+            Owner::Me => json!({ "self": true, "stats": s }),
+            Owner::Device(d) => json!({ "device": d, "stats": s }),
+        });
     }
     let mut guests: Vec<(&String, u64)> = ids.seen.iter().map(|(d, s)| (d, s.last)).collect();
     guests.sort_by_key(|g| std::cmp::Reverse(g.1));
