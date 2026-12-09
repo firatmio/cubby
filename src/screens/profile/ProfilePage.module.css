@@ -1,9 +1,11 @@
 /* Profil: tam genişlikte kapak bandı, altında ortalanmış içerik. */
+/* Başlık çubuğunun altına uzanır (kapak pencerenin tepesinden başlasın); kayan içerik orada söner. */
 .page {
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--titlebar-h)) 0 0 0;
   overflow-y: auto;
   scrollbar-width: thin;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--titlebar-h));
 }
 
 .cover {

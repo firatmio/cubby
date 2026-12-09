@@ -261,8 +261,9 @@
   border-top: 1px solid var(--line);
 }
 
+/* Satır genişliği kadar yüksek: dar çubukta seçili zemin kare. */
 .profile {
-  min-height: 48px;
+  min-height: 39px;
   padding: 0 6px 0 calc(var(--axis) - 15px);
 }
 

@@ -1,7 +1,9 @@
 .root {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  /* Kırpılır ama başlık çubuğu kadar pay var: profilin kapağı pencerenin en üstünden başlar. */
+  overflow: clip;
+  overflow-clip-margin: var(--titlebar-h);
 }
 
 /* Sayfalar üst üste; yalnız seçili olan görünür. */
