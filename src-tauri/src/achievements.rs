@@ -2,12 +2,15 @@
 //! (`emblems.report`, sunucu tarafı `web/lib/emblems-api.ts`). Her değer onu kazanan oyuncunun
 //! hesabına yazılır: sahibin kendisi `self`, davetle gelen arkadaş cihaz anahtarıyla.
 //!
-//! - Oyun kupaları `<dünya>/stats/<uuid>.json`'dan: elmas cevheri, yol (km), yaratık, ejderha.
+//! - Oyun kupaları oyuncunun istatistik dosyasından: elmas cevheri, yol (km), yaratık, ejderha.
+//!   Minecraft 26.x dosyayı `<dünya>/players/stats/<uuid>.json`'a yazar, öncekiler
+//!   `<dünya>/stats/<uuid>.json`'a; ikisine de bakılır.
 //! - Nether: dünya açıkken 15 sn'de bir oyuncuların boyutu sessizce sorulur
 //!   (`data get entity <ad> Dimension`); Nether'e her geçiş +1. Sayaç dünyanın `.mcsm/` klasöründe.
 //! - Cubby kupaları sahibe: aynı anda en çok oyuncu, 03:00–03:59 arası en az iki kişi (gecede bir),
 //!   davetle gelen cihazlar.
-//! - Rapor oyuncu çıkınca, dünya kapanınca ve açıkken 10 dk'da bir gider; değişmediyse gitmez.
+//! - Rapor oyuncu çıkınca, dünya kapanınca, açıkken istatistik dosyaları yazılınca (Minecraft
+//!   otomatik kayıtta, ~5 dk) ve 10 dk'da bir gider; değişmediyse gitmez.
 //! - Hesabın durumu değişince (rapor yanıtı ya da `friends.list`'teki `emblemsAt`) arayüze
 //!   `emblems://changed {before, state}` gider; arayüz derecesi artan kupayı duyurur. Son bilinen
 //!   durum `app_data/emblems_seen.json`'da: açılışta eski kupalar yeniden duyurulmaz.
@@ -82,6 +85,28 @@ pub fn game_stats(json: &str) -> Option<GameStats> {
 }
 
 /// `usercache.json`: UUID (küçük harf) → ad.
+/// İstatistik klasörleri, yeniden eskiye: 26.x `players/stats`, öncesi `stats`.
+pub fn stats_dirs(level: &Path) -> [PathBuf; 2] {
+    [level.join("players").join("stats"), level.join("stats")]
+}
+
+/// Oyuncunun istatistik dosyası (ilk bulunan klasörden); hiçbirinde yoksa `None`.
+fn read_stats(level: &Path, uuid: &str) -> Option<String> {
+    stats_dirs(level)
+        .iter()
+        .find_map(|d| std::fs::read_to_string(d.join(format!("{uuid}.json"))).ok())
+}
+
+/// İstatistik klasörlerindeki en yeni yazım zamanı (dosyalar değişti mi diye).
+fn stats_stamp(level: &Path) -> Option<std::time::SystemTime> {
+    stats_dirs(level)
+        .iter()
+        .filter_map(|d| std::fs::read_dir(d).ok())
+        .flatten()
+        .filter_map(|e| e.ok()?.metadata().ok()?.modified().ok())
+        .max()
+}
+
 pub fn usercache(json: &str) -> HashMap<String, String> {
     #[derive(Deserialize)]
     struct Entry {
@@ -182,6 +207,8 @@ struct Run {
     polling: bool,
     /// En son gönderilen rapor (aynısı tekrar gitmez).
     sent: Option<Value>,
+    /// İstatistik dosyalarının son görülen yazım zamanı.
+    stats_at: Option<std::time::SystemTime>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -259,13 +286,13 @@ fn build_report(app: &AppHandle, id: &str) -> AppResult<Value> {
     // Oyuncular usercache'ten gelir: Minecraft istatistik dosyasını ancak otomatik kayıtta (~5 dk)
     // ya da çıkışta yazar; dosyası henüz olmayan oyuncunun Nether girişi de beklemeden gider.
     // Sunucu her değerin en büyüğünü tuttuğu için eksik istatistiğin sıfırı bir şeyi düşürmez.
-    let stats_dir = crate::content::level_dir(&server).join("stats");
+    let level = crate::content::level_dir(&server);
     let mut players = Vec::new();
     for (uuid, name) in &names {
         let Some(owner) = owner_of(name, me.as_deref(), &ids.seen) else {
             continue;
         };
-        let file = std::fs::read_to_string(stats_dir.join(format!("{uuid}.json"))).ok();
+        let file = read_stats(&level, uuid);
         let nether = meta
             .nether
             .get(&name.to_ascii_lowercase())
@@ -454,6 +481,19 @@ async fn poll_dimensions(app: &AppHandle, id: &str) {
     }
 }
 
+/// Minecraft istatistik dosyalarını yeniden yazdı mı (otomatik kayıt)? İlk bakışta yalnız not alınır.
+fn stats_written(app: &AppHandle, id: &str) -> bool {
+    let Ok(server) = crate::paths::server_dir(app, id) else {
+        return false;
+    };
+    let now = stats_stamp(&crate::content::level_dir(&server));
+    let a = app.state::<Achievements>();
+    let mut runs = lock(&a.runs);
+    let run = runs.entry(id.to_string()).or_default();
+    let before = std::mem::replace(&mut run.stats_at, now);
+    before.is_some() && now > before
+}
+
 fn start_polling(app: &AppHandle, id: &str) {
     {
         let a = app.state::<Achievements>();
@@ -477,7 +517,7 @@ fn start_polling(app: &AppHandle, id: &str) {
             }
             poll_dimensions(&app, &id).await;
             tick += 1;
-            if tick.is_multiple_of(REPORT_EVERY) {
+            if stats_written(&app, &id) || tick.is_multiple_of(REPORT_EVERY) {
                 report(&app, &id).await;
             }
         }
@@ -576,6 +616,24 @@ pub async fn emblems_set_shelf(app: AppHandle, keys: Vec<String>) -> AppResult<V
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn stats_from_new_and_old_layout() {
+        let level = std::env::temp_dir().join(format!("cubby-stats-{}", uuid::Uuid::new_v4()));
+        let [new, old] = stats_dirs(&level);
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::create_dir_all(&old).unwrap();
+        assert_eq!(stats_stamp(&level), None);
+        // 26.x: players/stats; eski dünya: stats. Yenisi önce.
+        std::fs::write(new.join("a.json"), "yeni").unwrap();
+        std::fs::write(old.join("a.json"), "eski").unwrap();
+        std::fs::write(old.join("b.json"), "eski b").unwrap();
+        assert_eq!(read_stats(&level, "a").as_deref(), Some("yeni"));
+        assert_eq!(read_stats(&level, "b").as_deref(), Some("eski b"));
+        assert_eq!(read_stats(&level, "c"), None);
+        assert!(stats_stamp(&level).is_some());
+        std::fs::remove_dir_all(&level).ok();
+    }
+
     use super::*;
     use crate::players_guard::Seen as Visit;
 
