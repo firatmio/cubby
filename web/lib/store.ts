@@ -49,7 +49,8 @@ function limiter(name: string, tokens: number, window: Window): Ratelimit {
   const key = `${name}:${tokens}:${window}`;
   let l = limiters.get(key);
   if (!l) {
-    l = new Ratelimit({ redis: redis(), limiter: Ratelimit.slidingWindow(tokens, window), prefix: `rl:${name}` });
+    // Bellek içi engel önbelleği kapalı: sınır Redis'te tek yerde; sayaç silinince engel de kalkar.
+    l = new Ratelimit({ redis: redis(), limiter: Ratelimit.slidingWindow(tokens, window), prefix: `rl:${name}`, ephemeralCache: false });
     limiters.set(key, l);
   }
   return l;
