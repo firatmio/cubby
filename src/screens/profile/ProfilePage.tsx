@@ -296,7 +296,7 @@ function EditDialog({ onClose }: { onClose: () => void }) {
   const skinUrl = account.avatar === "skin" ? avatarUrl("skin", account.id, account.avatarVersion, state?.web ?? null) : null;
 
   return (
-    <Dialog title={t.edit}>
+    <Dialog title={t.edit} onClose={busy ? undefined : onClose}>
       <EditProfile
         busy={busy}
         skinUrl={skinUrl}
@@ -339,6 +339,7 @@ function CoverDialog({ worlds, current, onClose }: { worlds: Instance[]; current
   return (
     <Dialog
       title={t.coverTitle}
+      onClose={onClose}
       actions={
         <Button variant="ghost" onClick={onClose}>
           {all.common.cancel}

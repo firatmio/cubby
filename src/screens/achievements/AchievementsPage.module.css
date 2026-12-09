@@ -137,6 +137,12 @@
   font-size: var(--fs-sm);
 }
 
+/* Not yokken yer kaplamaz (vitrinin altında boşluk kalmasın); canlı bölge olarak DOM'da durur. */
+.note:empty {
+  min-height: 0;
+  margin-top: 0;
+}
+
 /* ---- Kupalar ---- */
 
 .grid {

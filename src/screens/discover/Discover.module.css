@@ -43,6 +43,21 @@
   margin-left: auto;
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* PageLayout başlığıyla aynı. */
+.pageTitle {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
 /* Tür sekmeleri (Modlar · Kaynak paketleri · …) ve Göz at / Kurulu. */
 .kindRow {
   display: flex;

@@ -236,6 +236,19 @@ export function SetupFlow() {
     if (preset) setPage("discover");
   };
   const back = () => (qIndex <= 0 ? leave() : setStep(questionSteps[qIndex - 1]));
+  // Esc soruların herhangi birinde "Vazgeç" gibi; kurulum başladıktan sonra yok sayılır.
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  const asking = qIndex >= 0;
+  useEffect(() => {
+    if (!asking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+      leaveRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [asking]);
   const next = () => {
     if (step === "version" && !name) setName(defaultName);
     if (step === lastStep) install();

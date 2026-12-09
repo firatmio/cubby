@@ -387,7 +387,7 @@
   left: calc(64px + 8px);
   z-index: 60;
   transform: translateY(-50%);
-  max-width: 240px;
+  max-width: 340px;
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--surface-2);

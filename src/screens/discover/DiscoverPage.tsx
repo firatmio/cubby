@@ -306,8 +306,12 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
     <div className={[styles.browser, preview.shown && styles.withPreview].filter(Boolean).join(" ")}>
       <div className={styles.content}>
         <header className={styles.header}>
-          {/* Mod paketi yeni dünya kurar; seçili dünya burada önemsiz. */}
-          {modpack ? <span /> : <WorldPicker />}
+          {/* Diğer sayfalarla aynı başlık; yanında hangi dünya için arandığı. Mod paketi yeni dünya
+              kurar, seçili dünya orada önemsiz. */}
+          <div className={styles.titleRow}>
+            <h1 className={styles.pageTitle}>{tt.pages.discover}</h1>
+            {!modpack && <WorldPicker />}
+          </div>
           <div className={styles.search}>
             <Search size={17} aria-hidden />
             <Input

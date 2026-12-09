@@ -143,6 +143,7 @@ export function UpdateDialog() {
   return (
     <Dialog
       title={version ? t.title(version) : t.titleShort}
+      onClose={busy || s.state === "installing" ? undefined : close}
       actions={
         <>
           <Button variant="ghost" onClick={close} disabled={busy || s.state === "installing"}>
@@ -243,6 +244,10 @@ export function UpdatedToast() {
       {notesOpen && (
         <Dialog
           title={t.updated(whatsNew.version)}
+          onClose={() => {
+            setNotesOpen(false);
+            setShown(false);
+          }}
           actions={
             <Button
               variant="primary"

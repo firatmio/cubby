@@ -151,6 +151,7 @@ export function JoinDialog() {
   return (
     <Dialog
       title={preview ? preview.name : t.title}
+      onClose={close}
       actions={
         <>
           <Button variant="ghost" onClick={close}>

@@ -407,12 +407,13 @@ export function WorldSettingsSheet() {
             </motion.div>
           </AnimatePresence>
 
-          {formTab && form && (
+          {/* Kaydet yalnız bekleyen değişiklik varken: görünen düğme her zaman "kaydedilmedi" demek. */}
+          {formTab && form && (dirty || busy === "save") && (
             <footer className={styles.footer}>
-              {active && dirty && <span className={styles.hint}>{t.appliesOnRestart}</span>}
+              <span className={styles.hint}>{active ? t.appliesOnRestart : tt.props.unsaved}</span>
               <Button
                 variant="primary"
-                disabled={!dirty || !nameValid}
+                disabled={!nameValid}
                 loading={busy === "save"}
                 onClick={save}
               >
@@ -424,6 +425,7 @@ export function WorldSettingsSheet() {
           {confirmDelete && (
             <Dialog
               title={a.deleteConfirm}
+              onClose={deleting ? undefined : () => setConfirmDelete(false)}
               actions={
                 <>
                   <Button variant="ghost" disabled={deleting} onClick={() => setConfirmDelete(false)}>

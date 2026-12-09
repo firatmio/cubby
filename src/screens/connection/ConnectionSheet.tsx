@@ -18,6 +18,7 @@ import { WorldSection } from "../world/WorldSection";
 import { Toggle } from "../../ui/Toggle";
 import { useConnection } from "./useConnection";
 import { useScrollFade } from "../../ui/useScrollFade";
+import { SharedCard } from "../players/SharedCard";
 import styles from "./ConnectionSheet.module.css";
 
 /** "Kopyalandı" bir süre görünür. */
@@ -149,6 +150,7 @@ function Invite({ id }: { id: string }) {
       {confirmReset && (
         <Dialog
           title={t.resetInvite}
+          onClose={() => setConfirmReset(false)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setConfirmReset(false)}>
@@ -171,24 +173,30 @@ function Invite({ id }: { id: string }) {
 function ProfileListing({ instance }: { instance: Instance }) {
   const replaceInstance = useAppStore((s) => s.replaceInstance);
   const account = useProfile((s) => s.state?.account ?? null);
+  const applyProfile = useProfile((s) => s.apply);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const t = useT().connection;
+  const all = useT();
+  const t = all.connection;
 
   if (!account || !instance.shortInvite || instance.shared?.role === "member") return null;
   const listed = !!instance.showOnProfile;
 
-  const set = async (on: boolean) => {
+  const guard = async (f: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
-      replaceInstance(await api.setProfileListed(instance.id, on));
+      await f();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   };
+
+  const set = (on: boolean) => guard(async () => replaceInstance(await api.setProfileListed(instance.id, on)));
+  // Profil sayfasındaki "Herkese aç" ile aynı işlem; Ayarlar'a gönderip aratmaz.
+  const makePublic = () => guard(async () => applyProfile(await api.profileUpdate({ public: true })));
 
   return (
     <section className={styles.listing}>
@@ -199,7 +207,14 @@ function ProfileListing({ instance }: { instance: Instance }) {
         label={t.showOnProfile}
         description={t.showOnProfileText}
       />
-      {listed && !account.profilePublic && <p className={styles.hint}>{t.profilePrivate}</p>}
+      {listed && !account.profilePublic && (
+        <p className={styles.hint}>
+          {t.profilePrivate}{" "}
+          <button type="button" className={styles.link} disabled={busy} onClick={makePublic}>
+            {all.profilePage.makePublic}
+          </button>
+        </p>
+      )}
       {error && <p className={styles.error}>{error}</p>}
     </section>
   );
@@ -418,6 +433,8 @@ export function ConnectionSheet() {
           <Invite id={instance.id} />
           <InviteFriends instance={instance} />
           <ProfileListing instance={instance} />
+          {/* Ortak dünya: arkadaşlar sen yokken dünyayı kendi bilgisayarında açar (paylaşma işi). */}
+          <SharedCard instance={instance} />
           <WithoutCubby id={instance.id} />
         </div>
       )}

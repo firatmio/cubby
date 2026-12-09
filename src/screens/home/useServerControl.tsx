@@ -92,6 +92,7 @@ export function useServerControl(instance: Instance) {
       {javaPrompt !== null && (
         <Dialog
           title={t.start.javaTitle}
+          onClose={() => setJavaPrompt(null)}
           actions={
             javaInstalling ? undefined : (
               <>
@@ -119,6 +120,7 @@ export function useServerControl(instance: Instance) {
       {eulaOpen && (
         <Dialog
           title="Minecraft EULA"
+          onClose={() => setEulaOpen(false)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setEulaOpen(false)}>

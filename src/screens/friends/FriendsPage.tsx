@@ -190,7 +190,14 @@ function FriendRow({ friend, onRemove }: { friend: Friend; onRemove: () => void 
         </span>
         <div className={styles.who}>
           <strong>
-            {friend.name || `@${friend.handle}`} <small>@{friend.handle}</small>
+            {/* Görünen ad boşsa kullanıcı adı bir kez yazılır. */}
+            {friend.name ? (
+              <>
+                {friend.name} <small>@{friend.handle}</small>
+              </>
+            ) : (
+              `@${friend.handle}`
+            )}
           </strong>
           <span className={state === "hosting" ? styles.live : undefined}>{presenceLine(friend)}</span>
         </div>
@@ -360,7 +367,7 @@ export function FriendsPage() {
             <section className={styles.card}>
               <h3>{t.incoming}</h3>
               {view.incoming.map((p) => (
-                <Person key={p.id} person={p} line={`@${p.handle} · ${t.wantsToBeFriends}`}>
+                <Person key={p.id} person={p} line={`@${p.handle} · ${t.wantsToBeFriends}`} wrap>
                   <Button
                     size="sm"
                     variant="primary"
@@ -388,7 +395,7 @@ export function FriendsPage() {
             <section className={styles.card}>
               <h3>{t.outgoing}</h3>
               {view.outgoing.map((p) => (
-                <Person key={p.id} person={p} line={`@${p.handle} · ${t.waiting}`}>
+                <Person key={p.id} person={p} line={`@${p.handle} · ${t.waiting}`} wrap>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -424,6 +431,7 @@ export function FriendsPage() {
       {removing && (
         <Dialog
           title={t.removeTitle(removing.name || `@${removing.handle}`)}
+          onClose={() => setRemoving(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setRemoving(null)}>

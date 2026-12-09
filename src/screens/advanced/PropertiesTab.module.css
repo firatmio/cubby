@@ -209,3 +209,13 @@
   font-size: var(--fs-sm);
   user-select: text;
 }
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

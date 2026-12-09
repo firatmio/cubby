@@ -20,6 +20,16 @@
   mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
 
+/* Başlık çubuğunun altı: açık renkli kapakta da pencere düğmeleri okunsun. */
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--titlebar-h) + 28px);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent);
+  pointer-events: none;
+}
+
 /* Kapağın sağ üstü: canlı dünya ve kapağı değiştir. */
 .coverBar {
   position: absolute;

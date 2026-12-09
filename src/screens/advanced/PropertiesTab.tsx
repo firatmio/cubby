@@ -9,11 +9,15 @@ import { Input } from "../../ui/Input";
 import { Select } from "../../ui/Select";
 import { Switch } from "../../ui/Switch";
 import { useScrollFade } from "../../ui/useScrollFade";
+import { useAppStore } from "../../store/appStore";
 import { GROUPS, specOf, validNumber, type Group, type Kind } from "./propertySchema";
 import styles from "./PropertiesTab.module.css";
 
 /** Bunlar Oyuncular / Dünya ayarları üzerinden değişir (UUID ve beyaz liste tutarlılığı için). */
 const MANAGED = new Set(["online-mode", "white-list", "enforce-whitelist"]);
+
+/** Genel, Performans ve Erişim bölümlerinin yönettiği anahtarlar: burada yinelenmez. */
+const ON_FORMS = new Set(["difficulty", "gamemode", "pvp", "max-players", "motd", "view-distance", "simulation-distance", "server-port"]);
 
 type Texts = { label: string; help: string };
 
@@ -33,6 +37,7 @@ export function PropertiesTab({ instance, status }: { instance: Instance; status
   const fade = useScrollFade();
   const t = useT();
   const p = t.props;
+  const openWorld = useAppStore((s) => s.openWorld);
   const keyTexts = p.keys as Record<string, Texts | undefined>;
   const optionTexts = p.options as Record<string, Record<string, string> | undefined>;
 
@@ -54,6 +59,7 @@ export function PropertiesTab({ instance, status }: { instance: Instance; status
     const order = Object.keys(keyTexts);
     const byGroup = new Map<Group, string[]>();
     for (const [key, value] of Object.entries(values ?? {})) {
+      if (ON_FORMS.has(key)) continue;
       const { label, help } = keyTexts[key] ?? { label: key, help: "" };
       const hay = `${key} ${label} ${help} ${value}`.toLocaleLowerCase();
       if (q && !hay.includes(q)) continue;
@@ -177,6 +183,12 @@ export function PropertiesTab({ instance, status }: { instance: Instance; status
   return (
     <div className={styles.wrap}>
       {!exists && <p className={styles.hint}>{t.advanced.notCreatedYet}</p>}
+      <p className={styles.hint}>
+        {p.onForms}{" "}
+        <button type="button" className={styles.link} onClick={() => openWorld("general")}>
+          {p.onFormsLink}
+        </button>
+      </p>
       <div className={styles.search}>
         <Search size={16} aria-hidden />
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.advanced.searchSetting} spellCheck={false} />
@@ -213,9 +225,12 @@ export function PropertiesTab({ instance, status }: { instance: Instance; status
       <div className={styles.footer}>
         {message && <span className={message.ok ? styles.ok : styles.error}>{message.text}</span>}
         {dirty && !message && <span className={styles.unsaved}>{p.unsaved}</span>}
-        <Button variant="primary" size="sm" disabled={!dirty || invalid} loading={saving} onClick={save}>
-          {t.common.save}
-        </Button>
+        {/* Kaydet yalnız bekleyen değişiklik varken: görünen düğme her zaman "kaydedilmedi" demek. */}
+        {(dirty || saving) && (
+          <Button variant="primary" size="sm" disabled={invalid} loading={saving} onClick={save}>
+            {t.common.save}
+          </Button>
+        )}
       </div>
     </div>
   );

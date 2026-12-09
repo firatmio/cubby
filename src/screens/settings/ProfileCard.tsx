@@ -224,6 +224,7 @@ export function ProfileCard() {
                 ? t.removeSelfTitle
                 : t.removeTitle(confirm.device.label)
           }
+          onClose={() => setConfirm(null)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setConfirm(null)}>

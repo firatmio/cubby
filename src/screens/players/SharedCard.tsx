@@ -107,6 +107,7 @@ export function SharedCard({ instance }: { instance: Instance }) {
       {askForce && view?.waitingFor && (
         <Dialog
           title={t.forceTitle}
+          onClose={() => setAskForce(false)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setAskForce(false)}>

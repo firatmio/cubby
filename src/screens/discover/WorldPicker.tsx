@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown, Users } from "lucide-react";
 import { mediaUrl, type LoaderKind } from "../../lib/api";
 import { useT } from "../../i18n";
-import { LOADER_LABELS } from "../../lib/format";
+import { LOADER_LABELS, isModded, kindLabel } from "../../lib/format";
 import { spring } from "../../lib/motion";
 import { joinKey, useAppStore } from "../../store/appStore";
 import { LoaderLogo } from "../../ui/LoaderLogo";
@@ -77,7 +77,8 @@ export function WorldPicker() {
 
   if (!current) return null;
   const caption = (e: Entry) =>
-    `${e.friend ? `${t.discover.friendsWorld} · ` : ""}${LOADER_LABELS[e.loader]} ${e.mc}`;
+    // Kenar çubuğuyla aynı ad ("Saf Minecraft · 1.21.11"); modlu dünyada uyumluluk için altyapı da.
+    `${e.friend ? `${t.discover.friendsWorld} · ` : ""}${kindLabel(e.loader)} · ${isModded(e.loader) ? `${LOADER_LABELS[e.loader]} ` : ""}${e.mc}`;
 
   return (
     <div ref={ref} className={styles.picker}>

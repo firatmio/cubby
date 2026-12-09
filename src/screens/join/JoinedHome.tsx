@@ -276,6 +276,7 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
       {askDownload && (
         <Dialog
           title={st.downloadTitle}
+          onClose={() => setAskDownload(false)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setAskDownload(false)}>
@@ -294,6 +295,7 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
       {confirmRemove && (
         <Dialog
           title={t.joined.removeTitle}
+          onClose={() => setConfirmRemove(false)}
           actions={
             <>
               <Button variant="ghost" onClick={() => setConfirmRemove(false)}>

@@ -85,7 +85,7 @@ function Row({
       aria-current={active ? "page" : undefined}
       data-selected={selected || undefined}
       aria-label={label}
-      data-tip={name}
+      data-tip={`${name} · ${sub}`}
       onClick={() => {
         select(id);
         setPage("play");

@@ -49,8 +49,8 @@ export function WorldPage({ instance }: { instance: Instance }) {
     files: tt.advanced.tabFiles,
   };
   const groups: [string, Section[]][] = [
-    [t.groupWorld, ["general", "performance", "access"]],
-    [t.groupFriends, ["players", "connection", "cover"]],
+    [t.groupWorld, ["general", "performance", "access", "cover"]],
+    [t.groupFriends, ["players", "connection"]],
     [t.groupAdvanced, ["properties", "java", "console", "files"]],
   ];
   const go = (s: Section) =>

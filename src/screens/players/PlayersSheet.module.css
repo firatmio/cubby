@@ -72,7 +72,8 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  /* Kenar çubuğu ve arkadaş listesindeki kafalarla aynı çerçeve (SkinHead: boyutun beşte biri). */
+  border-radius: 6px;
   background: var(--surface-3);
   font-size: var(--fs-sm);
   font-weight: 600;
