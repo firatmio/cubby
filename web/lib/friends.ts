@@ -83,6 +83,27 @@ const count = async (d: Db, sql: string, p: unknown[]) => Number((await d.query<
 const friendCount = (d: Db, id: string) =>
   count(d, `select count(*)::int as n from friendships where a = $1::uuid or b = $1::uuid`, [id]);
 
+/** Profil özeti: arkadaş sayısı ve (bakan başkasıysa) ortak arkadaşlar, en çok `limit` kişi. */
+export async function profileFriends(
+  d: Db,
+  owner: string,
+  viewer: string | null,
+  limit = 6,
+): Promise<{ count: number; mutual: Person[]; mutualCount: number }> {
+  const mine = `select case when a = $1::uuid then b else a end as id from friendships where a = $1::uuid or b = $1::uuid`;
+  const theirs = `select case when a = $2::uuid then b else a end as id from friendships where a = $2::uuid or b = $2::uuid`;
+  const [n, rows] = await Promise.all([
+    friendCount(d, owner),
+    viewer && viewer !== owner
+      ? d.query<PersonRow>(
+          `select ${PERSON_COLS} from accounts a where a.id in (${mine} intersect ${theirs}) order by lower(a.display_name) limit ${MAX_FRIENDS}`,
+          [owner, viewer],
+        )
+      : Promise.resolve([] as PersonRow[]),
+  ]);
+  return { count: n, mutual: rows.slice(0, limit).map(person), mutualCount: rows.length };
+}
+
 /** İki hesabı arkadaş yapar, aradaki istekleri siler (tek deyim). */
 async function befriend(d: Db, x: string, y: string): Promise<void> {
   const [a, b] = ordered(x, y);

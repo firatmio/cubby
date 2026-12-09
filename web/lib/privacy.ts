@@ -4,21 +4,25 @@
  */
 
 import { escapeHtml as e, layout } from "./html.js";
-import { TEXT as SITE_TEXT, type Lang } from "./i18n.js";
+import type { Lang } from "./i18n.js";
+import type { HeaderUser } from "./theme.js";
 
 /** Gizlilik soruları ve KVKK/GDPR istekleri için tek iletişim adresi. */
 export const PRIVACY_CONTACT = "contact@quacomes.com";
 
-const STYLE = `
-.prose{display:grid;gap:14px;max-width:720px;margin:0 auto;padding:6vh 0 80px}
-.prose h1{margin:0 0 6px;font-size:40px;letter-spacing:-.03em}
-.prose h2{margin:22px 0 0;font-size:20px}
-.prose p,.prose li{margin:0;color:var(--text-2);font-size:16px}
-.prose ul{display:grid;gap:8px;margin:0;padding-left:20px}
+/** Gizlilik ve Kullanım Koşulları'nın ortak metin düzeni. */
+export const PROSE_STYLE = `
+.prose{display:grid;gap:14px;width:100%;max-width:calc(760px + 2 * var(--m));margin:0 auto;padding:8vh var(--m) 0}
+.prose h1{margin-bottom:6px;font-size:clamp(40px,5vw,64px);line-height:1;letter-spacing:-.035em;font-weight:740}
+.prose h2{margin-top:26px;font-size:22px;letter-spacing:-.01em}
+.prose p,.prose li{color:var(--text-2);font-size:16.5px}
+.prose>p:first-of-type{color:var(--text);font-size:19px}
+.prose ul{display:grid;gap:8px;padding-left:20px}
 .prose b{color:var(--text)}
 .prose a{color:var(--accent)}
-.prose small{color:var(--text-3)}
+.prose small{color:var(--text-3);font-size:14px}
 `;
+const STYLE = PROSE_STYLE;
 
 interface Section {
   title: string;
@@ -111,7 +115,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
   },
 };
 
-export function privacyPage(lang: Lang, origin: string): string {
+export function privacyPage(lang: Lang, origin: string, user: HeaderUser = null): string {
   const t = TEXT[lang];
   const sections = t.sections
     .map(
@@ -124,7 +128,7 @@ export function privacyPage(lang: Lang, origin: string): string {
   return layout(
     lang,
     { title: `${t.title} — Cubby`, desc: t.lede, url: `${origin}/privacy`, image: `${origin}/icon.png` },
-    { style: STYLE, topLink: SITE_TEXT[lang].whatIsCubby },
+    { style: STYLE, path: "/privacy", plain: true, user },
     `<main class="prose">
 <h1>${e(t.title)}</h1>
 <p>${e(t.lede)}</p>

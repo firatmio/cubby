@@ -1,1137 +1,834 @@
 /**
- * Ana site (`/`): uygulamadaki gibi üstteki haplarla yan yana beş sayfa (Ana sayfa, Özellikler,
- * SSS, Katıl, İndir). Geçişte şerit yay gibi kayar ve hızına göre esner; yerine aşmadan oturur. Her
- * sayfanın kendi arka planı vardır, onunla birlikte kayar. Sunucuda iki dilde üretilir; betik
- * nonce'lu. Görseller `public/site/` altında, uygulamanın gerçek ekranlarından.
+ * Ana site (`/`): tek, kaydırılan sayfa. Akış: ilk ekranda kendi kendine yazılan grup sohbeti → "Bir akşam"
+ * hikâyesi (saat ilerledikçe yandaki Cubby penceresi o anı gösterir, gökyüzü kararır) → Özellikler
+ * (her biri hikâyeden bir alıntıyla açılır) → Katıl (gerçek davet araması) → SSS → İndir. Üst çubuk ve
+ * alt bilgi `theme.ts`'ten. Sunucuda iki dilde üretilir; betik nonce'lu, metinleri JSON'da.
  */
 
-import { boosterUI, discoverUI, inviteUI, launcherUI, playersUI, UI_SCRIPT, UI_STYLE } from "./appui.js";
-import { DOWNLOAD_PATH, escapeHtml } from "./html.js";
 import { TEXT as INVITE, type Lang } from "./i18n.js";
 import { formatSize, type LatestRelease } from "./release.js";
+import { CONTACT, DOWNLOAD_PATH, documentHtml, esc as e, LOGO, RELEASES_URL, skinFace, type HeaderUser } from "./theme.js";
 
-const REPO_URL = "https://github.com/firatmio/cubby";
-/** Sayfaların adres çubuğundaki adları (`#features`); sıra şeritteki sıra. */
-const PAGES = ["home", "features", "faq", "join", "download"] as const;
+/** [yüz, ad, mesaj, ben mi]; mesaj "@invite" ise davet kartı. */
+type Msg = [number, string, string, boolean?];
+interface Beat {
+  s: "none" | "setup" | "invite" | "launch" | "disc" | "boost" | "next";
+  t: string;
+  sub: string;
+  /** Gökyüzünün kararması (0–1). */
+  n: number;
+  msgs: Msg[];
+  note?: string;
+}
 
 const TEXT = {
   tr: {
     title: "Cubby — Arkadaşlarınla kendi Minecraft dünyan",
-    desc: "Cubby, Minecraft sunucunu kurar, açar ve arkadaşlarını 6 karakterlik bir kodla bağlar. Modem ayarı yok, kiralık sunucu yok.",
-    nav: ["Ana sayfa", "Özellikler", "SSS", "Katıl", "İndir"],
-    caption: "Minecraft sunucu yöneticisi · Windows",
-    ready: "Arkadaşlarınla oynamaya hazır",
-    readyMore: "modem ayarı yok, kiralık sunucu yok",
-    dock: [
-      ["Kurulum", "Bir dakika"],
-      ["Arkadaşını davet et", ""],
-      ["Hızlandırıcı", "Açık"],
-    ],
-    download: "İndir",
-    downloadLong: "Windows için indir",
+    desc: "Cubby, Minecraft sunucunu senin bilgisayarında kurar ve açar; arkadaşların 6 karakterlik bir kodla girer. Port açmak yok, kiralık sunucu yok.",
+    heroTitle: "Arkadaşlarınla Minecraft, kendi bilgisayarında.",
+    heroLead: "Cubby sunucuyu senin bilgisayarında kurar ve açar. Arkadaşların 6 karakterlik bir kodla girer: port açmak yok, kiralık sunucu yok.",
+    download: "Windows için indir",
     haveCode: "Davet kodum var",
     meta: (r: LatestRelease | null) =>
-      ["Ücretsiz", "Windows 10 / 11", r && formatSize(r.size), r && `v${r.version}`].filter(Boolean).join(" · "),
-    codeEyebrow: "6 karakter, hepsi bu",
-    codeTitle: "Port açmak yok, IP ezberlemek yok",
-    codeText:
-      "Arkadaşın linke tıklar ya da kodu Katıl'a yazar: Cubby'de ya da bu sitede. Farklı şehirde, farklı internette olsa da doğrudan bağlanır.",
-    rows: [
-      {
-        ui: "discover",
-        eyebrow: "Keşfet",
-        title: "Mod, shader, kaynak paketi. Tek tık.",
-        text: "Modrinth'in tamamı uygulamanın içinde. Dünyanın sürümüne uyanı, gerektirdikleriyle birlikte kurar.",
-        points: ["Mod paketinden tek tıkla yeni dünya", "Arkadaşın gereken modları kendiliğinden alır", "Güncellemeler tek düğmeyle"],
-      },
-      {
-        ui: "invite",
-        eyebrow: "Arkadaşını davet et",
-        title: "Kodu at, gelsinler",
-        text: "Davet linki dünyanın kapağıyla açılır; arkadaşın dünyanın açık olup olmadığını, kimin çağırdığını görür.",
-        points: ["WhatsApp ve Discord'da kapaklı önizleme", "Kodu bu sitede de yazabilir, dünyayı görür", "Kodu yenileyince eski davet geçersiz"],
-      },
-      {
-        ui: "launcher",
-        eyebrow: "Her launcher'la",
-        title: "Arkadaşın hangi launcher'ı kullanırsa",
-        text: "Cubby oyunu arkadaşının zaten kullandığı launcher'la açar: Minecraft Launcher, Prism ya da TLauncher. Hesabına dokunmaz.",
-        points: ["Prism'de tek tık: oyun doğrudan dünyada açılır", "TLauncher'da dünyanın sürümü seçili gelir", "Gereken modlar her birinde kendiliğinden kurulur"],
-      },
-      {
-        ui: "booster",
-        eyebrow: "Hızlandırıcı",
-        title: "Zayıf bilgisayarda da akıcı",
-        text: "Oyunun davranışını değiştirmeden sunucuyu hızlandırır; saf Minecraft dünyalarında da çalışır.",
-        points: ["Dünya hazırlama 1,5 kat daha hızlı (ölçtük)", "Sunucu zorlanırsa söyler ve çözüm önerir", "Arkadaşın hiçbir şey kurmaz"],
-      },
-      {
-        ui: "players",
-        eyebrow: "Oyuncular",
-        title: "Kim girer, sen seçersin",
-        text: "Beyaz liste, yöneticiler, atma ve yasaklama tek ekranda. Premium olmayan (TLauncher) arkadaşlar da güvenle girer.",
-        points: ["Kimse senin adınla giremez", "Yasaklanan, adını değiştirse de giremez", "Kimin oyunda olduğu her an belli"],
-      },
-    ],
-    faqTitle: "Sık sorulanlar",
-    faqLead: "Cubby hakkında en çok merak edilenler. Bir soruya tıkla, cevabı açılsın.",
-    faqCats: [["all", "Tümü"], ["start", "Başlarken"], ["friends", "Arkadaşlarla"]],
-    faqAsk: ["Cevabını bulamadın mı?", "GitHub'da sor"],
-    faq: [
-      ["start", "Ücretsiz mi?", "Evet. Sunucu senin bilgisayarında çalışır; kiralık sunucu ya da abonelik yok."],
-      [
-        "friends",
-        "Arkadaşımın da Cubby'si olmalı mı?",
-        "Kodla katılmak için evet; ücretsiz ve bir dakikada kurulur. Aynı evdeysen ya da modemden internete açtıysan Cubby'siz adresle de girebilir.",
+      ["Ücretsiz", "Windows 10 / 11", r && formatSize(r.size), "Açık kaynak"].filter(Boolean).join(" · "),
+    cue: "Bir akşam nasıl geçiyor, gör",
+    group: "Akşam ekibi",
+    chat: [
+      [2, "Ali", "Bu akşam Minecraft açalım mı?"],
+      [4, "Zeynep", "Sunucuyu kim açacak? Port işiyle uğraşamam"],
+      [0, "Fırat", "Cubby'de açtım, kod geliyor", true],
+      [0, "Fırat", "@invite", true],
+      [2, "Ali", "Girdim bile"],
+      [6, "Mert", "Ben de geliyorum, link nerede"],
+      [4, "Zeynep", "Bende TLauncher var, olur mu?"],
+      [0, "Fırat", "Olur, Cubby onunla açıyor", true],
+    ] as Msg[],
+    world: "Kardeşlerle survival",
+    calls: "Fırat seni çağırıyor",
+    open: "Açık",
+    storyTitle: "Bir akşam, dört arkadaş.",
+    storyLead: "Cubby'yi anlatmanın en kısa yolu: bir akşamı baştan sona izle.",
+    beats: [
+      { s: "none", t: "19:40", sub: "Plan", n: 0.5, msgs: [[2, "Ali", "Bu akşam Minecraft açalım mı?"], [4, "Zeynep", "Sunucuyu kim açacak? Geçen sefer port ayarıyla iki saat uğraştık"], [6, "Mert", "Kiralık sunucuya her ay para vermem, ben yokum"]] },
+      { s: "setup", t: "19:42", sub: "Kurulum", n: 0.76, msgs: [[0, "Fırat", "Durun, Cubby'de açıyorum. Bir dakika", true]], note: "Cubby sunucuyu, Java'yı ve modları kendisi indirir. Modem ayarına dokunmazsın." },
+      { s: "invite", t: "19:45", sub: "Davet", n: 0.6, msgs: [[0, "Fırat", "Kod geldi", true], [0, "Fırat", "@invite", true], [2, "Ali", "Girdim bile"]] },
+      { s: "launch", t: "19:47", sub: "Launcher", n: 0.66, msgs: [[4, "Zeynep", "Bende TLauncher var, olur mu?"], [0, "Fırat", "Olur, Cubby senin launcher'ınla açıyor. Modları da kendisi kuruyor", true]] },
+      { s: "disc", t: "20:30", sub: "Keşfet", n: 0.76, msgs: [[6, "Mert", "Gece oldu, shader koyalım"], [0, "Fırat", "Keşfet'ten tek tık. Photon koydum", true]] },
+      { s: "boost", t: "22:15", sub: "Hızlandırıcı", n: 0.86, msgs: [[2, "Ali", "Sunucu biraz kasıyor sanki"], [0, "Fırat", "Cubby de söyledi, Hızlandırıcı'yı açtım. Düzeldi mi?", true], [2, "Ali", "Tereyağı"]] },
+      { s: "next", t: "Ertesi gün", sub: "17:05", n: 0.42, msgs: [[4, "Zeynep", "Fırat dünyayı açmış, bildirim geldi. Giriyorum"]], note: "Cubby hesabıyla arkadaşlarını eklersen, dünyanı açtığında haber alırlar." },
+    ] as Beat[],
+    win: {
+      play: "Oyna",
+      discover: "Keşfet",
+      friends: "Arkadaşlar",
+      myWorlds: "DÜNYALARIM",
+      wsub: "Açık · 1 oyuncu",
+      world2: "Ada macerası",
+      w2sub: "Saf Minecraft · 1.21.11",
+      tools: ["Oyuncular", "Dünya ayarları", "Davet et", "Kapak resmi"],
+      kind: "Modlu dünya · Minecraft 1.21.11",
+      counts: { none: "Fırat oyunda", setup: "Hazırlanıyor", invite: "Ali bağlandı", launch: "3 oyuncu bağlı", disc: "4 oyuncu bağlı", boost: "4 oyuncu bağlı", next: "Zeynep bağlanıyor" },
+      setupTitle: "Dünya hazırlanıyor",
+      setupText: "Gereken her şeyi Cubby indiriyor.",
+      setupSteps: ["Minecraft sunucusu 1.21.11", "Java 21", "12 mod, gerektirdikleriyle"],
+      inviteTitle: "Arkadaşını davet et",
+      inviteText: "Kodu gönder; Cubby'de Katıl'a yazsın.",
+      launchTitle: "Zeynep katılıyor",
+      launchText: "Oyun onun launcher'ıyla açılır.",
+      picked: "Sürüm seçili",
+      shader: "Shader",
+      installed: "Kuruldu",
+      install: "Kur",
+      boostTitle: "Hızlandırıcı · Etkin",
+      boostText: "Oyunun davranışı değişmez; arkadaşların bir şey kurmaz.",
+      on: "Açık",
+      toastTitle: "Fırat dünyasını açtı",
+      toastSub: "Kardeşlerle survival · Katıl",
+    },
+    storyEnd: "Hikâye bu kadar. Şimdi ayrıntılar.",
+    featuresTitle: "Cubby'de neler var",
+    featuresLead: "O akşam olan her şey, bir de yakından.",
+    disc: {
+      quote: "Gece oldu, shader koyalım",
+      title: "Mod, shader, kaynak paketi. Tek tık.",
+      text: "Modrinth'in tamamı uygulamanın içinde. Dünyanın sürümüne uyanı, gerektirdikleriyle birlikte kurar.",
+      points: ["Mod paketinden tek tıkla yeni dünya", "Arkadaşın gereken modları kendiliğinden alır", "Güncellemeler tek düğmeyle"],
+    },
+    launch: {
+      quote: "Bende TLauncher var, olur mu?",
+      title: "Arkadaşın hangi launcher'ı kullanırsa",
+      text: "Cubby oyunu arkadaşının zaten kullandığı launcher'la açar. Hesabına dokunmaz.",
+      list: [
+        ["Minecraft Launcher", "Resmî launcher; Cubby doğru sürümü hazırlar."],
+        ["Prism Launcher", "Tek tık: oyun doğrudan dünyada açılır."],
+        ["TLauncher", "Dünyanın sürümü seçili gelir, modlar kurulu."],
       ],
-      [
-        "start",
-        "Windows uyarı veriyor, güvenli mi?",
-        "Cubby henüz kod imzası almadığı için Windows \"bilinmeyen yayımcı\" diyebilir. \"Ek bilgi\" › \"Yine de çalıştır\" ile açılır. Kaynak kodu GitHub'da incelenebilir.",
-      ],
-      [
-        "friends",
-        "Modlu dünyada arkadaşım modları nasıl kurar?",
-        "Kurmaz. Cubby'de katılırken dünyada gereken modlar kendiliğinden iner ve oyun doğru sürümle açılır.",
-      ],
-      [
-        "friends",
-        "Bilgisayarım kapanınca ne olur?",
-        "Dünya senin bilgisayarında durur; sen açınca arkadaşların girebilir. Kapalıyken davet sayfası \"Şu an kapalı\" der.",
-      ],
-      [
-        "friends",
-        "TLauncher ile oynayan arkadaşım girebilir mi?",
-        "Evet. Cubby her adı o adla ilk giren arkadaşın bilgisayarına bağlar; başkası o adla giremez. İstersen beyaz listeyle yalnız eklediğin isimlere açarsın.",
-      ],
-      [
-        "friends",
-        "Kodu nereye yazacağım?",
-        "Cubby'de Katıl'a ya da bu sitedeki Katıl sayfasına. Link geldiyse tıklaman yeter; dünyanın sayfası açılır.",
-      ],
-      [
-        "friends",
-        "Arkadaşım Prism ya da TLauncher kullanıyor, sorun olur mu?",
-        "Olmaz. Cubby onun launcher'ını bulur: Prism'de oyun doğrudan dünyada açılır, TLauncher'da dünyanın sürümü seçili gelir.",
-      ],
-      ["start", "Mac ya da Linux'ta çalışır mı?", "Şimdilik yalnız Windows 10 ve 11."],
-      [
-        "start",
-        "Cubby nasıl güncellenir?",
-        "Kendiliğinden. Yeni sürüm arka planda iner, üst çubukta \"Güncelleme hazır\" görünür; tek tıkla yeniden başlar.",
-      ],
-    ],
-    finalTitle: "Hadi, dünyanı kur.",
-    dlEyebrow: "Ücretsiz · Windows 10 / 11",
-    dlTitle: "Dünyan bir indirme uzağında",
-    dlLead: "Kur, dünyanı seç, kodu arkadaşlarına at. Sunucuyu, modları ve bağlantıyı Cubby halleder.",
-    dlMeta: (r: LatestRelease | null) => (r ? `v${r.version} · ${formatSize(r.size)}` : "Son sürüm"),
-    trust: ["Kendini günceller", "Reklam yok", "Kaynak kodu GitHub'da"],
-    dlNote: "Windows \"bilinmeyen yayımcı\" derse: Ek bilgi › Yine de çalıştır.",
-    inviteCard: "Arkadaşını davet et",
-    joined: "Alex katıldı",
-    joinedMore: "Modlu dünya · 2/10 oyuncu",
-    shotAlt: "Cubby'nin Oyna ekranı",
-    langLabel: "Dil",
-    footer: ["GitHub", "Sürüm notları", "Katıl", "Gizlilik"],
-    joinEyebrow: "Davet kodun mu var?",
-    joinTitle: "Arkadaşının dünyasına katıl",
-    joinLead: "Arkadaşının attığı 6 karakterlik kodu yaz; dünyayı, açık olup olmadığını ve seni kimin çağırdığını hemen gör.",
-    joinHint: "Linkin tamamını da yapıştırabilirsin.",
-    joinFind: "Bul",
-    ways: "Katılmanın üç yolu",
-    wayList: [
-      ["Linke tıkla", "Arkadaşının attığı link dünyanın sayfasını açar; oradan tek tıkla Cubby'de."],
-      ["Kodu buraya yaz", "Link elinde değilse 6 karakter yeter. Dünyayı burada görürsün."],
-      ["Cubby'de Katıl", "Uygulamada Katıl'a bas, kodu yaz. Kodu kopyaladıysan kendiliğinden dolar."],
-    ],
-    here: "Buradasın",
-    noCubby: "Cubby'n yok mu?",
-    join: {
+    },
+    boost: {
+      num: "1,5×",
+      numSub: "daha hızlı dünya hazırlama (ölçtük)",
+      quote: "Sunucu biraz kasıyor sanki",
+      title: "Zayıf bilgisayarda da akıcı",
+      text: "Hızlandırıcı oyunun davranışını değiştirmeden sunucuyu hızlandırır; saf Minecraft dünyalarında da çalışır.",
+      points: ["Sunucu zorlanırsa söyler ve çözüm önerir", "Dünyayı önceden hazırlar, yeni yerlerde takılma azalır", "Arkadaşın hiçbir şey kurmaz"],
+    },
+    players: {
+      title: "Kim girer, sen seçersin",
+      text: "Beyaz liste, yöneticiler, atma ve yasaklama tek ekranda. Premium olmayan arkadaşlar da güvenle girer.",
+      points: ["Kimse senin adınla giremez", "Yasaklanan, adını değiştirse de giremez", "Kimin oyunda olduğu her an belli"],
+      rows: [
+        [0, "Fırat", "Yönetici · bu bilgisayar", "Oyunda", "on"],
+        [2, "Ali", "İzmir'den bağlı · 2 saattir", "Oyunda", "on"],
+        [4, "Zeynep", "TLauncher · adı bu cihaza bağlı", "Oyunda", "on"],
+        [6, "Mert", "Beyaz listede", "Çevrim dışı", ""],
+        [3, "xX_trol_Xx", "Yasaklandı · ad değişse de giremez", "Yasaklı", "ban"],
+      ] as [number, string, string, string, string][],
+    },
+    friends: {
+      quote: "Fırat dünyayı açmış, bildirim geldi",
+      title: "Arkadaşların hep bir tık uzakta",
+      text: "Cubby hesabıyla bir profilin olur. Arkadaşlarını ekle; dünyanı açınca haber alsınlar, açık dünyalarına tek tıkla gir.",
+      points: ["Kullanıcı adıyla ya da profil linkiyle ekle", "Herkese açık profil ya da yalnız arkadaşlara", "İstersen görünmez ol"],
+      count: "@firat · 12 arkadaş",
+      openPlayers: "Açık · 3 oyuncu",
+      closed: "Kapalı",
+      add: "Arkadaş ekle",
+      share: "Profili paylaş",
+    },
+    joinTitle: "Kodun mu var?",
+    joinLead: "Arkadaşının attığı 6 karakteri yaz; dünyayı, açık olup olmadığını ve seni kimin çağırdığını hemen gör.",
+    find: "Bul",
+    tryText: ["Kodun yoksa ", "örneği dene", ". Linkin tamamını da yapıştırabilirsin."],
+    invitePage: "Davet sayfası",
+    j: {
+      hint: "",
       badChar: "0, O, 1, I ve L kodlarda yok; birbirine karışmasınlar diye.",
       checking: "Bakılıyor…",
       notFound: "Bu kodla bir davet yok. Kod yenilenmiş olabilir; arkadaşından yenisini iste.",
       offline: "Bağlanamadım. İnternetini kontrol edip tekrar dene.",
-      invitePage: "Davet sayfası",
-      another: "Başka kod",
-      found: "Davet bulundu",
+      found: "Davet bulundu.",
+      sample: "Bu bir örnek; gerçek kod arkadaşından gelir.",
+      sampleTech: "Fabric · Minecraft 1.21.11",
+      sampleLine: "Açık · 3 oyuncu oyunda",
     },
-    rights: "Mojang ya da Microsoft ile bağlantılı değildir.",
+    faqTitle: "Sık sorulanlar",
+    faqLead: ["Cevabını bulamazsan ", " adresine yaz."],
+    faq: [
+      ["Ücretsiz mi?", "Evet. Sunucu senin bilgisayarında çalışır; kiralık sunucu ya da abonelik yok."],
+      ["Arkadaşımın da Cubby'si olmalı mı?", "Kodla katılmak için evet; ücretsiz ve bir dakikada kurulur. Aynı evdeysen ya da modemden internete açtıysan Cubby'siz adresle de girebilir."],
+      ["Modlu dünyada arkadaşım modları nasıl kurar?", "Kurmaz. Cubby'de katılırken dünyada gereken modlar kendiliğinden iner ve oyun doğru sürümle açılır."],
+      ["Bilgisayarım kapanınca ne olur?", "Dünya senin bilgisayarında durur; sen açınca arkadaşların girebilir. Kapalıyken davet sayfası \"Şu an kapalı\" der."],
+      ["TLauncher ile oynayan arkadaşım girebilir mi?", "Evet. Cubby her adı o adla ilk giren arkadaşın bilgisayarına bağlar; başkası o adla giremez. İstersen beyaz listeyle yalnız eklediğin isimlere açarsın."],
+      ["Windows uyarı veriyor, güvenli mi?", "Cubby henüz kod imzası almadığı için Windows \"bilinmeyen yayımcı\" diyebilir. \"Ek bilgi\" › \"Yine de çalıştır\" ile açılır. Kaynak kodu GitHub'da incelenebilir."],
+      ["Cubby nasıl güncellenir?", "Kendiliğinden. Yeni sürüm arka planda iner, üst çubukta \"Güncelleme hazır\" görünür; tek tıkla yeniden başlar."],
+      ["Mac ya da Linux'ta çalışır mı?", "Şimdilik yalnız Windows 10 ve 11."],
+    ],
+    dlTitle: "Bu akşam sıra sende.",
+    notes: "Sürüm notları",
+    trust: ["Ücretsiz", "Kendini günceller", "Reklam yok", "Açık kaynak"],
+    dlNote: "Windows \"bilinmeyen yayımcı\" derse: Ek bilgi › Yine de çalıştır.",
   },
   en: {
     title: "Cubby — Your own Minecraft world with your friends",
-    desc: "Cubby sets up and runs your Minecraft server and connects your friends with a 6-character code. No port forwarding, no rented server.",
-    nav: ["Home", "Features", "FAQ", "Join", "Download"],
-    caption: "Minecraft server manager · Windows",
-    ready: "Ready to play with your friends",
-    readyMore: "no port forwarding, no rented server",
-    dock: [
-      ["Setup", "One minute"],
-      ["Invite a friend", ""],
-      ["Booster", "On"],
-    ],
-    download: "Download",
-    downloadLong: "Download for Windows",
+    desc: "Cubby sets up and runs your Minecraft server on your own computer; your friends join with a 6-character code. No port forwarding, no rented server.",
+    heroTitle: "Minecraft with your friends, on your own computer.",
+    heroLead: "Cubby sets up and opens the server on your computer. Your friends join with a 6-character code: no port forwarding, no rented server.",
+    download: "Download for Windows",
     haveCode: "I have a code",
     meta: (r: LatestRelease | null) =>
-      ["Free", "Windows 10 / 11", r && formatSize(r.size), r && `v${r.version}`].filter(Boolean).join(" · "),
-    codeEyebrow: "6 characters, that's it",
-    codeTitle: "No port forwarding, no IPs to remember",
-    codeText:
-      "Your friend clicks the link or types the code into Join, in Cubby or right here on the site. Different city, different internet: they still connect directly.",
-    rows: [
-      {
-        ui: "discover",
-        eyebrow: "Discover",
-        title: "Mods, shaders, resource packs. One click.",
-        text: "All of Modrinth inside the app. It installs what fits your world's version, along with everything it needs.",
-        points: ["A new world from a modpack in one click", "Friends get the mods they need automatically", "Updates with one button"],
-      },
-      {
-        ui: "invite",
-        eyebrow: "Invite a friend",
-        title: "Send the code, they're in",
-        text: "The invite link opens on your world's cover; friends see whether it's open and who's inviting them.",
-        points: ["Cover previews in WhatsApp and Discord", "They can type the code on this site and see the world", "Renew the code and old invites stop working"],
-      },
-      {
-        ui: "launcher",
-        eyebrow: "Any launcher",
-        title: "Whatever launcher your friend uses",
-        text: "Cubby opens the game with the launcher your friend already uses: the Minecraft Launcher, Prism or TLauncher. Their account stays untouched.",
-        points: ["Prism: one click, straight into the world", "TLauncher: the world's version comes preselected", "Needed mods install themselves in each"],
-      },
-      {
-        ui: "booster",
-        eyebrow: "Booster",
-        title: "Smooth even on a weak PC",
-        text: "Speeds up the server without changing how the game plays; works on vanilla worlds too.",
-        points: ["World pre-generation 1.5× faster (we measured)", "Tells you when the server struggles, with fixes", "Friends install nothing"],
-      },
-      {
-        ui: "players",
-        eyebrow: "Players",
-        title: "You choose who gets in",
-        text: "Whitelist, operators, kicking and banning on one screen. Non-premium (TLauncher) friends can join safely too.",
-        points: ["Nobody can join under your name", "Banned players stay out even with a new name", "Always see who's online"],
-      },
-    ],
-    faqTitle: "Frequently asked",
-    faqLead: "What people ask most about Cubby. Click a question to open the answer.",
-    faqCats: [["all", "All"], ["start", "Getting started"], ["friends", "With friends"]],
-    faqAsk: ["Didn't find your answer?", "Ask on GitHub"],
-    faq: [
-      ["start", "Is it free?", "Yes. The server runs on your computer; no rented server, no subscription."],
-      [
-        "friends",
-        "Does my friend need Cubby too?",
-        "To join with a code, yes; it's free and installs in a minute. On the same home network, or if you opened it to the internet, they can also join by address without Cubby.",
+      ["Free", "Windows 10 / 11", r && formatSize(r.size), "Open source"].filter(Boolean).join(" · "),
+    cue: "See how an evening goes",
+    group: "Evening crew",
+    chat: [
+      [2, "Ali", "Minecraft tonight?"],
+      [4, "Zeynep", "Who's hosting? I'm not doing ports again"],
+      [0, "Fırat", "Opened it in Cubby, code incoming", true],
+      [0, "Fırat", "@invite", true],
+      [2, "Ali", "Already in"],
+      [6, "Mert", "Coming too, where's the link"],
+      [4, "Zeynep", "I use TLauncher, is that ok?"],
+      [0, "Fırat", "Yep, Cubby opens it with that", true],
+    ] as Msg[],
+    world: "Survival with the crew",
+    calls: "Fırat is inviting you",
+    open: "Open",
+    storyTitle: "One evening, four friends.",
+    storyLead: "The shortest way to explain Cubby: watch one evening from start to finish.",
+    beats: [
+      { s: "none", t: "19:40", sub: "The plan", n: 0.5, msgs: [[2, "Ali", "Minecraft tonight?"], [4, "Zeynep", "Who's hosting? Last time we spent two hours on port forwarding"], [6, "Mert", "Not paying for a rented server every month, count me out"]] },
+      { s: "setup", t: "19:42", sub: "Setup", n: 0.76, msgs: [[0, "Fırat", "Hold on, opening it in Cubby. One minute", true]], note: "Cubby downloads the server, Java and the mods by itself. You never touch your router." },
+      { s: "invite", t: "19:45", sub: "Invite", n: 0.6, msgs: [[0, "Fırat", "Here's the code", true], [0, "Fırat", "@invite", true], [2, "Ali", "Already in"]] },
+      { s: "launch", t: "19:47", sub: "Launcher", n: 0.66, msgs: [[4, "Zeynep", "I use TLauncher, is that ok?"], [0, "Fırat", "Yep, Cubby opens it with your launcher. It installs the mods too", true]] },
+      { s: "disc", t: "20:30", sub: "Discover", n: 0.76, msgs: [[6, "Mert", "It's night, let's add shaders"], [0, "Fırat", "One click in Discover. Added Photon", true]] },
+      { s: "boost", t: "22:15", sub: "Booster", n: 0.86, msgs: [[2, "Ali", "Server feels a bit laggy"], [0, "Fırat", "Cubby said so too, turned on the Booster. Better?", true], [2, "Ali", "Smooth as butter"]] },
+      { s: "next", t: "Next day", sub: "17:05", n: 0.42, msgs: [[4, "Zeynep", "Fırat opened the world, got a notification. Joining"]], note: "Add your friends with a Cubby account and they hear about it when you open your world." },
+    ] as Beat[],
+    win: {
+      play: "Play",
+      discover: "Discover",
+      friends: "Friends",
+      myWorlds: "MY WORLDS",
+      wsub: "Open · 1 player",
+      world2: "Island adventure",
+      w2sub: "Vanilla · 1.21.11",
+      tools: ["Players", "World settings", "Invite", "Cover image"],
+      kind: "Modded world · Minecraft 1.21.11",
+      counts: { none: "Fırat is playing", setup: "Getting ready", invite: "Ali connected", launch: "3 players connected", disc: "4 players connected", boost: "4 players connected", next: "Zeynep is connecting" },
+      setupTitle: "Preparing the world",
+      setupText: "Cubby is downloading everything it needs.",
+      setupSteps: ["Minecraft server 1.21.11", "Java 21", "12 mods, with dependencies"],
+      inviteTitle: "Invite a friend",
+      inviteText: "Send the code; they type it into Join in Cubby.",
+      launchTitle: "Zeynep is joining",
+      launchText: "The game opens with her launcher.",
+      picked: "Version selected",
+      shader: "Shader",
+      installed: "Installed",
+      install: "Install",
+      boostTitle: "Booster · On",
+      boostText: "The game plays the same; your friends install nothing.",
+      on: "On",
+      toastTitle: "Fırat opened their world",
+      toastSub: "Survival with the crew · Join",
+    },
+    storyEnd: "That's the story. Now the details.",
+    featuresTitle: "What's in Cubby",
+    featuresLead: "Everything from that evening, up close.",
+    disc: {
+      quote: "It's night, let's add shaders",
+      title: "Mods, shaders, resource packs. One click.",
+      text: "All of Modrinth inside the app. It installs what fits your world's version, along with everything it needs.",
+      points: ["A new world from a modpack in one click", "Friends get the mods they need automatically", "Updates with one button"],
+    },
+    launch: {
+      quote: "I use TLauncher, is that ok?",
+      title: "Whatever launcher your friend uses",
+      text: "Cubby opens the game with the launcher your friend already uses. Their account stays untouched.",
+      list: [
+        ["Minecraft Launcher", "The official launcher; Cubby prepares the right version."],
+        ["Prism Launcher", "One click: the game opens straight into the world."],
+        ["TLauncher", "The world's version comes preselected, mods installed."],
       ],
-      [
-        "start",
-        "Windows shows a warning. Is it safe?",
-        "Cubby isn't code-signed yet, so Windows may say \"unknown publisher\". Click \"More info\" › \"Run anyway\". The source code can be reviewed on GitHub.",
-      ],
-      [
-        "friends",
-        "How does my friend install the mods of a modded world?",
-        "They don't. When joining through Cubby, the mods the world needs download automatically and the game opens with the right version.",
-      ],
-      [
-        "friends",
-        "What happens when my computer is off?",
-        "The world lives on your computer; friends can join once you open it. While it's closed, the invite page says \"Closed right now\".",
-      ],
-      [
-        "friends",
-        "Can a friend who plays with TLauncher join?",
-        "Yes. Cubby ties each name to the computer of the friend who first joined with it; nobody else can use that name. If you like, the whitelist lets in only names you add.",
-      ],
-      [
-        "friends",
-        "Where do I type the code?",
-        "Into Join in Cubby, or on the Join page of this site. If you got a link, just click it; the world's page opens.",
-      ],
-      [
-        "friends",
-        "My friend uses Prism or TLauncher. Is that a problem?",
-        "No. Cubby finds their launcher: in Prism the game opens straight into the world, in TLauncher the world's version comes preselected.",
-      ],
-      ["start", "Does it run on Mac or Linux?", "For now, only Windows 10 and 11."],
-      [
-        "start",
-        "How does Cubby update?",
-        "By itself. New versions download in the background and \"Update ready\" shows in the top bar; one click restarts it.",
-      ],
-    ],
-    finalTitle: "Go on, build your world.",
-    dlEyebrow: "Free · Windows 10 / 11",
-    dlTitle: "Your world is one download away",
-    dlLead: "Install, pick your world, send the code to your friends. Cubby handles the server, the mods and the connection.",
-    dlMeta: (r: LatestRelease | null) => (r ? `v${r.version} · ${formatSize(r.size)}` : "Latest version"),
-    trust: ["Updates itself", "No ads", "Source on GitHub"],
-    dlNote: "If Windows says \"unknown publisher\": More info › Run anyway.",
-    inviteCard: "Invite a friend",
-    joined: "Alex joined",
-    joinedMore: "Modded world · 2/10 players",
-    shotAlt: "Cubby's Play screen",
-    langLabel: "Language",
-    footer: ["GitHub", "Release notes", "Join", "Privacy"],
-    joinEyebrow: "Got an invite code?",
-    joinTitle: "Join your friend's world",
-    joinLead: "Type the 6-character code your friend sent and see the world, whether it's open and who's inviting you.",
-    joinHint: "You can paste the whole link too.",
-    joinFind: "Find",
-    ways: "Three ways to join",
-    wayList: [
-      ["Click the link", "The link your friend sent opens the world's page; one click from there opens it in Cubby."],
-      ["Type the code here", "No link at hand? The 6 characters are enough. You'll see the world right here."],
-      ["Join in Cubby", "Press Join in the app and type the code. If you copied it, it fills itself in."],
-    ],
-    here: "You're here",
-    noCubby: "Don't have Cubby?",
-    join: {
+    },
+    boost: {
+      num: "1.5×",
+      numSub: "faster world pre-generation (we measured)",
+      quote: "Server feels a bit laggy",
+      title: "Smooth even on a weak PC",
+      text: "The Booster speeds up the server without changing how the game plays; it works on vanilla worlds too.",
+      points: ["Tells you when the server struggles, with fixes", "Pre-generates the world so new areas don't stutter", "Friends install nothing"],
+    },
+    players: {
+      title: "You choose who gets in",
+      text: "Whitelist, operators, kicking and banning on one screen. Non-premium friends can join safely too.",
+      points: ["Nobody can join under your name", "Banned players stay out even with a new name", "Always see who's online"],
+      rows: [
+        [0, "Fırat", "Operator · this computer", "Online", "on"],
+        [2, "Ali", "Connected from İzmir · 2 hours", "Online", "on"],
+        [4, "Zeynep", "TLauncher · name tied to this device", "Online", "on"],
+        [6, "Mert", "On the whitelist", "Offline", ""],
+        [3, "xX_trol_Xx", "Banned · a new name won't help", "Banned", "ban"],
+      ] as [number, string, string, string, string][],
+    },
+    friends: {
+      quote: "Fırat opened the world, got a notification",
+      title: "Your friends, always one click away",
+      text: "A Cubby account gives you a profile. Add your friends; they hear when you open your world, and you join theirs in one click.",
+      points: ["Add by username or profile link", "Public profile, or friends only", "Go invisible if you like"],
+      count: "@firat · 12 friends",
+      openPlayers: "Open · 3 players",
+      closed: "Closed",
+      add: "Add friend",
+      share: "Share profile",
+    },
+    joinTitle: "Got a code?",
+    joinLead: "Type the 6 characters your friend sent and see the world, whether it's open and who's inviting you.",
+    find: "Find",
+    tryText: ["No code? ", "Try the example", ". You can paste the whole link too."],
+    invitePage: "Invite page",
+    j: {
+      hint: "",
       badChar: "Codes never use 0, O, 1, I or L, so they can't be mixed up.",
       checking: "Looking it up…",
       notFound: "There's no invite with this code. It may have been renewed; ask your friend for a new one.",
       offline: "Couldn't connect. Check your internet and try again.",
-      invitePage: "Invite page",
-      another: "Another code",
-      found: "Invite found",
+      found: "Invite found.",
+      sample: "This is an example; a real code comes from your friend.",
+      sampleTech: "Fabric · Minecraft 1.21.11",
+      sampleLine: "Open · 3 players online",
     },
-    rights: "Not affiliated with Mojang or Microsoft.",
+    faqTitle: "Frequently asked",
+    faqLead: ["Can't find your answer? Write to ", "."],
+    faq: [
+      ["Is it free?", "Yes. The server runs on your computer; no rented server, no subscription."],
+      ["Does my friend need Cubby too?", "To join with a code, yes; it's free and installs in a minute. On the same home network, or if you opened it to the internet, they can also join by address without Cubby."],
+      ["How does my friend install the mods of a modded world?", "They don't. When joining through Cubby, the mods the world needs download automatically and the game opens with the right version."],
+      ["What happens when my computer is off?", "The world lives on your computer; friends can join once you open it. While it's closed, the invite page says \"Closed right now\"."],
+      ["Can a friend who plays with TLauncher join?", "Yes. Cubby ties each name to the computer of the friend who first joined with it; nobody else can use that name. If you like, the whitelist lets in only names you add."],
+      ["Windows shows a warning. Is it safe?", "Cubby isn't code-signed yet, so Windows may say \"unknown publisher\". Click \"More info\" › \"Run anyway\". The source code can be reviewed on GitHub."],
+      ["How does Cubby update?", "By itself. New versions download in the background and \"Update ready\" shows in the top bar; one click restarts it."],
+      ["Does it run on Mac or Linux?", "For now, only Windows 10 and 11."],
+    ],
+    dlTitle: "Tonight, it's your turn.",
+    notes: "Release notes",
+    trust: ["Free", "Updates itself", "No ads", "Open source"],
+    dlNote: "If Windows says \"unknown publisher\": More info › Run anyway.",
   },
-} as const;
+};
+
+const head = (n: number, size: number) => skinFace(`/heads/preset-${n}.png`, size);
+const shot = (id: string, kind = "960") => `/site/modrinth/${id}-${kind}.webp`;
+
+/** Launcher kutularındaki simgeler: kendi çizimimiz (marka logosu değil). */
+const LAUNCHER_ICONS = [
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#5b8f3a"/><rect x="3" y="3" width="18" height="7" rx="3" fill="#7cc04f"/><rect x="7" y="13" width="4" height="4" fill="#3d6327"/><rect x="13" y="12" width="3" height="3" fill="#3d6327"/></svg>`,
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#2b3b52"/><path d="M12 5l6 3.5v7L12 19l-6-3.5v-7z" fill="#7aa2ff"/><path d="M12 12l6-3.5M12 12v7M12 12L6 8.5" stroke="#2b3b52" stroke-width="1.6"/></svg>`,
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#3b2a1e"/><path d="M8 7h8v3h-2.5v8h-3v-8H8z" fill="#f0a040"/></svg>`,
+];
+
+/** Penceredeki kenar çubuğu simgeleri (uygulamadakilerin sade hâli). */
+const NAV_ICONS = [
+  `<svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor" stroke="none"/></svg>`,
+  `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M10.5 5.5l-1.5 3.5-3.5 1.5 1.5-3.5z"/></svg>`,
+  `<svg viewBox="0 0 16 16"><circle cx="6" cy="6" r="2.5"/><path d="M1.5 13.5c.5-2.5 2.3-3.8 4.5-3.8s4 1.3 4.5 3.8M11 3.6a2.4 2.4 0 010 4.8M12.6 10c1 .6 1.6 1.8 1.9 3.5"/></svg>`,
+];
+
+function msgHtml(m: Msg, t: (typeof TEXT)["tr"]): string {
+  const [n, who, text, me] = m;
+  const body = text === "@invite" ? inviteCard(t) : `<p class="b">${e(text)}</p>`;
+  return `<div class="m${me ? " me" : ""}">${head(n, 34)}<div><p class="who">${e(who)}</p>${body}</div></div>`;
+}
+
+const inviteCard = (t: (typeof TEXT)["tr"]) =>
+  `<div class="invite"><img src="/site/kapak.webp" alt="" loading="lazy"><div><b>${e(t.world)}</b><small>${e(t.calls)} · </small><em>● ${e(t.open)}</em><br><small>cubby.quacomes.com/join/K7M2QX</small></div></div>`;
+
+const codeCells = (code: string) => `<div class="code">${[...code].map((c) => `<span>${c}</span>`).join("")}</div>`;
 
 const STYLE = `
-:root{color-scheme:dark;--ease:cubic-bezier(.2,.9,.25,1);--bg:#161616;--glass:rgba(36,36,36,.62);--line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.16);
---text:#f2f2f2;--text-2:#a8a8a8;--text-3:#6b6b6b;--accent:#6cc04a;--mono:"Cascadia Mono","JetBrains Mono",ui-monospace,monospace}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden}
-body{background:var(--bg);color:var(--text);font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-img{display:block;max-width:100%;height:auto}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 30px;border:1px solid var(--line-strong);border-radius:999px;
-background:rgba(255,255,255,.06);color:var(--text);font-size:16px;font-weight:600;white-space:nowrap}
-.btn.primary{border-color:transparent;background:#fff;color:#151515}
-.btn.primary:hover{background:#e9e9e9}
-.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.glass{border:1px solid var(--line);border-radius:24px;background:var(--glass);box-shadow:0 12px 40px rgba(0,0,0,.28)}
-/* Bulanık cam yalnız görselin üstünde: kayarken her karede yeniden hesaplanır, düz koyu zeminde gerekmez. */
-.blur{background:rgba(36,36,36,.55);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
-.cells{display:inline-flex;align-items:center;gap:.3em;font-family:var(--mono);font-weight:700}
-.cells span{display:grid;place-items:center;width:1.5em;height:1.85em;border:1px solid var(--line-strong);border-radius:.32em;background:rgba(255,255,255,.06)}
-.cells i{width:.45em;height:2px;background:var(--text-3)}
-.eyebrow{margin:0;color:var(--accent);font-size:13px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
-h2{margin:10px 0 14px;font-size:clamp(30px,4vw,42px);font-weight:650;line-height:1.1;letter-spacing:-.03em}
-.lead{margin:0;color:var(--text-2);font-size:18px}
-
-/* Üst çubuk: hep yerinde; sayfa kaydırılınca camlaşır. */
-.bar{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;height:68px;padding:0 32px;border-bottom:1px solid transparent;transition:background .2s,border-color .2s}
-.bar.solid{background:rgba(22,22,22,.72);border-color:var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700}
-.brand svg{width:30px;height:30px}
-.pills{position:absolute;left:50%;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:translateX(-50%)}
-.pills .ind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:#fff}
-.pills a,.ink span{position:relative;padding:7px 18px;border-radius:999px;color:var(--text-2);font-size:14px;font-weight:600;white-space:nowrap}
-.pills a:hover{color:var(--text)}
-/* Göstergenin üstündeki koyu yazı: göstergeyle aynı yerden kırpılır, kayarken yazı yarı yarıya döner. */
-.ink{position:absolute;inset:0;display:flex;gap:4px;padding:4px;pointer-events:none;clip-path:inset(0 100% 0 0)}
-.ink span{color:#151515}
-.end{display:flex;align-items:center;gap:18px;margin-left:auto}
-.gh{color:var(--text-2);font-size:14px}
-.gh:hover{color:var(--text)}
-.lang{position:relative;display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.08)}
-.lind{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.16);transition:transform .45s var(--ease),width .45s var(--ease)}
-.lang a{position:relative;padding:4px 10px;border-radius:999px;color:var(--text-2);font-size:12px;font-weight:700;letter-spacing:.04em;transition:color .3s}
-.lang a:hover{color:var(--text)}
-.lang a[aria-current]{color:var(--text)}
-/* Dil değişince hap genişlikleri değişir: gösterge yeni yerine kayar. */
-.pills.slide .ind{transition:transform .45s var(--ease),width .45s var(--ease)}
-.pills.slide .ink{transition:clip-path .45s var(--ease)}
-
-/* Şerit: sayfalar yan yana; her biri kendi arka planı ve kendi kaydırmasıyla. */
-.viewport{position:fixed;inset:0;overflow:hidden}
-.strip{display:flex;width:500vw;height:100%;will-change:transform}
-.pg{position:relative;flex:0 0 100vw;height:100%;overflow:hidden}
-.pg[data-hidden]{visibility:hidden}
-.pg:not(.on) .anim{animation-play-state:paused}
-.bg{position:absolute;inset:0;will-change:transform}
-/* Isıtma: sayfa görünmeden önce bir kez, neredeyse saydam, ekranın üstünde çizilir. */
-.pg.warm{z-index:5;opacity:.01;pointer-events:none}
-.scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;will-change:transform;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
-
-/* Ana sayfa: Cubby'nin Oyna ekranı */
-.bgimg{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
-.home .cover{transform:scale(1.03);animation:drift 30s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.08) translate(-.6%,-.4%)}}
-.home .scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(22,22,22,.97) 0%,rgba(22,22,22,.6) 40%,rgba(22,22,22,.2) 70%,rgba(22,22,22,.55) 100%),
-linear-gradient(to right,rgba(22,22,22,.75),rgba(22,22,22,0) 60%)}
-.stage{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:32px;padding:92px 64px 56px}
-.caption{margin:0;color:var(--text-2);font-size:19px;font-weight:500}
-.name{margin:4px 0 26px;font-size:clamp(72px,11vw,136px);font-weight:650;line-height:1;letter-spacing:-.05em;text-shadow:0 2px 24px rgba(0,0,0,.35)}
-.status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font-size:18px;font-weight:500}
-.status .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(108,192,74,.2)}
-.status .more{color:var(--text-2);font-weight:400}
-.dock{display:flex;width:max-content;max-width:100%;margin-top:30px;padding:8px}
-.item{display:flex;align-items:center;gap:14px;padding:12px 22px 12px 12px}
-.item+.item{border-left:1px solid var(--line)}
-.icon{display:grid;flex:none;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.07);color:var(--text-2)}
-.icon svg{width:20px;height:20px}
-.item small{display:block;color:var(--text-2);font-size:13px}
-.item b{font-size:17px}
-.item .cells{font-size:14px}
-.play{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
-.play .btn{height:66px;padding:0 44px;font-size:19px}
-.cta{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px}
-.cta .btn:not(.primary){padding:0 30px}
-.cta .btn svg{width:20px;height:20px}
-.meta{color:var(--text-2);font-size:13px}
-
-/* Özellikler ve SSS */
-.features .bg{background:radial-gradient(60% 50% at 85% 0%,rgba(108,192,74,.16),transparent 70%),radial-gradient(50% 45% at 0% 40%,rgba(230,160,70,.09),transparent 70%),var(--bg)}
-.faqpg .bg{background:radial-gradient(55% 50% at 15% 0%,rgba(90,150,230,.14),transparent 70%),radial-gradient(50% 50% at 100% 100%,rgba(108,192,74,.1),transparent 70%),var(--bg)}
-.wrap{width:min(1180px,100% - 48px);margin:0 auto;padding:128px 0 0}
-.wrap>section+section{margin-top:120px}
-.band{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:56px;padding:64px}
-.band .cells{font-size:clamp(28px,4.4vw,52px)}
-.row{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:64px}
-.row.flip{grid-template-columns:1.15fr 1fr}
-.row.flip .text{order:2}
-/* Geniş görüntü (Keşfet) küçültülürse okunmaz: yazı üstte, görüntü tam genişlikte. */
-.row.wide{grid-template-columns:minmax(0,1fr);gap:40px}
-.row.wide .text{display:grid;grid-template-columns:1fr 1fr;gap:12px 64px;align-items:end}
-.row.wide .points{margin:0}
-.points{margin:22px 0 0;padding:0;list-style:none;color:var(--text-2)}
-.points li{display:flex;gap:10px;padding:5px 0}
-.points li::before{content:"";flex:none;width:8px;height:8px;margin-top:9px;border-radius:50%;background:var(--accent)}
-h1.title{margin:10px 0 12px;font-size:clamp(40px,5vw,60px);font-weight:650;line-height:1.05;letter-spacing:-.04em}
-/* SSS: solda başlık (yapışkan), sağda süzgeç ve akordeon. Açılış yüksekliği grid satırıyla yumuşak. */
-.faqgrid{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.35fr);align-items:start;gap:72px}
-.faqside{position:sticky;top:116px}
-.ask{display:flex;align-items:center;gap:14px;margin-top:32px;padding:14px 18px 14px 14px;border-radius:20px;transition:border-color .2s,background .2s}
-.ask:hover{border-color:var(--line-strong);background:rgba(44,44,44,.7)}
-.ask b{display:block;font-size:15px}
-.ask small{color:var(--accent);font-size:13px;font-weight:600}
-.ask .arrow{margin-left:auto;color:var(--text-3);transition:transform .3s var(--ease),color .2s}
-.ask .arrow svg{width:18px;height:18px}
-.ask:hover .arrow{transform:translateX(4px);color:var(--text)}
-.chips{position:relative;display:inline-flex;gap:4px;max-width:100%;margin-bottom:22px;padding:4px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04)}
-.chipind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:#fff}
-.chips.rise{padding-bottom:4px}
-.chips.ready .chipind{transition:transform .5s var(--ease),width .5s var(--ease)}
-.chips button{position:relative;display:inline-flex;align-items:center;padding:8px 16px;border:0;border-radius:999px;background:none;color:var(--text-2);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:color .25s}
-.chips button:hover{color:var(--text)}
-.chips button[aria-pressed=true]{color:#151515}
-.chips button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.chips i{margin-left:6px;font-size:12px;font-style:normal;opacity:.55}
-.qa{display:grid;grid-template-rows:1fr;transition:grid-template-rows .45s var(--ease),opacity .3s}
-.qa.out{grid-template-rows:0fr;opacity:0}
-.qa>div{min-height:0;overflow:hidden}
-.rise{padding-bottom:12px;transition:opacity .5s ease-out,transform .6s var(--ease);transition-delay:calc(var(--i,0) * 50ms + 120ms)}
-.faqpg[data-hidden] .rise{opacity:0;transform:translateY(22px);transition:none}
-.q{border:1px solid var(--line);border-radius:20px;background:rgba(36,36,36,.7);transition:background .25s,border-color .25s}
-.q:hover{background:rgba(46,46,46,.78)}
-.q.open{border-color:rgba(108,192,74,.38);background:rgba(38,44,36,.86)}
-.qh{display:flex;align-items:center;gap:16px;width:100%;padding:19px 20px 19px 22px;border:0;border-radius:20px;background:none;color:var(--text);font:inherit;font-size:17px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
-.qh:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.num{flex:none;width:24px;color:var(--text-3);font-family:var(--mono);font-size:13px;transition:color .25s}
-.open .num{color:var(--accent)}
-.qt{flex:1}
-.plus{position:relative;flex:none;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.07);transition:transform .45s var(--ease),background .25s}
-.plus::before,.plus::after{content:"";position:absolute;top:50%;left:50%;width:12px;height:2px;margin:-1px 0 0 -6px;border-radius:2px;background:var(--text-2);transition:background .25s}
-.plus::after{transform:rotate(90deg)}
-.q:hover .plus{background:rgba(255,255,255,.12)}
-.q.open .plus{transform:rotate(135deg);background:var(--accent)}
-.open .plus::before,.open .plus::after{background:#13200d}
-.ans{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
-.open .ans{grid-template-rows:1fr}
-.ans>div{min-height:0;overflow:hidden}
-.ans p{margin:0;padding:0 64px 22px 62px;color:var(--text-2);opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .45s var(--ease)}
-.open .ans p{opacity:1;transform:none;transition-delay:.08s}
-.final{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;margin-top:96px;padding:48px 56px}
-.final h2{margin:0}
-.final p{margin:6px 0 0;color:var(--text-2)}
-footer{display:flex;flex-wrap:wrap;gap:24px;margin-top:80px;padding:36px 0 48px;border-top:1px solid var(--line);color:var(--text-3);font-size:14px}
-footer nav{display:flex;gap:20px;margin-left:auto}
-footer a:hover{color:var(--text)}
-
-/* İndir: solda yazı, sağda eğik duran gerçek ekran ve üstünde yüzen kartlar */
-.dl .bgimg{object-position:center 62%}
-.dl .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(22,22,22,.95) 0%,rgba(22,22,22,.82) 34%,rgba(22,22,22,.3) 68%,rgba(22,22,22,.42) 100%),linear-gradient(to top,rgba(22,22,22,.85),rgba(22,22,22,0) 45%)}
-.dlgrid{min-height:100%;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:56px;width:min(1360px,100%);margin:0 auto;padding:110px 64px 64px}
-.dl h1{margin:14px 0 16px;font-size:clamp(44px,5vw,72px);font-weight:650;line-height:1.02;letter-spacing:-.045em}
-.dl .lead{max-width:480px}
-.get{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin-top:34px}
-.get .btn{height:62px;padding:0 36px;font-size:18px}
-.trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin:26px 0 0;padding:0;list-style:none;color:var(--text-2);font-size:15px}
-.trust li{display:flex;align-items:center;gap:8px}
-.trust svg{width:16px;height:16px;color:var(--accent)}
-.note{display:flex;align-items:center;gap:12px;max-width:480px;margin-top:28px;padding:14px 18px;border-radius:16px;color:var(--text-2);font-size:14px}
-.note svg{flex:none;width:18px;height:18px;color:var(--text-3)}
-.device{position:relative;perspective:1800px}
-.frame{overflow:hidden;border:1px solid var(--line-strong);border-radius:16px;box-shadow:0 40px 90px rgba(0,0,0,.6);transform:rotateY(-9deg) rotateX(3deg);transform-origin:30% 50%}
-.float{position:absolute;display:flex;align-items:center;gap:14px;padding:14px 20px 14px 14px;border-radius:20px;animation:bob 7s ease-in-out infinite alternate}
-.float small{display:block;color:var(--text-2);font-size:13px}
-.float b{font-size:16px}
-.float .cells{font-size:15px;margin-top:4px}
-.f-invite{left:-5%;bottom:6%}
-.f-toast{right:2%;top:-7%;animation-delay:-3.5s}
-.avatar{display:grid;flex:none;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#122;font-weight:700}
-.online{display:inline-block;margin-right:6px;vertical-align:1px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(108,192,74,.25)}
-@keyframes bob{to{transform:translateY(-10px)}}
-
-/* Katıl: solda kod hücreleri, sağda katılma yolları ya da bulunan dünyanın kartı. Kapak gelince arka plan olur. */
-.joinpg .bg{background:radial-gradient(55% 55% at 85% 5%,rgba(108,192,74,.17),transparent 70%),radial-gradient(45% 50% at 0% 100%,rgba(90,150,230,.11),transparent 70%),var(--bg)}
-.jcover{position:absolute;inset:0;opacity:0;background:center/cover no-repeat;transform:scale(1.06);transition:opacity .9s ease,transform 1.4s var(--ease)}
-.jcover.on{opacity:1;transform:scale(1.02)}
-.jcover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(22,22,22,.96) 0%,rgba(22,22,22,.84) 42%,rgba(22,22,22,.5) 100%),linear-gradient(to top,rgba(22,22,22,.92),rgba(22,22,22,0) 55%)}
-.joingrid{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);align-items:center;gap:72px;width:min(1240px,100%);margin:0 auto;padding:110px 64px 64px}
-.joinpg h1{margin:14px 0 16px;font-size:clamp(44px,5vw,72px);font-weight:650;line-height:1.02;letter-spacing:-.045em}
-.joinpg .lead{max-width:520px}
-.in{transition:opacity .5s ease-out,transform .6s var(--ease);transition-delay:calc(var(--i,0) * 60ms + 100ms)}
-.joinpg[data-hidden] .in{opacity:0;transform:translateY(22px);transition:none}
-.codebox{position:relative;width:max-content;max-width:100%;margin-top:38px}
-.codebox label{display:block;margin-bottom:12px;color:var(--text-2);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.field{position:relative}
-.cellrow{display:none;align-items:center;gap:10px;font-family:var(--mono);font-size:34px;font-weight:700}
-.cellrow span{display:grid;place-items:center;width:62px;height:78px;border:1px solid var(--line-strong);border-radius:16px;background:rgba(255,255,255,.05);
-transition:border-color .25s,background .25s,box-shadow .25s,color .25s;transition-delay:calc(var(--i,0) * 45ms)}
-.cellrow span.f{animation:pop .3s var(--ease)}
-.cellrow i{width:14px;height:3px;border-radius:2px;background:var(--text-3)}
-@keyframes pop{from{transform:scale(.78)}}
-.focus .cellrow span.cur{border-color:rgba(108,192,74,.65);box-shadow:0 0 0 4px rgba(108,192,74,.14);transition-delay:0s}
-.focus .cellrow span.cur::after{content:"";width:2px;height:40%;border-radius:2px;background:var(--accent);animation:blink 1.05s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.busy .cellrow span{background:linear-gradient(100deg,rgba(255,255,255,.05) 35%,rgba(255,255,255,.17) 50%,rgba(255,255,255,.05) 65%) 0 0/300% 100%;animation:shim 1s linear infinite;animation-delay:calc(var(--i,0) * 70ms)}
-@keyframes shim{from{background-position:100% 0}to{background-position:-50% 0}}
-.ok .cellrow span{border-color:rgba(108,192,74,.7);background:rgba(108,192,74,.15);color:#e2f6d8}
-.bad .cellrow span{border-color:rgba(236,104,92,.65);background:rgba(236,104,92,.1)}
-.shake .cellrow{animation:shake .42s ease}
-@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
-/* Betiksiz: düz kutu ve Bul düğmesi (form /join?code= adresine gider). */
-.field input{width:100%;height:64px;padding:0 20px;border:1px solid var(--line-strong);border-radius:16px;background:rgba(255,255,255,.05);color:var(--text);
-font:700 26px var(--mono);letter-spacing:.2em;text-transform:uppercase}
-.field input:focus{outline:none;border-color:rgba(108,192,74,.65)}
-.codebox .btn{margin-top:14px}
-.js .cellrow{display:flex}
-.js .field input{position:absolute;inset:0;height:100%;padding:0;border:0;opacity:0;font-size:16px;cursor:text}
-.js .btn{display:none}
-.jmsg{min-height:24px;margin:16px 0 0;color:var(--text-2);font-size:15px;transition:color .2s}
-.jmsg.err{color:#f39184}
-.jside{display:grid}
-.jside>*{grid-area:1/1;transition:opacity .45s ease,transform .6s var(--ease),visibility 0s .6s}
-.jside>:not(.show){visibility:hidden;opacity:0;transform:translateY(16px) scale(.98)}
-.jside>.show{transition-delay:.08s,.08s,0s}
-.ways{align-self:center;padding:26px}
-.ways h3{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
-.ways ol{margin:0;padding:0;list-style:none}
-.ways li{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
-.ways li:last-child{border-bottom:0;padding-bottom:4px}
-.ways li .icon{width:40px;height:40px;border-radius:12px}
-.ways li .icon svg{width:19px;height:19px}
-.ways b{display:flex;align-items:center;gap:8px;font-size:16px}
-.ways p{margin:3px 0 0;color:var(--text-2);font-size:14px}
-.ways .here .icon{background:rgba(108,192,74,.16);color:var(--accent)}
-.tag{padding:2px 8px;border-radius:999px;background:rgba(108,192,74,.16);color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.ways .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:16px;border-top:1px solid var(--line);color:var(--text-2);font-size:14px}
-.ways .foot a{display:inline-flex;align-items:center;gap:6px;color:var(--text);font-weight:600}
-.ways .foot a svg{width:16px;height:16px;transition:transform .3s var(--ease)}
-.ways .foot a:hover svg{transform:translateX(3px)}
-/* Kart: buzlu cam (arkadaki kapak bulanık görünür); kapak üstte, alta doğru maskeyle camın içinde erir, keskin kenar yok. */
-.found{position:relative;overflow:hidden;align-self:center;background:rgba(24,24,24,.8);backdrop-filter:blur(28px) saturate(1.3);-webkit-backdrop-filter:blur(28px) saturate(1.3)}
-.fcover{position:relative;height:200px}
-.fimg{position:absolute;inset:0 0 -40px;background:radial-gradient(70% 90% at 70% 0%,rgba(108,192,74,.35),transparent 70%),linear-gradient(135deg,#25301f,transparent);background-size:cover;background-position:center 40%;
--webkit-mask-image:linear-gradient(#000 35%,rgba(0,0,0,.32) 70%,transparent 94%);mask-image:linear-gradient(#000 35%,rgba(0,0,0,.32) 70%,transparent 94%)}
-.fcover>svg{position:absolute;left:50%;top:50%;width:78px;height:78px;transform:translate(-50%,-56%);opacity:.9;filter:drop-shadow(0 10px 24px rgba(0,0,0,.4))}
-.fcover.img>svg{display:none}
-.fbadge{position:absolute;z-index:1;top:14px;left:14px;display:flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;background:rgba(20,20,20,.6);color:var(--text);font-size:12px;font-weight:600;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.fbadge svg{width:13px;height:13px;color:var(--accent)}
-.fx{position:absolute;z-index:1;top:12px;right:12px;padding:6px 12px;border:0;border-radius:999px;background:rgba(20,20,20,.6);color:var(--text-2);font:inherit;font-size:12px;font-weight:600;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.fx:hover{color:var(--text)}
-.fx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.fbody{position:relative;margin-top:-30px;padding:0 24px 24px;text-shadow:0 1px 12px rgba(0,0,0,.45)}
-.fhost{margin:0;color:var(--text-2);font-size:14px;font-weight:500}
-.fname{margin:2px 0 4px;font-size:30px;font-weight:650;line-height:1.1;letter-spacing:-.03em;overflow-wrap:anywhere}
-.ftech{margin:0;color:var(--text-2);font-size:14px}
-.fstatus{display:flex;align-items:center;gap:9px;margin:12px 0 0;font-size:15px;font-weight:500}
-.fstatus[hidden],.fmods[hidden],.fprofile[hidden]{display:none}
-.fprofile{display:inline-flex;align-items:center;gap:8px;margin-top:10px;color:var(--text-2);font-size:13px;text-decoration:none}
-.fprofile:hover{color:var(--text)}
-.fprofile .face{position:relative;width:22px;height:22px;overflow:hidden;border-radius:22%;background:#2a2a2a}
-.fprofile .face i{position:absolute;inset:0;background-size:800% 800%;image-rendering:pixelated;background-position:14.2857% 14.2857%}
-.fprofile .face i+i{background-position:71.4286% 14.2857%}
-.fstatus .dot{width:8px;height:8px;border-radius:50%;background:var(--text-3)}
-.fstatus.open .dot{background:var(--accent);box-shadow:0 0 0 4px rgba(108,192,74,.2)}
-.fstatus.closed{color:var(--text-2)}
-.fmods{margin:10px 0 0;color:var(--text-2);font-size:13px}
-.factions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.factions .btn{flex:1 1 auto;height:50px;padding:0 22px;font-size:15px}
-.fnote{margin:14px 0 0;color:var(--text-2);font-size:13px}
-.fnote a{color:var(--text);font-weight:600;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
-.falert,.fmobile{display:none;margin:14px 0 0;padding:10px 12px;border-radius:12px;background:rgba(240,180,76,.14);color:#f0b44c;font-size:13px}
+html{scroll-behavior:smooth}
+main section[id]{scroll-margin-top:80px}
+h2.big{font-size:clamp(40px,4.6vw,72px);line-height:1;letter-spacing:-.035em;font-weight:740}
+h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;font-weight:700}
+.lead{font-size:19px;max-width:36ch}
+.m{display:flex;gap:10px;align-items:flex-end}
+.m .face{border-radius:9px}
+.who{margin:0 0 3px 4px;font-size:12.5px;color:var(--text-2)}
+.b{max-width:440px;padding:10px 14px;border-radius:18px 18px 18px 6px;background:var(--surface-2);font-size:16px}
+.m.me{flex-direction:row-reverse}.m.me .who{margin:0 4px 3px 0;text-align:right}
+.m.me .b{border-radius:18px 18px 6px 18px;background:#2f4d26}
+.typing{display:inline-flex;gap:4px;padding:12px 14px;border-radius:18px;background:var(--surface-2)}
+.typing i{width:6px;height:6px;border-radius:3px;background:var(--text-2);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{opacity:.3;transform:translateY(-2px)}}
+.invite{width:300px;max-width:100%;margin-top:6px;border-radius:16px;overflow:hidden;background:var(--surface-2)}
+.invite img{width:100%;height:120px;object-fit:cover}
+.invite div{padding:10px 14px 12px;font-size:13.5px}.invite b{display:block;font-size:16px}
+.invite em{color:var(--accent);font-style:normal;font-weight:600}.invite small{color:var(--text-2)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center;min-height:calc(100svh - 68px);padding:0 var(--m) 40px}
+.hero h1{font-size:clamp(48px,5.8vw,96px);line-height:.95;letter-spacing:-.04em;font-weight:760}
+.hero .lead{margin-top:26px;font-size:21px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:32px}
+.meta{margin-top:14px;color:var(--text-2);font-size:14px}
+.cue{display:inline-flex;gap:8px;margin-top:40px;color:var(--text-2);font-size:15px}.cue:hover{color:var(--text)}
+.livechat{display:flex;flex-direction:column;gap:12px;height:520px;padding:18px;border-radius:28px;background:var(--surface);overflow:hidden}
+.livechat .hdr{display:flex;gap:12px;align-items:center;padding-bottom:8px}
+.livechat .hdr b{font-size:15px}.livechat .hdr span{font-size:13px;color:var(--text-2)}
+.avs{display:flex}.avs .face{margin-left:-6px;border-radius:8px;box-shadow:0 0 0 3px var(--surface)}.avs .face:first-child{margin-left:0}
+.feed{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;overflow:hidden;transition:opacity .5s}
+.pop{animation:pop .45s cubic-bezier(.2,.8,.2,1) both}@keyframes pop{from{opacity:0;transform:translateY(12px)}}
+.story{position:relative}
+.sky{position:sticky;top:0;z-index:0;height:100svh;margin-bottom:-100svh;overflow:hidden}
+.sky img{width:100%;height:100%;object-fit:cover;filter:blur(8px) saturate(.85);transform:scale(1.08)}
+.sky::after{content:"";position:absolute;inset:0;background:rgb(14,16,26);opacity:var(--night,.6);transition:opacity .8s}
+.story-head{position:relative;z-index:1;padding:18vh var(--m) 6vh}
+.story-head .lead{margin-top:18px}
+.story-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:64px;padding:0 var(--m)}
+.clock{position:sticky;top:84px;z-index:3;display:inline-flex;align-self:flex-start;gap:10px;align-items:baseline;margin-bottom:20px;padding:10px 18px;border-radius:999px;background:rgba(20,20,20,.8);backdrop-filter:blur(16px);font-size:20px;font-weight:700}
+.clock span{font-size:14px;font-weight:500;color:var(--text-2)}
+.beats{display:flex;flex-direction:column}
+.beat{min-height:82vh;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.beat .when{display:none;color:var(--text-2);font-size:14px;font-weight:600}
+.beat .m{opacity:0;transform:translateY(16px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.beat.seen .m{opacity:1;transform:none}
+.beat.seen .m:nth-of-type(2){transition-delay:.35s}.beat.seen .m:nth-of-type(3){transition-delay:.7s}
+.beat .b{background:rgba(51,51,51,.92);backdrop-filter:blur(10px)}
+.beat .m.me .b{background:rgba(47,77,38,.95)}
+.beat .note{max-width:40ch;margin:4px 0 0 44px;color:rgba(255,255,255,.78);font-size:15px}
+.screen-pin{position:sticky;top:140px;height:calc(100svh - 180px);display:flex;align-items:center}
+[data-ui]{font-size:13px;line-height:1.4}
+.win{position:relative;width:100%;aspect-ratio:1200/740;overflow:hidden;border-radius:14px;background:#181818;box-shadow:0 40px 100px rgba(0,0,0,.55)}
+.win .tb{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:flex-end;gap:20px;align-items:center;height:30px;padding:0 16px}
+.win .tb svg{width:10px;height:10px;fill:none;stroke:var(--text-3);stroke-width:1.1}
+.side .it svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.win .side{position:absolute;inset:0 auto 0 0;z-index:2;display:flex;flex-direction:column;gap:2px;width:200px;padding:14px 10px;background:rgba(24,24,24,.72);backdrop-filter:blur(18px)}
+.side .brand{display:flex;align-items:center;gap:8px;padding:2px 8px 12px;font-size:14px;font-weight:700}.side .brand svg{width:18px;height:18px}
+.side .it{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;color:var(--text-2);font-weight:500}
+.side .it.on{background:var(--hover);color:var(--text)}
+.side .it .badge{min-width:18px;height:18px;margin-left:auto;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;display:grid;place-items:center}
+.side h4{margin:14px 10px 6px;color:var(--text-3);font-size:10.5px;font-weight:600;letter-spacing:.04em}
+.side .w{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:10px}.side .w.on{background:var(--hover)}
+.side .th{position:relative;flex:none;width:30px;height:30px;border-radius:8px;overflow:hidden;background:var(--surface-3)}
+.side .th img{width:100%;height:100%;object-fit:cover}
+.side .th i{position:absolute;right:2px;bottom:2px;width:8px;height:8px;border-radius:4px;background:var(--accent);box-shadow:0 0 0 2px #1c1c1c}
+.side .w b{display:block;font-size:12.5px;font-weight:600}.side .w span{color:var(--text-2);font-size:11.5px}
+.side .foot2{display:flex;gap:10px;align-items:center;margin-top:auto;padding:8px}.side .foot2 b{display:block;font-size:12.5px}.side .foot2 span{color:var(--text-2);font-size:11px}
+.win .main{position:absolute;inset:0 0 0 200px;display:flex;flex-direction:column;padding:46px 30px 26px}
+.win .cover{position:absolute;inset:0}.win .cover img{width:100%;height:100%;object-fit:cover}
+.win .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,20,20,.85),rgba(20,20,20,.25) 70%),linear-gradient(0deg,rgba(20,20,20,.8),transparent 50%)}
+.tools{position:relative;display:flex;flex-wrap:wrap;gap:8px}
+.tool{display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:999px;background:var(--glass);backdrop-filter:blur(18px);font-weight:500;transition:background .3s,color .3s}
+.win[data-s="invite"] .t-inv,.win[data-s="boost"] .t-world{background:#fff;color:#151515}
+.hero-w{position:relative;margin-top:auto}.hero-w small{color:var(--text-2)}
+.hero-w h3{margin:6px 0 8px;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700}
+.state{display:inline-flex;gap:8px;color:var(--text-2)}.state b{color:var(--accent)}
+.go{display:inline-flex;align-items:center;height:46px;margin-top:18px;padding:0 30px;border-radius:999px;background:#fff;color:#151515;font-size:15px;font-weight:700}
+.st{position:absolute;z-index:4;opacity:0;transform:translateY(12px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.win[data-s="setup"] .st-setup,.win[data-s="invite"] .st-invite,.win[data-s="launch"] .st-launch,.win[data-s="disc"] .st-disc,.win[data-s="boost"] .st-boost,.win[data-s="next"] .st-next{opacity:1;transform:none}
+.panel{padding:18px;border-radius:20px;background:rgba(43,43,43,.95);backdrop-filter:blur(18px);box-shadow:var(--shadow-pop)}
+.panel h5{margin:0 0 4px;font-size:15px}.panel p{margin-bottom:12px;color:var(--text-2);font-size:12.5px}
+.st-setup,.st-invite,.st-launch,.st-boost{right:24px;top:64px;width:300px}
+.st-next{right:24px;top:40px;width:320px}
+.prog{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}.prog i{display:block;width:0;height:100%;background:var(--accent);transition:width 2.4s ease}
+.win[data-s="setup"] .prog i{width:100%}
+.steps{display:grid;gap:6px;margin-top:12px;font-size:12.5px}.steps span::before{content:"✓ ";color:var(--accent)}
+.code{display:flex;gap:6px}.code span{display:grid;place-items:center;width:34px;height:42px;border-radius:10px;background:var(--surface-2);font-size:18px;font-weight:700}
+.lch{display:grid;gap:6px}.lch div{display:flex;justify-content:space-between;padding:9px 12px;border-radius:12px;background:var(--surface-3);font-size:13px}.lch div.on{background:#fff;color:#151515;font-weight:600}
+.st-disc{inset:46px 24px 24px 224px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
+.st-disc div{border-radius:14px;overflow:hidden;background:rgba(43,43,43,.95);font-size:12px}.st-disc img{width:100%;height:86px;object-fit:cover}
+.st-disc p{padding:8px 10px}.st-disc b{display:block;font-size:13px}
+.st-disc .add{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:#fff;color:#151515;font-weight:600}
+.mods{display:grid;gap:6px;font-size:13px}.mods div{display:flex;justify-content:space-between}.mods i{color:var(--accent);font-style:normal}
+.toast{display:flex;gap:12px;align-items:center}.toast b{display:block;font-size:14px}.toast span{color:var(--text-2);font-size:12.5px}
+.story-end{position:relative;z-index:1;padding:10vh var(--m) 16vh}
+.features{position:relative;z-index:2;padding:18vh var(--m) 0;background:var(--bg)}
+.features>h2{max-width:14ch}.features>.lead{margin-top:20px}
+.quote{display:inline-flex;gap:8px;align-items:center;margin-bottom:18px}.quote .face{border-radius:7px}
+.quote span:last-child{padding:7px 12px;border-radius:14px 14px 14px 4px;background:var(--surface-2);color:var(--text-2);font-size:14px}
+.f{display:grid;gap:56px;align-items:center;margin-top:18vh}
+.f p.t{max-width:38ch;margin-top:16px;font-size:18px}
+.f ul{display:grid;gap:10px;margin-top:20px;padding:0;list-style:none;font-size:16.5px}
+.f li{display:flex;gap:10px}.f li::before{content:"";flex:none;width:8px;height:8px;margin-top:9px;border-radius:4px;background:var(--accent)}
+.f-disc{grid-template-columns:1fr 1.4fr}
+.shots{display:grid;grid-template-columns:1.3fr 1fr 1fr;grid-template-rows:200px 200px;gap:10px}
+.shots figure{position:relative;border-radius:18px;overflow:hidden}.shots figure:first-child{grid-row:span 2}
+.shots img{width:100%;height:100%;object-fit:cover}
+.shots figcaption{position:absolute;left:12px;bottom:10px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);font-size:13px;font-weight:600}
+.f-launch{grid-template-columns:1.2fr 1fr}
+.launchers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.launchers div{display:flex;flex-direction:column;min-height:220px;padding:22px;border-radius:22px;background:var(--surface)}
+.launchers svg{width:44px;height:44px;margin-bottom:18px}
+.launchers b{font-size:19px}.launchers span{margin-top:auto;color:var(--text-2);font-size:14.5px}
+.f-boost{grid-template-columns:1fr 1fr;padding:56px;border-radius:32px;background:var(--surface)}
+.num{color:var(--accent);font-size:clamp(110px,14vw,220px);line-height:.85;letter-spacing:-.06em;font-weight:780}
+.num small{display:block;margin-top:28px;color:var(--text);font-size:20px;line-height:1.3;letter-spacing:0;font-weight:600}
+.f-players{grid-template-columns:1.2fr 1fr}
+.plist{padding:10px;border-radius:24px;background:var(--surface)}
+.plist .r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px}
+.plist .r:nth-child(odd){background:rgba(255,255,255,.03)}
+.plist b{font-size:15px}.plist small{display:block;color:var(--text-2);font-size:13px}
+.plist .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:var(--surface-3);font-size:12.5px;white-space:nowrap}
+.plist .tag.on{background:rgba(108,192,74,.18);color:var(--accent)}.plist .tag.ban{background:var(--danger-soft);color:var(--danger)}
+.f-friends{grid-template-columns:1fr 1.2fr}
+.prof{position:relative;border-radius:28px;overflow:hidden;background:var(--surface)}
+.prof .cov{height:150px}.prof .cov img{width:100%;height:100%;object-fit:cover}
+.prof .body{padding:0 24px 24px}.prof .body>.face{margin-top:-44px;border-radius:22px;box-shadow:0 0 0 6px var(--surface)}
+.prof h4{margin-top:12px;font-size:24px;letter-spacing:-.01em}.prof .h{color:var(--text-2)}
+.prof .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.prof .w{display:flex;gap:10px;align-items:center;padding:8px 12px 8px 8px;border-radius:14px;background:var(--surface-2);font-size:13.5px}
+.prof .w img{width:40px;height:40px;border-radius:10px;object-fit:cover}.prof .w em{display:block;color:var(--accent);font-style:normal;font-size:12.5px}
+.prof .w em.off{color:var(--text-2)}
+.join.features,.faq.features{padding-top:0}
+.join{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;margin-top:22vh}
+.join .lead{margin-top:18px}
+.jform{display:flex;gap:10px}
+.jform input{flex:1;min-width:0;height:72px;padding:0 20px;border:0;border-radius:18px;background:var(--surface);color:var(--text);font:inherit;font-size:30px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.jform .btn{height:72px;padding:0 28px}
+.cells{display:none}
+.jform.js{display:block}.jform.js .btn{display:none}
+.jform.js .cells{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;cursor:text}
+.jform.js .cells input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.cells span{display:grid;place-items:center;aspect-ratio:4/5;border-radius:18px;background:var(--surface);font-size:clamp(30px,3vw,46px);font-weight:700}
+.cells span.f{background:var(--surface-2)}.cells span.c{box-shadow:inset 0 0 0 2px var(--accent)}
+.jform.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.jmsg{min-height:22px;margin-top:12px;color:var(--text-2);font-size:14.5px}.jmsg.err{color:var(--danger)}
+.try{margin-top:4px;color:var(--text-2);font-size:14.5px}
+.try button{padding:0;border:0;background:none;color:var(--text);font-weight:600;text-decoration:underline;cursor:pointer}
+.found{display:flex;gap:16px;align-items:center;margin-top:16px;padding:12px;border-radius:20px;background:var(--surface);animation:pop .4s cubic-bezier(.2,.8,.2,1) both}
+.found[hidden]{display:none}
+.fimg{flex:none;align-self:stretch;width:120px;min-height:84px;border-radius:12px;background:var(--surface-3) center/cover}
+.fb{flex:1;min-width:0}.fhost{color:var(--text-2);font-size:13.5px}.fname{display:block;font-size:19px;font-weight:700}
+.ftech,.fmods{color:var(--text-2);font-size:13.5px}
+.fprofile{display:inline-flex;gap:6px;align-items:center;margin-top:4px;color:var(--text-2);font-size:13px}.fprofile[hidden]{display:none}
+.fstatus{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:14px;font-weight:500}.fstatus[hidden]{display:none}
+.fstatus .dot{width:8px;height:8px;border-radius:50%;background:var(--text-3)}.fstatus.open .dot{background:var(--accent)}.fstatus.closed{color:var(--text-2)}
+.fact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.fact[hidden]{display:none}
+.falert{display:none;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--warning-soft);color:var(--warning);font-size:13.5px}
 .found.missing .falert{display:block}
-@media (pointer:coarse),(max-width:720px){.found .fmobile{display:block}}
-@media (prefers-reduced-motion:reduce){.in,.jside>*,.jcover,.cellrow span{transition:none!important}.cellrow,.cellrow span{animation:none!important}}
-@media (prefers-reduced-motion:reduce){.anim{animation:none!important}.rise,.qa,.ans,.ans p,.plus,.chipind{transition:none!important}}
-
-@media (max-width:960px){
-.bar{padding:0 12px;justify-content:center}.brand span,.gh,.lang a[aria-current],.lind{display:none}.brand{position:absolute;left:10px}.end{position:absolute;right:10px}.lang a{padding:4px 8px}
-.pills{position:static;transform:none}.pills a,.ink span{padding:7px 11px;font-size:13px}
-.stage{grid-template-columns:1fr;padding:84px 20px 32px}
-.play{align-items:stretch}.play .meta{text-align:center}
-.dock{flex-direction:column;width:100%}.item+.item{border-left:none;border-top:1px solid var(--line)}
-.band,.row,.row.flip,.row.wide .text{grid-template-columns:1fr;gap:28px}.band{padding:36px 28px}.row.flip .text{order:0}
-.row.wide .text{gap:0}.row.wide .points{margin-top:18px}
-.faqgrid{grid-template-columns:1fr;gap:28px}.faqside{position:static}.ask{margin-top:20px}.qh{gap:12px;padding:16px;font-size:16px}.num{display:none}.ans p{padding:0 16px 18px}.chips{display:flex;overflow-x:auto}
-.final{padding:36px 28px}
-.band .cells{font-size:min(7vw,30px)}.status .more{display:none}
-.wrap{width:calc(100% - 40px);padding-top:100px}.wrap>section+section{margin-top:88px}
-.dlgrid{grid-template-columns:1fr;gap:40px;padding:96px 20px 48px}
-.dl .bg::after{background:linear-gradient(to bottom,rgba(22,22,22,.9),rgba(22,22,22,.7) 55%,rgba(22,22,22,.9))}
-.get .btn{width:100%}
-.frame{transform:rotateY(-8deg) rotateX(3deg)}
-.float{padding:10px 14px 10px 10px;border-radius:16px}.float b{font-size:14px}.avatar{width:34px;height:34px}
-.f-invite{left:-2%;bottom:-12%}.f-toast{right:-2%;top:-14%}
-.cta{justify-content:stretch}.cta .btn{flex:1 1 100%}
-.joingrid{grid-template-columns:1fr;gap:36px;padding:96px 20px 48px}.codebox{width:100%}
-.cellrow{gap:6px;font-size:24px}.cellrow span{flex:1;width:auto;max-width:56px;height:62px;border-radius:13px}.cellrow i{width:10px;flex:none}
-}
-@media (max-width:520px){.bar{justify-content:space-between}.brand{display:none}.end{position:static}.pills a,.ink span{padding:7px 9px;font-size:12.5px}}
-@media (max-width:360px){.pills a,.ink span{padding:7px 7px}}
+.faq{display:grid;grid-template-columns:1fr 1.6fr;gap:56px;align-items:start;margin-top:22vh}
+.faq .lead{margin-top:18px}.faq .lead a{color:var(--text);text-decoration:underline}
+.qs{display:grid;gap:8px}
+.qs details{padding:18px 22px;border-radius:18px;background:var(--surface)}
+.qs summary{display:flex;justify-content:space-between;gap:16px;font-size:18px;font-weight:600;list-style:none;cursor:pointer}
+.qs summary::-webkit-details-marker{display:none}
+.qs summary::after{content:"+";color:var(--text-2);font-weight:400}.qs details[open] summary::after{content:"–"}
+.qs details p{max-width:60ch;margin-top:10px;color:var(--text-2)}
+.dl{position:relative;display:flex;align-items:flex-end;min-height:70vh;margin:22vh var(--m) 0;border-radius:32px;overflow:hidden}
+.dl>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dl::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(16,16,16,.9),rgba(16,16,16,.15) 70%)}
+.dl .in{position:relative;z-index:1;padding:56px}
+.dl h2{font-size:clamp(48px,6vw,100px);line-height:.95;letter-spacing:-.04em;font-weight:760}
+.trust{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;padding:0;list-style:none;color:rgba(255,255,255,.85);font-size:15px}
+.dlnote{margin-top:10px;color:rgba(255,255,255,.65);font-size:14px}
+@media (max-width:1100px){.hero{grid-template-columns:1fr;gap:40px;padding-top:40px}.livechat{height:440px}
+.f-disc,.f-launch,.f-boost,.f-players,.f-friends,.join,.faq{grid-template-columns:1fr;gap:32px}
+.f-launch>div:first-child,.f-friends>div:first-child{order:2}}
+@media (max-width:900px){
+.story-in{grid-template-columns:1fr;gap:0}
+.screen-pin{order:-1;position:sticky;top:68px;z-index:4;height:auto;padding:10px 0}
+.win .side{display:none}.win .main{inset:0;padding:38px 16px 14px}.hero-w h3{font-size:24px}.go{height:34px;margin-top:10px;padding:0 18px;font-size:13px}
+.st-setup,.st-invite,.st-launch,.st-boost,.st-next{right:12px;top:40px;width:min(260px,70%);transform-origin:top right}
+.panel{padding:12px}.st-disc{inset:40px 12px 12px 12px}.st-disc img{height:56px}
+.clock{display:none}.beat{min-height:70vh}.beat .when{display:block}
+.f-boost{padding:28px}.launchers{grid-template-columns:1fr}.launchers div{min-height:0}
+.shots{grid-template-columns:1fr 1fr;grid-template-rows:180px 140px}.shots figure:first-child{grid-column:span 2;grid-row:auto}.shots figure:nth-child(n+4){display:none}
+.dl .in{padding:28px}.f{margin-top:12vh}.join,.faq{margin-top:14vh}.dl{margin-top:14vh}}
+@media (max-width:520px){.hero h1{font-size:39px}.hero .lead{font-size:18px}.cta .btn{width:100%}.livechat{height:400px}.b{font-size:15px}
+.jform.js .cells{gap:6px}.cells span{border-radius:12px}.found{flex-direction:column;align-items:stretch}.fimg{width:100%;height:120px}}
 `;
 
 /**
- * Şerit: yay benzeri hareket (kritik sönümün az üstü, yerine aşmadan oturur) ve hıza göre esneme
- * (uygulamadaki gibi en çok %5 genişleme, 2,5° eğilme). Hap göstergesi şeridin konumunu izler.
- * Adres çubuğu (`#features`), geri tuşu ve dokunmatik kaydırma çalışır.
+ * Sayfanın betiği: ilk ekrandaki sohbet kendi kendine yazılır (hareket azaltılmışsa hepsi hemen
+ * görünür); hikâyedeki her an pencereyi, saati ve gökyüzünü değiştirir; Katıl kodu `/api/peek`'te
+ * arar; üst çubuk görünen bölümü işaretler.
  */
-const SCRIPT = `(()=>{
-const ids=${JSON.stringify(PAGES)};
-const $=(s)=>document.querySelector(s),$$=(s)=>[...document.querySelectorAll(s)];
-const strip=$(".strip"),bar=$(".bar"),nav=$(".pills"),ind=$(".pills .ind"),ink=$(".pills .ink");
-const pgs=$$(".pg"),scrolls=pgs.map((p)=>p.querySelector(".scroll")),pills=$$(".pills a");
-const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-const K=240,M=0.9,C=31,MAXV=7000;
-let W=innerWidth,idx=0,x=0,v=0,target=0,raf=0,last=0,G=[];
-const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-const raf2=()=>new Promise((r)=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-const chipsEl=$(".chips"),chips=$$(".chips button"),cind=$(".chipind"),qs=$$(".q");
-function chipTo(){
-  const c=chips.find((b)=>b.getAttribute("aria-pressed")==="true");
-  if(c){cind.style.width=c.offsetWidth+"px";cind.style.transform="translateX("+c.offsetLeft+"px)";}
-}
-const measure=()=>{G=pills.map((a)=>[a.offsetLeft,a.offsetWidth]);chipTo();};
-function paint(){
-  strip.style.transform="translate3d("+x+"px,0,0)";
-  const s=clamp(v/MAXV,-1,1);
-  const tf=Math.abs(s)>.002?"scaleX("+(1+Math.abs(s)*.05)+") skewX("+(-s*2.5)+"deg)":"";
-  for(const el of scrolls)el.style.transform=tf;
-  const p=clamp(-x/W,0,ids.length-1),i=Math.min(Math.floor(p),ids.length-2),f=p-i,a=G[i],b=G[i+1];
-  if(a&&b){
-    const l=a[0]+(b[0]-a[0])*f,w=a[1]+(b[1]-a[1])*f;
-    ind.style.width=w+"px";ind.style.transform="translateX("+l+"px)";
-    ink.style.clipPath="inset(4px "+(nav.clientWidth-l-w)+"px 4px "+l+"px round 999px)";
-  }
-  const on=Math.round(p);pills.forEach((el,j)=>j===on?el.setAttribute("aria-current","page"):el.removeAttribute("aria-current"));
-}
-function solid(){bar.classList.toggle("solid",scrolls[idx].scrollTop>8);}
-function settle(){pgs.forEach((p,j)=>{if(j===idx)p.removeAttribute("data-hidden");else p.setAttribute("data-hidden","");});solid();dispatchEvent(new CustomEvent("cubby:page",{detail:ids[idx]}));}
-function step(t){
-  const dt=Math.min(.032,(t-last)/1000||.016);last=t;
-  v+=((-K*(x-target)-C*v)/M)*dt;x+=v*dt;
-  if(Math.abs(x-target)<.5&&Math.abs(v)<15){x=target;v=0;raf=0;paint();settle();return;}
-  paint();raf=requestAnimationFrame(step);
-}
-function go(i,o={}){
-  i=clamp(i,0,ids.length-1);
-  const changed=i!==idx;idx=i;target=-i*W;
-  pgs.forEach((p,j)=>{p.inert=j!==i;p.classList.toggle("on",j===i);p.removeAttribute("data-hidden");});
-  if(o.push&&changed)history.pushState(null,"",i?"#"+ids[i]:location.pathname+location.search);
-  if(o.instant||reduce.matches){
-    cancelAnimationFrame(raf);raf=0;x=target;v=0;paint();settle();
-    if(!o.instant&&changed)pgs[i].animate([{opacity:0},{opacity:1}],{duration:200,easing:"ease-out"});
-    return;
-  }
-  if(!raf){last=performance.now();raf=requestAnimationFrame(step);}
-}
-const fromHash=()=>Math.max(0,ids.indexOf(location.hash.slice(1)));
-$$("[data-go]").forEach((a)=>a.addEventListener("click",(e)=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
-  e.preventDefault();go(+a.dataset.go,{push:true});
-}));
-addEventListener("popstate",()=>go(fromHash()));
-addEventListener("hashchange",()=>go(fromHash()));
-scrolls.forEach((el)=>el.addEventListener("scroll",solid,{passive:true}));
-addEventListener("resize",()=>{W=innerWidth;measure();target=-idx*W;if(!raf){x=target;paint();}});
-new ResizeObserver(()=>{measure();paint();}).observe($(".pills"));
-// Dokunmatik: yatay sürükleme şeridi parmakla taşır, bırakınca hıza göre komşu sayfaya geçer.
-let d=null;
-const vp=$(".viewport");
-vp.addEventListener("pointerdown",(e)=>{if(e.pointerType==="touch")d={x0:e.clientX,y0:e.clientY,base:x,lock:0,lx:e.clientX,lt:e.timeStamp,vx:0};});
-vp.addEventListener("pointermove",(e)=>{
-  if(!d)return;
-  const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
-  if(!d.lock){
-    if(Math.hypot(dx,dy)<10)return;
-    d.lock=Math.abs(dx)>Math.abs(dy)*1.2?1:-1;
-    if(d.lock===1){cancelAnimationFrame(raf);raf=0;d.base=x;pgs.forEach((p)=>p.removeAttribute("data-hidden"));}
-  }
-  if(d.lock!==1)return;
-  const dt=e.timeStamp-d.lt;
-  if(dt>0)d.vx=d.vx*.4+((e.clientX-d.lx)/dt*1000)*.6;
-  d.lx=e.clientX;d.lt=e.timeStamp;
-  const min=-(ids.length-1)*W;let nx=d.base+dx;
-  if(nx>0)nx/=3;else if(nx<min)nx=min+(nx-min)/3;
-  x=nx;v=d.vx;paint();
-});
-const up=()=>{
-  if(!d)return;const t=d;d=null;
-  if(t.lock!==1)return;
-  const n=Math.round(-(x+t.vx*.18)/W);
-  v=t.vx;go(clamp(n,idx-1,idx+1),{push:true});
-};
-vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);
-// SSS: tek seferde bir cevap açık; süzgeç kategorisi dışındakileri yumuşakça kapatır.
-function openQ(q,open){q.classList.toggle("open",open);q.querySelector(".qh").setAttribute("aria-expanded",open);}
-qs.forEach((q)=>q.querySelector(".qh").addEventListener("click",()=>{
-  const open=!q.classList.contains("open");qs.forEach((o)=>openQ(o,o===q&&open));
-}));
-chips.forEach((c)=>c.addEventListener("click",()=>{
-  chips.forEach((b)=>b.setAttribute("aria-pressed",b===c));chipTo();
-  const cat=c.dataset.cat;
-  $$(".qa").forEach((el)=>{
-    const out=cat!=="all"&&el.dataset.cat!==cat;
-    el.classList.toggle("out",out);el.inert=out;
-    if(out)openQ(el.querySelector(".q"),false);
-  });
-}));
-// Dil: sayfa yeniden yüklenmez. Aynı sayfanın öbür dildeki hâli alınır, yalnız değişen yazılar ve
-// birkaç öznitelik yerine konur (sayfa, kaydırma, yazılan kod, denenen arayüzler olduğu gibi kalır).
-// Görünen yazılar söner, değişir, yeniden belirir. Kullanıcının değiştirdiği yerler \`data-live\`:
-// onlara dokunulmaz, kendi betikleri "cubby:lang" olayında yeniler.
-const langs=$$(".lang a"),lind=$(".lind");
-const ATTRS=["alt","aria-label","placeholder","title","data-t","data-p"];
-function lindTo(inst){
-  const a=langs.find((x)=>x.hasAttribute("aria-current"));if(!a||!lind)return;
-  if(inst)lind.style.transition="none";
-  lind.style.width=a.offsetWidth+"px";lind.style.transform="translateX("+a.offsetLeft+"px)";
-  if(inst){void lind.offsetWidth;lind.style.transition="";}
-}
-function diff(a,b,out){
-  if(a.nodeType===3){if(a.nodeValue!==b.nodeValue)out.push([a,b.nodeValue]);return;}
-  if(a.nodeType!==1||b.nodeType!==1||a.tagName!==b.tagName||a.hasAttribute("data-live"))return;
-  for(const n of ATTRS){const v=b.getAttribute(n);if(v!==null&&a.getAttribute(n)!==v)out.push([a,v,n]);}
-  if(a.tagName==="IMG"){const v=b.getAttribute("src");if(v&&a.getAttribute("src")!==v)out.push([a,v,"src"]);}
-  if(a.tagName==="SCRIPT"&&a.type!=="application/json")return;
-  if(a.tagName==="TEMPLATE"){if(a.innerHTML!==b.innerHTML)out.push([a,b.innerHTML,"html"]);return;}
-  const x=a.childNodes,y=b.childNodes;
-  if(x.length!==y.length)return;
-  for(let i=0;i<x.length;i++)diff(x[i],y[i],out);
-}
-let switching=false;
-async function setLang(a){
-  const l=a.getAttribute("hreflang");
-  if(switching||l===document.documentElement.lang)return;
-  switching=true;
-  langs.forEach((x)=>x===a?x.setAttribute("aria-current","true"):x.removeAttribute("aria-current"));lindTo();
-  try{
-    const res=await fetch("/?lang="+l,{credentials:"same-origin"});
-    if(!res.ok)throw new Error(res.status);
-    const doc=new DOMParser().parseFromString(await res.text(),"text/html");
-    const out=[];diff(document.body,doc.body,out);
-    const page=pgs[idx],seen=new Set();
-    for(const [n] of out){
-      const el=n.nodeType===3?n.parentElement:n;
-      if(!el||el.closest("script,template"))continue;
-      const pg=el.closest(".pg");
-      if(!pg||pg===page)seen.add(el);
-    }
-    const els=[...seen],fade=!reduce.matches&&els.length<400;
-    if(fade)await Promise.all(els.map((el)=>el.animate([{opacity:1},{opacity:0}],{duration:140,easing:"ease-in",fill:"forwards"}).finished.catch(()=>{})));
-    for(const [n,v,at] of out){if(at==="html")n.innerHTML=v;else if(at)n.setAttribute(at,v);else n.nodeValue=v;}
-    document.documentElement.lang=l;document.title=doc.title;
-    const md=$('meta[name="description"]'),nd=doc.querySelector('meta[name="description"]');if(md&&nd)md.content=nd.content;
-    const u=new URL(location.href);if(u.searchParams.has("lang")){u.searchParams.set("lang",l);history.replaceState(history.state,"",u);}
-    nav.classList.add("slide");measure();paint();lindTo();setTimeout(()=>nav.classList.remove("slide"),500);
-    dispatchEvent(new CustomEvent("cubby:lang",{detail:l}));
-    for(const el of els){
-      const old=el.getAnimations();
-      if(fade)el.animate([{opacity:0},{opacity:1}],{duration:280,easing:"ease-out"});
-      old.forEach((an)=>an.cancel());
-    }
-  }catch(err){a.hash=location.hash;location.href=a.href;}
-  switching=false;
-}
-langs.forEach((a)=>a.addEventListener("click",(e)=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
-  e.preventDefault();setLang(a);
-}));
-lindTo(true);
-measure();go(fromHash(),{instant:true});
-// Açılan sayfa da esnemiş hâliyle bir kez çizilsin: ilk iki kare neredeyse saydam, sonra belirir.
-{
-  const sc=scrolls[idx];
-  sc.style.opacity=".01";sc.style.transform="scaleX(1.03) skewX(-1.5deg)";
-  raf2().then(()=>{
-    sc.style.transform="";sc.style.opacity="";
-    if(!reduce.matches)sc.animate([{opacity:0},{opacity:1}],{duration:450,easing:"ease-out"});
-  });
-}
-requestAnimationFrame(()=>chipsEl.classList.add("ready"));
-// Görseller kayma sırasında değil, şimdi çözülsün (yoksa ilk geçişte bir an donar).
-// Ekran kartı da her sayfayı ilk kez kayarken değil, şimdi bir kez çizsin: sayfa iki kare boyunca
-// %1 saydamlıkla görünen yere alınır (fark edilmez), sonra yerine döner.
-async function prepaint(){
-  for(let j=0;j<pgs.length;j++){
-    if(j===idx||raf||d)continue;
-    const p=pgs[j];
-    p.removeAttribute("data-hidden");p.classList.add("warm");
-    p.style.transform="translateX("+((idx-j)*W)+"px)";
-    // Hem düz hem esnemiş hâliyle (kayarken eğilince ekran kartı sayfayı yeniden tarar).
-    await raf2();
-    scrolls[j].style.transform="scaleX(1.03) skewX(-1.5deg)";
-    await raf2();
-    p.classList.remove("warm");p.style.transform="";scrolls[j].style.transform="";
-    if(!raf&&j!==idx)p.setAttribute("data-hidden","");
-    await new Promise((r)=>setTimeout(r,60));
+const SCRIPT = String.raw`(()=>{
+const D=JSON.parse(document.getElementById("stext").textContent);
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const face=(n,s)=>{const bg="background-image:url('/heads/preset-"+n+".png')";return '<span class="face" style="width:'+s+'px;height:'+s+'px"><i style="'+bg+'"></i><i style="'+bg+'"></i></span>';};
+const feed=$("#feed");
+if(feed){
+  const card=$("#invite-tpl").innerHTML;
+  const bubble=(m)=>'<div><p class="who">'+esc(m[1])+"</p>"+(m[2]==="@invite"?card:'<p class="b">'+esc(m[2])+"</p>")+"</div>";
+  if(reduce){feed.innerHTML=D.chat.map((m)=>'<div class="m'+(m[3]?" me":"")+'">'+face(m[0],34)+bubble(m)+"</div>").join("");}
+  else{
+    let i=0;
+    const next=()=>{
+      if(i>=D.chat.length){setTimeout(()=>{feed.style.opacity=0;setTimeout(()=>{feed.innerHTML="";feed.style.opacity=1;i=0;next();},600);},4000);return;}
+      const m=D.chat[i++],el=document.createElement("div");
+      el.className="m"+(m[3]?" me":"");el.innerHTML=face(m[0],34)+'<span class="typing"><i></i><i></i><i></i></span>';
+      feed.append(el);
+      setTimeout(()=>{el.innerHTML=face(m[0],34)+bubble(m);el.classList.add("pop");setTimeout(next,900);},900);
+    };
+    setTimeout(next,500);
   }
 }
-const warm=()=>Promise.all($$("img").map((i)=>i.decode?i.decode().catch(()=>{}):0)).then(()=>setTimeout(prepaint,200));
-if(document.readyState==="complete")warm();else addEventListener("load",warm);
-document.fonts&&document.fonts.ready.then(()=>{measure();paint();lindTo(true);});
-})();`;
-
-/**
- * Katıl: tek gerçek kutu, üstünde altı hücre çizilir. Link ya da `K7M-2QX` yapıştırılabilir; kodda
- * olmayan karakterler atılır. Altı karakter tamamlanınca dünya `/api/peek`'ten gelir ve kartta gösterilir;
- * kapağı varsa sayfanın arka planı olur. "Cubby'de aç" açmazsa (kurulu değil) kart uyarır.
- */
-const JOIN_SCRIPT = `(()=>{
-const root=document.querySelector(".joinpg");if(!root)return;
-let T=JSON.parse(document.getElementById("jtext").textContent);
-const A="23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-const q=(s)=>root.querySelector(s);
-const box=q(".codebox"),form=q("form"),input=q(".field input"),cells=[...root.querySelectorAll(".cellrow span")],msg=q(".jmsg");
-const ways=q(".ways"),found=q(".found"),bg=q(".jcover"),fcover=q(".fcover"),fimg=q(".fimg");
-box.classList.add("js");input.removeAttribute("maxlength");
-let code="",seq=0,shown="",last=null,mk="",me=false;
-const fmt=(c)=>c.slice(0,3)+"-"+c.slice(3);
-const say=(k,err)=>{mk=k;me=!!err;msg.textContent=k?T[k]:"";msg.classList.toggle("err",me);};
-const state=(s)=>{box.classList.remove("busy","ok","bad");if(s)box.classList.add(s);};
-const shake=()=>{box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake");};
-const show=(el)=>{for(const x of [ways,found]){const on=x===el;x.classList.toggle("show",on);x.inert=!on;}};
+const win=$("#win"),clock=$("#clock"),story=$(".story");
+if(win){
+  const io=new IntersectionObserver((es)=>es.forEach((e)=>{
+    if(!e.isIntersecting)return;
+    const b=e.target;b.classList.add("seen");
+    win.dataset.s=b.dataset.s;
+    clock.firstChild.nodeValue=b.dataset.t+" ";$("#clock-sub").textContent=b.dataset.sub;
+    story.style.setProperty("--night",b.dataset.n);
+    $("#pcount").textContent=D.counts[b.dataset.s];
+  }),{rootMargin:"-40% 0px -40% 0px"});
+  $$(".beat").forEach((b)=>io.observe(b));
+}
+const links=$$(".bar .links a");
+const nav=new IntersectionObserver((es)=>es.forEach((e)=>{if(e.isIntersecting)links.forEach((a)=>a.toggleAttribute("aria-current",a.dataset.s===e.target.id));}),{rootMargin:"-45% 0px -50% 0px"});
+$$("main section[id]").forEach((s)=>nav.observe(s));
+const root=$("#join");if(!root)return;
+const T=D.join,A="23456789ABCDEFGHJKMNPQRSTUVWXYZ",q=(s)=>root.querySelector(s);
+const form=q(".jform"),input=q("#jcode"),cells=$$(".cells span",root),msg=q(".jmsg"),found=q(".found"),fimg=q(".fimg"),fact=q(".fact");
+form.classList.add("js");input.removeAttribute("maxlength");
+let code="",seq=0,shown="",demo=0;
+const say=(k,err)=>{msg.textContent=k?T[k]:"";msg.classList.toggle("err",!!err);};
+const shake=()=>{form.classList.remove("shake");void form.offsetWidth;form.classList.add("shake");};
 const copy=(t)=>navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});
-function render(){
-  cells.forEach((c,i)=>{
-    const ch=code[i]||"";
-    if(c.textContent!==ch){c.textContent=ch;c.classList.remove("f");if(ch){void c.offsetWidth;c.classList.add("f");}}
-    c.classList.toggle("cur",i===code.length);
-  });
-}
-function hide(){if(shown){shown="";show(ways);bg.classList.remove("on");}}
+const fmt=(c)=>c.slice(0,3)+"-"+c.slice(3);
+const render=()=>{const f=document.activeElement===input;cells.forEach((c,i)=>{c.textContent=code[i]||"";c.classList.toggle("f",!!code[i]);c.classList.toggle("c",f&&i===Math.min(code.length,5));});};
+const hide=()=>{shown="";found.hidden=true;};
 input.addEventListener("input",()=>{
-  const v=input.value,m=/(?:join\\/|[?&]c(?:ode)?=)([A-Za-z0-9-]{6,8})/i.exec(v);
-  const raw=(m?m[1]:v).toUpperCase().replace(/[\\s-]/g,"");
+  clearInterval(demo);
+  const v=input.value,m=/(?:join\/|[?&]c(?:ode)?=)([A-Za-z0-9-]{6,8})/i.exec(v);
+  const raw=(m?m[1]:v).toUpperCase().replace(/[\s-]/g,"");
   const clean=[...raw].filter((c)=>A.includes(c)).join("").slice(0,6);
   const dropped=!m&&[...raw].some((c)=>!A.includes(c));
-  input.value=clean;
-  const same=clean===code;code=clean;render();
-  if(dropped){say("badChar",true);shake();}else if(!same)say(code.length?"":"hint");
-  if(code.length===6){if(!same||!shown)look(code);}else{seq++;state(null);hide();}
+  input.value=clean;const same=clean===code;code=clean;render();
+  if(dropped){say("badChar",true);shake();}else if(!same)say("");
+  if(code.length===6){if(!same||!shown)look(code);}else{seq++;hide();}
 });
-input.addEventListener("focus",()=>{box.classList.add("focus");input.setSelectionRange(code.length,code.length);});
-input.addEventListener("blur",()=>box.classList.remove("focus"));
-input.addEventListener("keydown",(e)=>{if(e.key==="Escape"&&code){input.value="";input.dispatchEvent(new Event("input"));}});
+input.addEventListener("focus",render);input.addEventListener("blur",render);
 form.addEventListener("submit",(e)=>{e.preventDefault();if(code.length===6)look(code);else{shake();input.focus();}});
 async function look(c){
-  const my=++seq;state("busy");say("checking");
+  const my=++seq;say("checking");
   let r;
-  try{
-    const [res]=await Promise.all([fetch("/api/peek?code="+c,{headers:{accept:"application/json"}}),new Promise((ok)=>setTimeout(ok,480))]);
-    r=res.ok?await res.json():{err:res.status};
-  }catch(e){r={err:0};}
+  try{const [res]=await Promise.all([fetch("/api/peek?code="+c,{headers:{accept:"application/json"}}),new Promise((ok)=>setTimeout(ok,400))]);r=res.ok?await res.json():{err:res.status};}
+  catch(e){r={err:0};}
   if(my!==seq)return;
-  if(r.err!==undefined){state("bad");shake();say(r.err===404?"notFound":r.err===429?"tooMany":"offline",true);hide();return;}
-  state("ok");say("found");fill(c,r.invite);
+  if(r.err!==undefined){shake();say(r.err===404?"notFound":r.err===429?"tooMany":"offline",true);hide();return;}
+  say("found");fill(c,r.invite,false);
 }
-function texts(v){
+function fill(c,v,sample){
+  shown=c;
   q(".fhost").textContent=v.host?T.hostInvites.replace("{host}",v.host):T.eyebrow;
-  q(".fname").textContent=v.world;
-  q(".ftech").textContent=v.tech;
-  // Davet edenin açık Cubby profili.
+  q(".fname").textContent=v.world;q(".ftech").textContent=v.tech;
   const pr=q(".fprofile"),hp=v.hostProfile;pr.hidden=!hp;
-  if(hp){pr.href="/@"+hp.handle;pr.lastChild.textContent=hp.name+" · @"+hp.handle;pr.querySelectorAll("i").forEach((i)=>i.style.backgroundImage='url("'+hp.avatar+'")');}
-  // Durum satırı sunucudan iki dilde hazır gelir (ortak dünyada kimin açtığını da yazar).
-  const st=q(".fstatus"),line=v.line&&v.line[document.documentElement.lang==="en"?"en":"tr"];
-  st.hidden=!line;
+  if(hp){pr.href="/@"+hp.handle;pr.lastChild.textContent=hp.name+" · @"+hp.handle;$$("i",pr).forEach((i)=>i.style.backgroundImage='url("'+hp.avatar+'")');}
+  const st=q(".fstatus"),line=v.line&&v.line[document.documentElement.lang==="en"?"en":"tr"];st.hidden=!line;
   if(line){st.className="fstatus "+line.state;st.lastChild.textContent=line.text;}
   const mods=q(".fmods");mods.hidden=!(v.mods>0);mods.textContent=v.mods>0?T.mods.replace("{n}",v.mods):"";
+  fact.hidden=sample;q("#jopen").href="cubby://join?c="+c;q("#jpage").href="/join/"+c;found.classList.remove("missing");
+  fimg.style.backgroundImage="";
+  if(v.cover){const im=new Image();im.onload=()=>{if(shown===c)fimg.style.backgroundImage='url("'+v.cover+'")';};im.src=v.cover;}
+  found.hidden=false;
 }
-function fill(c,v){
-  shown=c;last=v;texts(v);
-  q("#jopen").href="cubby://join?c="+c;
-  q("#jpage").href="/join/"+c;
-  found.classList.remove("missing");
-  fcover.classList.remove("img");fimg.style.backgroundImage="";bg.classList.remove("on");
-  if(v.cover){
-    const img=new Image();
-    img.onload=()=>{if(shown!==c)return;const u='url("'+v.cover+'")';fimg.style.backgroundImage=u;fcover.classList.add("img");bg.style.backgroundImage=u;bg.classList.add("on");};
-    img.src=v.cover;
-  }
-  show(found);
-  // Tek sütunda kart kodun altında kalır: görünür olsun.
-  if(matchMedia("(max-width:960px)").matches)setTimeout(()=>found.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"}),200);
-}
-q(".fx").addEventListener("click",()=>{input.value="";input.dispatchEvent(new Event("input"));input.focus();});
+q(".try button").addEventListener("click",()=>{
+  clearInterval(demo);seq++;hide();code="";input.value="";render();
+  const s="K7M2QX";let k=0;
+  demo=setInterval(()=>{code+=s[k++];input.value=code;render();if(k===s.length){clearInterval(demo);say("sample");fill(s,T.sampleInvite,true);}},reduce?0:110);
+});
 let tm;const stop=()=>clearTimeout(tm);
 q("#jopen").addEventListener("click",()=>{copy(fmt(code));stop();tm=setTimeout(()=>{if(!document.hidden&&document.hasFocus())found.classList.add("missing");},1600);});
-q("#jdl").addEventListener("click",()=>copy(fmt(code)));
 addEventListener("blur",stop);document.addEventListener("visibilitychange",()=>document.hidden&&stop());
-addEventListener("cubby:page",(e)=>{if(e.detail==="join"&&matchMedia("(pointer:fine)").matches)input.focus({preventScroll:true});});
-addEventListener("cubby:lang",()=>{T=JSON.parse(document.getElementById("jtext").textContent);say(mk,me);if(shown&&last)texts(last);});
-say("hint");render();show(ways);
+render();
 })();`;
 
-const ICONS = {
-  globe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>`,
-  send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`,
-  zap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>`,
-  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>`,
-  arrow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
-  chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>`,
-  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
-  link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>`,
-  keys: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10"/></svg>`,
-  door: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></svg>`,
-  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-};
-
-/** Cubby'nin küpü, zeminsiz (`public/logo.svg` ile aynı); sayfaya gömülü, ayrı istek yok. */
-const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,14 83,33 50,52 17,33" fill="#FFCF85"/><polygon points="17,33 50,52 50,90 17,71" fill="#F0A040"/><polygon points="50,52 83,33 83,71 50,90" fill="#B8681C"/><path d="M59.5 84.5 L59.5 72.5 C59.5 64 73.5 56 73.5 64.5 L73.5 76.5 Z" fill="#FFF0D2"/></svg>`;
-
-const cells = (code: string) =>
-  `<span class="cells" aria-label="${code.slice(0, 3)}-${code.slice(3)}">${[...code]
-    .map((c, i) => (i === 3 ? `<i></i>` : "") + `<span>${c}</span>`)
-    .join("")}</span>`;
-
-export function sitePage(lang: Lang, origin: string, release: LatestRelease | null, nonce: string): string {
+export function sitePage(lang: Lang, origin: string, release: LatestRelease | null, nonce: string, user: HeaderUser = null): string {
   const t = TEXT[lang];
-  const e = escapeHtml;
-  const shot = (name: string) => `/site/${name}-${lang}.webp`;
-  const go = (page: (typeof PAGES)[number]) => {
-    const i = PAGES.indexOf(page);
-    return `href="${i ? `#${page}` : "./"}" data-go="${i}"`;
-  };
-  const toDownload = (label: string) => `<a class="btn primary" ${go("download")}>${ICONS.download}${e(label)}</a>`;
-  const footer = `<footer><span>© Cubby · ${e(t.rights)}</span><nav><a href="${REPO_URL}" rel="noopener">${e(t.footer[0])}</a><a href="${REPO_URL}/releases" rel="noopener">${e(t.footer[1])}</a><a ${go("join")}>${e(t.footer[2])}</a><a href="/privacy">${e(t.footer[3])}</a></nav></footer>`;
-  const rows = t.rows
-    .map((r, i) => {
-      const wide = r.ui === "discover";
-      const cls = wide ? " wide" : i % 2 ? " flip" : "";
-      const text = wide
-        ? `<div class="text"><div><p class="eyebrow">${e(r.eyebrow)}</p><h2>${e(r.title)}</h2></div><div><p class="lead">${e(r.text)}</p><ul class="points">${r.points.map((p) => `<li>${e(p)}</li>`).join("")}</ul></div></div>`
-        : `<div class="text"><p class="eyebrow">${e(r.eyebrow)}</p><h2>${e(r.title)}</h2><p class="lead">${e(r.text)}</p><ul class="points">${r.points.map((p) => `<li>${e(p)}</li>`).join("")}</ul></div>`;
-      const ui =
-        r.ui === "discover"
-          ? discoverUI(lang, r.eyebrow)
-          : r.ui === "invite"
-            ? inviteUI(lang)
-            : r.ui === "launcher"
-              ? launcherUI(lang)
-              : r.ui === "booster"
-                ? boosterUI(lang)
-                : playersUI(lang);
-      return `<section class="row${cls}">${text}
-${ui}</section>`;
-    })
-    .join("\n");
-  const page = (i: number, cls: string, bg: string, body: string) =>
-    `<section class="pg ${cls}${i === 0 ? " on" : ""}" aria-label="${e(t.nav[i])}"${i ? " inert" : ""}><div class="bg">${bg}</div><div class="scroll">${body}</div></section>`;
-
-  const home = page(
-    0,
-    "home",
-    `<img class="bgimg cover anim" src="/site/kapak.webp" alt="" fetchpriority="high"><div class="scrim"></div>`,
-    `<div class="stage">
-<div>
-<p class="caption">${e(t.caption)}</p>
-<h1 class="name">Cubby</h1>
-<p class="status"><span class="dot"></span>${e(t.ready)} <span class="more">· ${e(t.readyMore)}</span></p>
-<div class="dock glass blur">
-<div class="item"><span class="icon">${ICONS.globe}</span><span><small>${e(t.dock[0][0])}</small><b>${e(t.dock[0][1])}</b></span></div>
-<div class="item"><span class="icon">${ICONS.send}</span><span><small>${e(t.dock[1][0])}</small><b>${cells("K7M2QX")}</b></span></div>
-<div class="item"><span class="icon">${ICONS.zap}</span><span><small>${e(t.dock[2][0])}</small><b>${e(t.dock[2][1])}</b></span></div>
-</div>
-</div>
-<div class="play"><div class="cta"><a class="btn blur" ${go("join")}>${ICONS.door}${e(t.haveCode)}</a>${toDownload(t.download)}</div><span class="meta">${e(t.meta(release))}</span></div>
-</div>`,
-  );
-
-  const features = page(
-    1,
-    "features",
-    "",
-    `<main class="wrap">
-<section><div class="band glass">${cells("K7M2QX")}<div><p class="eyebrow">${e(t.codeEyebrow)}</p><h2>${e(t.codeTitle)}</h2><p class="lead">${e(t.codeText)}</p></div></div></section>
-${rows}
-<div class="final glass"><div><h2>${e(t.finalTitle)}</h2><p>${e(t.meta(release))}</p></div>${toDownload(t.download)}</div>
-${footer}
-</main>`,
-  );
-
-  const faq = page(
-    2,
-    "faqpg",
-    "",
-    `<main class="wrap">
-<div class="faqgrid">
-<aside class="faqside"><div class="rise">
-<h1 class="title">${e(t.faqTitle)}</h1><p class="lead">${e(t.faqLead)}</p>
-<a class="ask glass" href="${REPO_URL}/issues" rel="noopener"><span class="icon">${ICONS.chat}</span><span><b>${e(t.faqAsk[0])}</b><small>${e(t.faqAsk[1])}</small></span><span class="arrow">${ICONS.arrow}</span></a>
-</div></aside>
-<div>
-<div class="chips rise" role="group" aria-label="${e(t.faqTitle)}"><span class="chipind"></span>${t.faqCats
-      .map(
-        ([c, l], i) =>
-          `<button type="button" data-cat="${c}" aria-pressed="${i === 0}">${e(l)}<i>${c === "all" ? t.faq.length : t.faq.filter((f) => f[0] === c).length}</i></button>`,
-      )
-      .join("")}</div>
-${t.faq
-  .map(
-    ([c, q, a], i) =>
-      `<div class="qa" data-cat="${c}"><div><div class="rise" style="--i:${i + 1}"><div class="q${i === 0 ? " open" : ""}"><button type="button" class="qh" id="q${i}" aria-expanded="${i === 0}" aria-controls="a${i}"><span class="num">${String(i + 1).padStart(2, "0")}</span><span class="qt">${e(q)}</span><span class="plus" aria-hidden="true"></span></button><div class="ans" id="a${i}" role="region" aria-labelledby="q${i}"><div><p>${e(a)}</p></div></div></div></div></div></div>`,
-  )
-  .join("\n")}
-</div>
-</div>
-<div class="final glass"><div><h2>${e(t.finalTitle)}</h2><p>${e(t.meta(release))}</p></div>${toDownload(t.download)}</div>
-${footer}
-</main>`,
-  );
-
+  const w = t.win;
   const it = INVITE[lang];
-  // Betiğin metinleri: sayıyla kurulan cümleler yer tutucuyla (`{n}`, `{host}`).
-  const jtext = {
-    ...t.join,
-    hint: t.joinHint,
-    tooMany: it.tooMany,
-    eyebrow: it.eyebrow,
-    hostInvites: it.hostInvites("{host}"),
-    mods: it.modsNote(999).replace("999", "{n}"),
+  const quote = (n: number, text: string) => `<div class="quote">${head(n, 26)}<span>${e(text)}</span></div>`;
+  const points = (list: string[]) => `<ul>${list.map((p) => `<li>${e(p)}</li>`).join("")}</ul>`;
+  const beats = t.beats
+    .map(
+      (b) =>
+        `<div class="beat" data-s="${b.s}" data-t="${e(b.t)}" data-sub="${e(b.sub)}" data-n="${b.n}"><p class="when">${e(b.t)} · ${e(b.sub)}</p>${b.msgs
+          .map((m) => msgHtml(m, t))
+          .join("")}${b.note ? `<p class="note">${e(b.note)}</p>` : ""}</div>`,
+    )
+    .join("\n");
+  const sampleInvite = {
+    world: t.world,
+    host: "Fırat",
+    tech: t.j.sampleTech,
+    cover: "/site/kapak.webp",
+    mods: 12,
+    line: { [lang]: { state: "open", text: t.j.sampleLine } },
   };
-  const join = page(
-    3,
-    "joinpg",
-    `<div class="jcover"></div>`,
-    `<div class="joingrid">
+  const data = {
+    chat: t.chat,
+    counts: w.counts,
+    join: {
+      ...t.j,
+      tooMany: it.tooMany,
+      eyebrow: it.eyebrow,
+      hostInvites: it.hostInvites("{host}"),
+      mods: it.modsNote(999).replace("999", "{n}"),
+      sampleInvite,
+    },
+  };
+  const shaders: [string, string][] = [
+    ["photon", "Photon"],
+    ["bliss", "Bliss"],
+    ["solas", "Solas"],
+    ["bsl", "BSL"],
+    ["comp-unbound", "Complementary"],
+  ];
+
+  const body = `<main>
+<section class="hero">
 <div>
-<p class="eyebrow in">${e(t.joinEyebrow)}</p>
-<h1 class="in" style="--i:1">${e(t.joinTitle)}</h1>
-<p class="lead in" style="--i:2">${e(t.joinLead)}</p>
-<div class="codebox in" style="--i:3">
-<form action="/join" method="get" autocomplete="off">
-<label for="jcode">${e(it.codeLabel)}</label>
-<div class="field">
-<div class="cellrow" aria-hidden="true" data-live>${[0, 1, 2, 3, 4, 5].map((i) => (i === 3 ? "<i></i>" : "") + `<span style="--i:${i}"></span>`).join("")}</div>
-<input id="jcode" name="code" maxlength="7" inputmode="text" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="K7M-2QX" aria-describedby="jmsg">
+<h1>${e(t.heroTitle)}</h1>
+<p class="lead">${e(t.heroLead)}</p>
+<div class="cta"><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a><a class="btn ghost" href="#join">${e(t.haveCode)}</a></div>
+<p class="meta">${e(t.meta(release))}</p>
+<a class="cue" href="#how">↓ ${e(t.cue)}</a>
 </div>
-<button class="btn primary" type="submit">${e(t.joinFind)}</button>
+<div class="livechat" data-ui>
+<div class="hdr"><div class="avs">${[0, 2, 4, 6].map((n) => head(n, 28)).join("")}</div><div><b>${e(t.group)}</b><br><span>Fırat, Ali, Zeynep, Mert</span></div></div>
+<div class="feed" id="feed" aria-live="off">${t.chat
+    .slice(0, 4)
+    .map((m) => msgHtml(m, t))
+    .join("")}</div>
+<template id="invite-tpl">${inviteCard(t)}</template>
+</div>
+</section>
+
+<section class="story" id="how">
+<div class="sky"><img src="/site/kapak.webp" alt="" loading="lazy"></div>
+<div class="story-head"><h2 class="big">${e(t.storyTitle)}</h2><p class="lead">${e(t.storyLead)}</p></div>
+<div class="story-in">
+<div class="beats">
+<div class="clock" id="clock">${e(t.beats[0].t)} <span id="clock-sub">${e(t.beats[0].sub)}</span></div>
+${beats}
+</div>
+<div class="screen-pin" aria-hidden="true">
+<div class="win" data-ui data-s="none" id="win">
+<div class="tb"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></div>
+<div class="side">
+<div class="brand">${LOGO}Cubby</div>
+<div class="it on">${NAV_ICONS[0]}${e(w.play)}</div><div class="it">${NAV_ICONS[1]}${e(w.discover)}</div><div class="it">${NAV_ICONS[2]}${e(w.friends)} <span class="badge">2</span></div>
+<h4>${e(w.myWorlds)}</h4>
+<div class="w on"><div class="th"><img src="/site/kapak.webp" alt="" loading="lazy"><i></i></div><div><b>${e(t.world)}</b><span>${e(w.wsub)}</span></div></div>
+<div class="w"><div class="th"><img src="${shot("bsl", "400")}" alt="" loading="lazy"></div><div><b>${e(w.world2)}</b><span>${e(w.w2sub)}</span></div></div>
+<div class="foot2">${head(0, 28)}<div><b>Fırat</b><span>@firat</span></div></div>
+</div>
+<div class="main">
+<div class="cover"><img src="/site/kapak.webp" alt="" loading="lazy"></div>
+<div class="tools"><span class="tool">${e(w.tools[0])}</span><span class="tool t-world">${e(w.tools[1])}</span><span class="tool t-inv">${e(w.tools[2])}</span><span class="tool">${e(w.tools[3])}</span></div>
+<div class="hero-w"><small>${e(w.kind)}</small><h3>${e(t.world)}</h3><div class="state"><b>● ${e(t.open)}</b> <span id="pcount">${e(w.counts.none)}</span></div><span class="go">${e(w.play)}</span></div>
+<div class="st st-setup panel"><h5>${e(w.setupTitle)}</h5><p>${e(w.setupText)}</p><div class="prog"><i></i></div><div class="steps">${w.setupSteps.map((s) => `<span>${e(s)}</span>`).join("")}</div></div>
+<div class="st st-invite panel"><h5>${e(w.inviteTitle)}</h5><p>${e(w.inviteText)}</p>${codeCells("K7M2QX")}</div>
+<div class="st st-launch panel"><h5>${e(w.launchTitle)}</h5><p>${e(w.launchText)}</p><div class="lch"><div>Minecraft Launcher</div><div>Prism Launcher</div><div class="on">TLauncher <span>${e(w.picked)}</span></div></div></div>
+<div class="st st-disc">${(
+    [
+      ["photon", "Photon", w.installed],
+      ["bliss", "Bliss", w.install],
+      ["solas", "Solas", w.install],
+    ] as const
+  )
+    .map(([id, name, act]) => `<div><img src="${shot(id)}" alt="" loading="lazy"><p><b>${name}</b>${e(w.shader)} <span class="add">${e(act)}</span></p></div>`)
+    .join("")}</div>
+<div class="st st-boost panel"><h5>${e(w.boostTitle)}</h5><p>${e(w.boostText)}</p><div class="mods">${["Lithium", "C2ME", "FerriteCore", "ModernFix"].map((m) => `<div>${m} <i>${e(w.on)}</i></div>`).join("")}</div></div>
+<div class="st st-next panel"><div class="toast">${head(0, 38)}<div><b>${e(w.toastTitle)}</b><span>${e(w.toastSub)}</span></div></div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="story-end"><h3 class="mid">${e(t.storyEnd)}</h3></div>
+</section>
+
+<section class="features" id="features">
+<h2 class="big">${e(t.featuresTitle)}</h2>
+<p class="lead muted">${e(t.featuresLead)}</p>
+
+<div class="f f-disc">
+<div>${quote(6, t.disc.quote)}<h3 class="mid">${e(t.disc.title)}</h3><p class="t">${e(t.disc.text)}</p>${points(t.disc.points)}</div>
+<div class="shots">${shaders.map(([id, name]) => `<figure><img src="${shot(id)}" alt="${e(name)}" loading="lazy"><figcaption>${e(name)}</figcaption></figure>`).join("")}</div>
+</div>
+
+<div class="f f-launch">
+<div class="launchers">${t.launch.list.map(([name, text], i) => `<div>${LAUNCHER_ICONS[i]}<b>${e(name)}</b><span>${e(text)}</span></div>`).join("")}</div>
+<div>${quote(4, t.launch.quote)}<h3 class="mid">${e(t.launch.title)}</h3><p class="t">${e(t.launch.text)}</p></div>
+</div>
+
+<div class="f f-boost">
+<div class="num">${e(t.boost.num)}<small>${e(t.boost.numSub)}</small></div>
+<div>${quote(2, t.boost.quote)}<h3 class="mid">${e(t.boost.title)}</h3><p class="t">${e(t.boost.text)}</p>${points(t.boost.points)}</div>
+</div>
+
+<div class="f f-players">
+<div><h3 class="mid">${e(t.players.title)}</h3><p class="t">${e(t.players.text)}</p>${points(t.players.points)}</div>
+<div class="plist" data-ui>${t.players.rows
+    .map(([n, name, sub, tag, cls]) => `<div class="r">${head(n, 36)}<div><b>${e(name)}</b><small>${e(sub)}</small></div><span class="tag${cls ? ` ${cls}` : ""}">${e(tag)}</span></div>`)
+    .join("")}</div>
+</div>
+
+<div class="f f-friends">
+<div class="prof" data-ui>
+<div class="cov"><img src="/site/kapak.webp" alt="" loading="lazy"></div>
+<div class="body">${head(0, 88)}<h4>Fırat</h4><span class="h">${e(t.friends.count)}</span>
+<div class="row"><div class="w"><img src="/site/kapak.webp" alt="" loading="lazy"><div>${e(t.world)}<em>● ${e(t.friends.openPlayers)}</em></div></div><div class="w"><img src="${shot("bsl", "400")}" alt="" loading="lazy"><div>${e(w.world2)}<em class="off">${e(t.friends.closed)}</em></div></div></div>
+<div class="row"><span class="btn sm">${e(t.friends.add)}</span><span class="btn sm ghost">${e(t.friends.share)}</span></div>
+</div>
+</div>
+<div>${quote(4, t.friends.quote)}<h3 class="mid">${e(t.friends.title)}</h3><p class="t">${e(t.friends.text)}</p>${points(t.friends.points)}</div>
+</div>
+</section>
+
+<section class="join features" id="join">
+<div><h2 class="big">${e(t.joinTitle)}</h2><p class="lead">${e(t.joinLead)}</p></div>
+<div data-ui>
+<form class="jform" action="/join" method="get" autocomplete="off">
+<label class="cells" for="jcode"><span></span><span></span><span></span><span></span><span></span><span></span>
+<input id="jcode" name="code" maxlength="40" inputmode="text" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="K7M-2QX" aria-label="${e(it.codeLabel)}" aria-describedby="jmsg"></label>
+<button class="btn" type="submit">${e(t.find)}</button>
 </form>
-<p class="jmsg" id="jmsg" role="status" aria-live="polite" data-live></p>
-</div>
-</div>
-<div class="jside in" style="--i:4">
-<div class="ways glass show">
-<h3>${e(t.ways)}</h3>
-<ol>${t.wayList
-      .map(
-        ([title, text], i) =>
-          `<li${i === 1 ? ` class="here"` : ""}><span class="icon">${[ICONS.link, ICONS.keys, ICONS.door][i]}</span><span><b>${e(title)}${i === 1 ? ` <span class="tag">${e(t.here)}</span>` : ""}</b><p>${e(text)}</p></span></li>`,
-      )
-      .join("")}</ol>
-<div class="foot"><span>${e(t.noCubby)}</span><a ${go("download")}>${e(t.download)}${ICONS.arrow}</a></div>
-</div>
-<div class="found glass" inert>
-<div class="fcover"><div class="fimg"></div>${LOGO}<span class="fbadge">${ICONS.check}${e(t.join.found)}</span><button class="fx" type="button">${e(t.join.another)}</button></div>
-<div class="fbody">
-<p class="fhost" data-live></p>
-<h2 class="fname" data-live></h2>
-<p class="ftech" data-live></p>
-<a class="fprofile" hidden><span class="face"><i></i><i></i></span><span></span></a>
-<p class="fstatus" hidden data-live><span class="dot"></span><span></span></p>
-<p class="fmods" hidden data-live></p>
-<p class="fmobile">${e(it.desktopOnly)}</p>
-<div class="factions"><a class="btn primary" id="jopen" href="#">${e(it.open)}</a><a class="btn" id="jpage" href="#">${e(t.join.invitePage)}</a></div>
+<p class="jmsg" id="jmsg" role="status" aria-live="polite"></p>
+<p class="try">${e(t.tryText[0])}<button type="button">${e(t.tryText[1])}</button>${e(t.tryText[2])}</p>
+<div class="found" hidden>
+<div class="fimg"></div>
+<div class="fb">
+<p class="fhost"></p><b class="fname"></b><p class="ftech"></p>
+<a class="fprofile" hidden><span class="face" style="width:20px;height:20px"><i></i><i></i></span><span></span></a>
+<p class="fstatus" hidden><span class="dot"></span><span></span></p>
+<p class="fmods" hidden></p>
+<div class="fact"><a class="btn sm" id="jopen" href="#">${e(it.open)}</a><a class="btn sm ghost" id="jpage" href="#">${e(t.invitePage)}</a></div>
 <p class="falert">${e(it.notDetected)}</p>
-<p class="fnote">${e(t.noCubby)} <a id="jdl" href="${DOWNLOAD_PATH}">${e(it.download)}</a></p>
 </div>
 </div>
 </div>
-</div>
-<script type="application/json" id="jtext">${JSON.stringify(jtext).replace(/</g, "\\u003c")}</script>`,
-  );
+</section>
 
-  const download = page(
-    4,
-    "dl",
-    `<img class="bgimg" src="/site/indir.webp" alt="" decoding="async">`,
-    `<div class="dlgrid">
-<div>
-<p class="eyebrow">${e(t.dlEyebrow)}</p>
-<h1>${e(t.dlTitle)}</h1>
-<p class="lead">${e(t.dlLead)}</p>
-<div class="get"><a class="btn primary" href="${DOWNLOAD_PATH}">${ICONS.download}${e(t.downloadLong)}</a><span class="meta">${e(t.dlMeta(release))}</span></div>
-<ul class="trust">${t.trust.map((s) => `<li>${ICONS.check}${e(s)}</li>`).join("")}</ul>
-<p class="note glass blur">${ICONS.shield}<span>${e(t.dlNote)}</span></p>
-</div>
-<div class="device">
-<div class="frame"><img src="${shot("oyna")}" alt="${e(t.shotAlt)}" decoding="async" width="1200" height="720"></div>
-<div class="float glass blur f-invite anim"><span class="icon">${ICONS.send}</span><span><small>${e(t.inviteCard)}</small>${cells("K7M2QX")}</span></div>
-<div class="float glass blur f-toast anim"><span class="avatar">A</span><span><b>${e(t.joined)}</b><small><span class="online"></span>${e(t.joinedMore)}</small></span></div>
-</div>
-</div>`,
-  );
+<section class="faq features" id="faq">
+<div><h2 class="big">${e(t.faqTitle)}</h2><p class="lead muted">${e(t.faqLead[0])}<a href="mailto:${CONTACT}">${CONTACT}</a>${e(t.faqLead[1])}</p></div>
+<div class="qs">${t.faq.map(([q, a], i) => `<details${i === 0 ? " open" : ""}><summary>${e(q)}</summary><p>${e(a)}</p></details>`).join("")}</div>
+</section>
 
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(t.title)}</title>
-<meta name="description" content="${e(t.desc)}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Cubby">
-<meta property="og:title" content="${e(t.title)}">
-<meta property="og:description" content="${e(t.desc)}">
-<meta property="og:url" content="${e(origin)}/">
-<meta property="og:image" content="${e(origin)}/site/kapak.webp">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#161616">
-<link rel="icon" href="/icon.png">
-<link rel="icon" type="image/svg+xml" href="/logo.svg">
-<link rel="preload" as="image" href="/site/kapak.webp">
-<style>${STYLE}${UI_STYLE}</style>
-</head>
-<body>
-<header class="bar">
-<a class="brand" ${go("home")}>${LOGO}<span>Cubby</span></a>
-<nav class="pills"><span class="ind"></span>${PAGES.map((p, i) => `<a ${go(p)}>${e(t.nav[i])}</a>`).join("")}<span class="ink" aria-hidden="true">${t.nav.map((n) => `<span>${e(n)}</span>`).join("")}</span></nav>
-<div class="end">
-<nav class="lang" aria-label="${e(t.langLabel)}"><span class="lind"></span>${(["tr", "en"] as const)
-    .map((l) => `<a href="/?lang=${l}" hreflang="${l}" lang="${l}"${l === lang ? ` aria-current="true"` : ""}>${l.toUpperCase()}</a>`)
-    .join("")}</nav>
-<a class="gh" href="${REPO_URL}" rel="noopener">GitHub</a>
+<section class="dl" id="download">
+<img src="${shot("photon")}" alt="" loading="lazy">
+<div class="in">
+<h2>${e(t.dlTitle)}</h2>
+<div class="cta"><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a><a class="btn ghost" href="${RELEASES_URL}" rel="noopener">${e(t.notes)}</a></div>
+<ul class="trust">${t.trust.map((s) => `<li>${e(s)}</li>`).join("")}</ul>
+<p class="dlnote">${e(t.meta(release))} · ${e(t.dlNote)}</p>
 </div>
-</header>
-<div class="viewport"><div class="strip">
-${home}
-${features}
-${faq}
-${join}
-${download}
-</div></div>
-<script nonce="${nonce}">${SCRIPT}${UI_SCRIPT}${JOIN_SCRIPT}</script>
-</body>
-</html>`;
+</section>
+</main>
+<script type="application/json" id="stext">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
+  return documentHtml(
+    {
+      lang,
+      head: { title: t.title, desc: t.desc, url: `${origin}/`, image: `${origin}/site/kapak.webp`, large: true },
+      path: "/",
+      header: { onHome: true, user },
+      style: STYLE,
+      script: { nonce, code: SCRIPT },
+    },
+    body,
+  );
 }

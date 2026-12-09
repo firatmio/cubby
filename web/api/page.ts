@@ -1,27 +1,24 @@
 /**
- * Kök `/`: Cubby'nin tanıtım sitesi (`lib/site.ts`); `/privacy` (`?privacy=1`) gizlilik sayfası. Bilinmeyen her adres (vercel.json'daki son
- * kural → `?notfound=1`) 404 sayfası.
+ * Kök `/`: Cubby'nin tanıtım sitesi (`lib/site.ts`); `/privacy` (`?privacy=1`) gizlilik, `/terms`
+ * (`?terms=1`) kullanım koşulları. Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
  */
 
 import { notFoundPage } from "../lib/html.js";
-import { html, newNonce, originOf } from "../lib/http.js";
-import { langCookie, langOf } from "../lib/i18n.js";
+import { hasSession, html, newNonce, originOf } from "../lib/http.js";
+import { langOf, rememberLang } from "../lib/i18n.js";
 import { privacyPage } from "../lib/privacy.js";
 import { latestRelease } from "../lib/release.js";
 import { sitePage } from "../lib/site.js";
+import { termsPage } from "../lib/terms.js";
 
 export async function GET(req: Request): Promise<Response> {
-  const { lang, chosen } = langOf(req);
+  const { lang } = langOf(req);
   const origin = originOf(req);
+  const user = hasSession(req) ? "session" : null;
   const q = new URL(req.url).searchParams;
-  if (q.has("notfound")) return html(notFoundPage(lang, origin), 404);
-  if (q.has("privacy")) {
-    const res = html(privacyPage(lang, origin));
-    if (chosen) res.headers.append("set-cookie", langCookie(chosen));
-    return res;
-  }
+  if (q.has("notfound")) return html(notFoundPage(lang, origin, user), 404);
+  if (q.has("privacy")) return rememberLang(req, html(privacyPage(lang, origin, user)));
+  if (q.has("terms")) return rememberLang(req, html(termsPage(lang, origin, user)));
   const nonce = newNonce();
-  const res = html(sitePage(lang, origin, await latestRelease(), nonce), 200, nonce);
-  if (chosen) res.headers.append("set-cookie", langCookie(chosen));
-  return res;
+  return rememberLang(req, html(sitePage(lang, origin, await latestRelease(), nonce, user), 200, nonce));
 }

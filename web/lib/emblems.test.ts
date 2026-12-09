@@ -1,0 +1,79 @@
+import { describe, expect, test } from "bun:test";
+import { privateProfilePage, profilePage } from "./account-pages.js";
+import { MOTIFS, SHAPES, SPECIALS, TIERS, TROPHIES, type TrophyDef } from "./emblems-data.js";
+import { cabinetHtml, emblemItem, emblemSheetHtml, ownedKeys, shelfHtml, tierOf, trophyArt, type EmblemState } from "./emblems.js";
+
+const miner = TROPHIES.find((t) => t.id === "miner")!;
+const state: EmblemState = { progress: { miner: 640, explorer: 12, dragon: 0 }, specials: ["first"], shelf: ["first", "miner", "dragon", "yok"] };
+
+describe("amblemler", () => {
+  test("tanımlar tutarlı: her kupanın beş artan eşiği, bilinen şekil ve motif", () => {
+    const ids = new Set<string>();
+    for (const t of [...TROPHIES, ...SPECIALS]) {
+      expect(ids.has(t.id), t.id).toBe(false);
+      ids.add(t.id);
+      expect(SHAPES[t.shape], t.id).toBeString();
+      expect(MOTIFS[t.motif], t.id).toBeDefined();
+      expect(t.name.tr && t.name.en, t.id).toBeTruthy();
+    }
+    for (const t of TROPHIES) {
+      expect(t.steps).toHaveLength(TIERS.length);
+      for (let i = 1; i < t.steps.length; i++) expect(t.steps[i]).toBeGreaterThan(t.steps[i - 1]);
+    }
+    for (const m of Object.values(MOTIFS) as { px: string[] }[]) expect(new Set(m.px.map((r) => r.length)).size).toBe(1);
+  });
+
+  test("derece hesabı", () => {
+    expect(tierOf(miner, 0)).toBe(-1);
+    expect(tierOf(miner, 1)).toBe(0);
+    expect(tierOf(miner, 640)).toBe(3);
+    expect(tierOf(miner, 99999)).toBe(4);
+  });
+
+  test("elle çizilmiş görsel yalnız o dereceyi değiştirir", () => {
+    const t: TrophyDef = { ...miner, art: [undefined, undefined, "/emblems/miner-3.svg"] };
+    expect(trophyArt(t, 2)).toContain('src="/emblems/miner-3.svg"');
+    expect(trophyArt(t, 1)).toContain("<svg");
+    expect(trophyArt(miner, 4)).toContain("glow");
+  });
+
+  test("vitrin: sahip olunmayan ve bilinmeyen atlanır, sıra korunur", () => {
+    const html = shelfHtml("tr", state);
+    expect(html.indexOf("İlk 100")).toBeLessThan(html.indexOf("Madenci"));
+    expect(html).toContain("Elmas · IV");
+    expect(html).not.toContain("Ejderha");
+    expect(emblemItem("tr", state, "dragon")).toBeNull();
+    expect(emblemItem("en", state, "tester")).toBeNull();
+    expect(ownedKeys(state)).toEqual(["first", "miner", "explorer"]);
+    expect(shelfHtml("tr", { progress: {}, specials: [], shelf: [] })).toBe("");
+  });
+
+  test("kupa dolabı: açılan derece sayısı, sonraki derece, İngilizce", () => {
+    const tr = cabinetHtml("tr", state);
+    expect(tr).toContain(`6 / ${TROPHIES.length * 5} derece açıldı`);
+    expect(tr).toContain("Netherite için 640 / 1.000");
+    const en = cabinetHtml("en", state);
+    expect(en).toContain("Trophy cabinet");
+    expect(en).toContain("640 / 1,000 to Netherite");
+    expect(cabinetHtml("tr", { progress: {}, specials: [], shelf: [] })).toBe("");
+  });
+
+  test("her SVG kendi kimlikleriyle (aynı sayfada çakışmaz)", () => {
+    const sheet = emblemSheetHtml("tr");
+    const ids = [...sheet.matchAll(/<linearGradient id="(em\d+)m"/g)].map((m) => m[1]);
+    expect(ids.length).toBe(TROPHIES.length * TIERS.length + SPECIALS.length);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test("profil: veri yoksa vitrin ve dolap yok, varsa görünür", () => {
+    const acc = { id: "u", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: true, createdAt: 1_800_000_000, hasLogin: true };
+    const base = { lang: "tr" as const, origin: "https://x", account: acc, own: false, worlds: [], relation: null };
+    expect(profilePage(base)).not.toContain('class="shelf"');
+    const withE = profilePage({ ...base, emblems: state });
+    expect(withE).toContain('class="shelf"');
+    expect(withE).toContain('id="trophies"');
+    const priv = privateProfilePage({ lang: "tr", origin: "https://x", account: acc, relation: null, emblems: state });
+    expect(priv).toContain('class="shelf"');
+    expect(priv).not.toContain('id="trophies"');
+  });
+});

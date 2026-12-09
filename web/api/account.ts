@@ -12,6 +12,7 @@ import { ACCOUNT_ACTIONS, POLL_ACTIONS, runAction } from "../lib/account-api.js"
 import { avatarResponse } from "../lib/avatar.js";
 import { db } from "../lib/db.js";
 import { error, json, readJson } from "../lib/http.js";
+import { rememberLang } from "../lib/i18n.js";
 import { verifyPayload } from "../lib/signed.js";
 import { ACCOUNT_RULES, FRIEND_RULES, STATUS_RULES, allowed, allowedKey, redis } from "../lib/store.js";
 import { webGet, webPost } from "../lib/web-account.js";
@@ -40,5 +41,6 @@ export async function POST(req: Request): Promise<Response> {
 export async function GET(req: Request): Promise<Response> {
   const op = new URL(req.url).searchParams.get("op");
   if (op === "avatar") return avatarResponse(req);
-  return webGet(req, op);
+  // `?lang=` ile seçilen dil sonraki sayfalarda (form gönderimleri dahil) da geçerli olsun.
+  return rememberLang(req, await webGet(req, op));
 }

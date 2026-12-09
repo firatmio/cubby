@@ -1,0 +1,50 @@
+import { describe, expect, test } from "bun:test";
+import { accountPage, privateProfilePage, profilePage } from "./account-pages.js";
+
+const now = 1_800_000_000;
+const acc = { id: "u1", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: true, createdAt: now, hasLogin: true };
+const viewer = { ...acc, id: "u2", handle: "ali", displayName: "Ali" };
+
+describe("profil ve hesap sayfaları", () => {
+  test("profil: istatistik, ortak arkadaşlar, paylaş, Cubby kartı", () => {
+    const html = profilePage({
+      lang: "tr", origin: "https://x", me: viewer, account: acc, own: false, worlds: [], relation: "none",
+      friendCount: 12, mutual: [{ id: "p", handle: "ece", name: "<Ece>", avatar: "/heads/preset-1.png" }], mutualCount: 3,
+    });
+    expect(html).toContain("<b>12</b><span>arkadaş</span>");
+    expect(html).toContain("Ortak arkadaşlarınız");
+    expect(html).toContain("&lt;Ece&gt;");
+    expect(html).toContain("ve 2 kişi daha");
+    expect(html).toContain('data-share="https://x/@firat"');
+    expect(html).toContain("Cubby nedir?");
+    expect(html).toMatch(/<script nonce="[^"]+">/);
+  });
+
+  test("kendi profilinde ortak arkadaş ve indir kartı yok", () => {
+    const html = profilePage({ lang: "en", origin: "https://x", me: acc, account: acc, own: true, worlds: [], relation: "self", friendCount: 1 });
+    expect(html).not.toContain("mutual friends");
+    expect(html).not.toContain("What's Cubby?");
+    expect(html).toContain('href="/account"');
+  });
+
+  test("gizli profil: dünya yok, kilit kartı, istek düğmesi, noindex", () => {
+    const html = privateProfilePage({ lang: "tr", origin: "https://x", me: viewer, account: { ...acc, profilePublic: false }, relation: "none" });
+    expect(html).toContain("Bu profil gizli");
+    expect(html).toContain("friend.request");
+    expect(html).toContain('content="noindex"');
+    expect(html).not.toContain("/join/");
+  });
+
+  test("Hesabım: bölümler, istek rozeti, önizleme", () => {
+    const html = accountPage({
+      lang: "tr", origin: "https://cubby.example", me: acc, now,
+      friends: { friends: [], incoming: [{ id: "p", handle: "mert", name: "Mert", avatar: "/heads/preset-6.png", at: now }], outgoing: [], invites: [] },
+      devices: [], logins: [{ id: 1, kind: "email", label: "a@b.c", createdAt: now }], providers: ["google"], emailOn: true,
+    });
+    for (const id of ["s-profile", "s-friends", "s-devices", "s-logins", "s-delete"]) expect(html).toContain(`id="${id}"`);
+    expect(html).toContain('<span class="n">1</span>');
+    expect(html).toContain("cubby.example/@firat");
+    expect(html).toContain("/auth/google/add");
+    expect(html).toContain('class="sw" type="checkbox" name="public" value="1" checked');
+  });
+});

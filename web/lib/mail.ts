@@ -6,6 +6,7 @@
  * SMTP ayarlı değilse geliştirmede kod konsola yazılır; üretimde e-postayla giriş kapalı görünür.
  */
 
+import { COLORS } from "./theme.js";
 import nodemailer, { type Transporter } from "nodemailer";
 import type { Lang } from "./i18n.js";
 
@@ -60,11 +61,11 @@ export function codeMail(lang: Lang, to: string, code: string): Mail {
   const lines = tr
     ? [`Cubby'ye giriş kodun: ${code}`, "Kod 10 dakika geçerli.", "Bu isteği sen yapmadıysan bu e-postayı görmezden gelebilirsin."]
     : [`Your Cubby sign-in code: ${code}`, "The code is valid for 10 minutes.", "If you didn't ask for it, you can ignore this email."];
-  const html = `<!doctype html><html lang="${lang}"><body style="margin:0;padding:32px;background:#161616;color:#f2f2f2;font-family:'Segoe UI',system-ui,sans-serif">
-<p style="margin:0 0 6px;color:#a8a8a8;font-size:15px">${esc(tr ? "Cubby'ye giriş kodun" : "Your Cubby sign-in code")}</p>
+  const html = `<!doctype html><html lang="${lang}"><body style="margin:0;padding:32px;background:${COLORS.bg};color:${COLORS.text};font-family:'Segoe UI',system-ui,sans-serif">
+<p style="margin:0 0 6px;color:${COLORS.text2};font-size:15px">${esc(tr ? "Cubby'ye giriş kodun" : "Your Cubby sign-in code")}</p>
 <p style="margin:0 0 18px;font-size:36px;font-weight:700;letter-spacing:.18em;font-family:Consolas,monospace">${esc(code)}</p>
-<p style="margin:0 0 6px;color:#a8a8a8;font-size:14px">${esc(lines[1])}</p>
-<p style="margin:0;color:#6b6b6b;font-size:13px">${esc(lines[2])}</p>
+<p style="margin:0 0 6px;color:${COLORS.text2};font-size:14px">${esc(lines[1])}</p>
+<p style="margin:0;color:${COLORS.text3};font-size:13px">${esc(lines[2])}</p>
 </body></html>`;
   return { to, subject, text: lines.join("\n\n"), html };
 }

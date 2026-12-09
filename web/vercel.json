@@ -3,6 +3,12 @@
   "regions": [
     "fra1"
   ],
+  "headers": [
+    {
+      "source": "/fonts/(.*)",
+      "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ],
   "redirects": [
     {
       "source": "/u/:handle",
@@ -98,6 +104,10 @@
     {
       "source": "/privacy",
       "destination": "/api/page?privacy=1"
+    },
+    {
+      "source": "/terms",
+      "destination": "/api/page?terms=1"
     },
     {
       "source": "/",

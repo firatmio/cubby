@@ -15,9 +15,9 @@ import {
   codePage,
   linkPage,
   loginPage,
-  friendAction,
   friendAddPage,
   messageCard,
+  privateProfilePage,
   profilePage,
   signupPage,
   type LoginOptions,
@@ -53,6 +53,7 @@ import {
   cancelRequest,
   declineRequest,
   friendsOf,
+  profileFriends,
   relation,
   removeFriend,
   requestFriend,
@@ -309,12 +310,28 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       }
       if (!a.profilePublic && !own) {
         // Gizli profile de arkadaşlık isteği gönderilebilir (adı bilen biri).
-        return html(messageCard(c, t.profilePrivateTitle, t.profilePrivateText, undefined, friendAction(t, a, rel)));
+        return html(privateProfilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel }));
       }
       const codes = await listedCodes(c.kv, a.id);
-      const previews = await Promise.all(codes.map((code) => loadPreview(code, { kv: c.kv, db: c.d })));
+      const [previews, fr] = await Promise.all([
+        Promise.all(codes.map((code) => loadPreview(code, { kv: c.kv, db: c.d }))),
+        profileFriends(c.d, a.id, c.me?.id ?? null),
+      ]);
       const worlds = codes.flatMap((code, i) => (previews[i] ? [{ code, preview: previews[i] }] : []));
-      return html(profilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, own, worlds, relation: rel }));
+      return html(
+        profilePage({
+          lang: c.lang,
+          origin: c.origin,
+          me: c.me,
+          account: a,
+          own,
+          worlds,
+          relation: rel,
+          friendCount: fr.count,
+          mutual: fr.mutual,
+          mutualCount: fr.mutualCount,
+        }),
+      );
     }
 
     case "link": {

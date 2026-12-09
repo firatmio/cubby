@@ -13,6 +13,7 @@ import {
   friendsOf,
   hidePresence,
   parsePresence,
+  profileFriends,
   relation,
   removeFriend,
   requestFriend,
@@ -65,6 +66,24 @@ describe("arkadaşlar (PGlite)", () => {
     expect(await removeFriend(d, kv, can.id, ali.id)).toBe(true);
     expect(await areFriends(d, ali.id, can.id)).toBe(false);
     expect(await removeFriend(d, kv, can.id, ali.id)).toBe(false);
+  });
+
+  test("profil özeti: arkadaş sayısı ve ortak arkadaşlar", async () => {
+    const [ali, can, ece, mert] = [await make("ali"), await make("can"), await make("ece"), await make("mert")];
+    const friend = async (x: Account, y: Account) => {
+      await requestFriend(d, x.id, y.handle);
+      await acceptRequest(d, y.id, x.id);
+    };
+    await friend(ali, ece);
+    await friend(ali, mert);
+    await friend(can, ece);
+    const v = await profileFriends(d, ali.id, can.id);
+    expect(v.count).toBe(2);
+    expect(v.mutual.map((p) => p.handle)).toEqual(["ece"]);
+    expect(v.mutualCount).toBe(1);
+    // Kendi profilinde ve girişsizken ortak arkadaş yok.
+    expect((await profileFriends(d, ali.id, ali.id)).mutual).toEqual([]);
+    expect(await profileFriends(d, can.id, null)).toEqual({ count: 1, mutual: [], mutualCount: 0 });
   });
 
   test("karşılıklı istek kendiliğinden kabul; kendine, olmayana istek", async () => {

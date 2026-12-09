@@ -124,3 +124,16 @@ export function langOf(req: Request): { lang: Lang; chosen: Lang | null } {
 
 /** Dil seçimini bir yıl hatırlayan çerez. */
 export const langCookie = (lang: Lang) => `lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
+
+/** `?lang=` ile seçilen dili çereze yazar (başarılı yanıtlarda). */
+export function rememberLang(req: Request, res: Response): Response {
+  const { chosen } = langOf(req);
+  if (chosen && res.status < 400) {
+    try {
+      res.headers.append("set-cookie", langCookie(chosen));
+    } catch {
+      // Response.redirect() başlıkları değişmez; dil bir sonraki sayfada yazılır.
+    }
+  }
+  return res;
+}
