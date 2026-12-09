@@ -780,7 +780,9 @@ export function profilePage(v: ProfileView): string {
   const lines = v.worlds.map((w) => statusLine(v.lang, w.preview.status, w.preview.shared));
   const liveAt = lines.findIndex((l) => l?.state === "open");
   const live = liveAt >= 0 ? v.worlds[liveAt] : null;
-  const cover = (live ?? v.worlds.find((w) => w.preview.cover))?.preview.cover ?? "/site/kapak.webp";
+  // Kapak: sahibinin seçtiği dünya, yoksa açık olan, yoksa kapağı olan ilk dünya.
+  const chosen = v.worlds.find((w) => w.code === a.profileCover && w.preview.cover);
+  const cover = (chosen ?? live ?? v.worlds.find((w) => w.preview.cover))?.preview.cover ?? "/site/kapak.webp";
 
   const worlds = v.worlds.length
     ? `<div class="worlds">${v.worlds

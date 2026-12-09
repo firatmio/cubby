@@ -107,6 +107,7 @@ pub async fn profile_update(
     name: Option<String>,
     avatar: Option<String>,
     public: Option<bool>,
+    cover: Option<String>,
 ) -> AppResult<AccountView> {
     let mut fields = serde_json::Map::new();
     if let Some(h) = handle {
@@ -120,6 +121,10 @@ pub async fn profile_update(
     }
     if let Some(p) = public {
         fields.insert("public".into(), p.into());
+    }
+    // "" otomatiğe döndürür.
+    if let Some(c) = cover {
+        fields.insert("cover".into(), c.into());
     }
     let v = call(&app, "account.update", Value::Object(fields), None).await?;
     store(&app, &v)

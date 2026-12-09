@@ -53,6 +53,20 @@ describe("hesap uçları", () => {
     expect((await call(a, { action: "account.update", public: "evet" })).status).toBe(400);
   });
 
+  test("profil kapağı: yalnız profilde gösterilen dünya, boş otomatik", async () => {
+    const a = await device();
+    const r = await call(a, { action: "account.create", handle: "firat", name: "F", label: "PC" });
+    const id = (r.body as { account: { id: string; profileCover: string | null } }).account.id;
+    expect((r.body as { account: { profileCover: string | null } }).account.profileCover).toBeNull();
+    expect((await call(a, { action: "account.update", cover: "K7M-2QX" })).body).toEqual({ error: "bad_cover" });
+    await kv.set(`acctinv:${id}`, ["K7M2QX"]);
+    const u = await call(a, { action: "account.update", cover: "k7m-2qx" });
+    expect(u.body).toMatchObject({ account: { profileCover: "K7M2QX" } });
+    // Başka alan değişince kapak kalır; "" otomatiğe döner.
+    expect((await call(a, { action: "account.update", name: "G" })).body).toMatchObject({ account: { profileCover: "K7M2QX" } });
+    expect((await call(a, { action: "account.update", cover: "" })).body).toMatchObject({ account: { profileCover: null } });
+  });
+
   test("skin yükleme: özet tutmalı, PNG 64×64 olmalı", async () => {
     const a = await device();
     await call(a, { action: "account.create", handle: "firat", name: "F", label: "PC" });

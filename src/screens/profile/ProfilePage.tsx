@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ExternalLink, Lock, Pencil, UserRound } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, ImageIcon, Lock, Pencil, Sparkles, UserRound } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { api, errorMessage, mediaUrl, openExternal, type Instance, type ProfileView } from "../../lib/api";
 import { KIND_COLORS } from "../../lib/format";
@@ -20,6 +20,12 @@ import styles from "./ProfilePage.module.css";
 
 const EMPTY: EmblemState = { progress: {}, specials: [], shelf: [] };
 
+/** Kısa kod sunucudaki biçimde: büyük harf, tiresiz. */
+const codeOf = (i: Instance) => i.shortInvite?.code.toUpperCase().replace(/[\s-]/g, "") ?? null;
+
+/** Kapak olabilecek dünyalar: profilde gösterilen, kısa kodu ve kapağı olan. */
+const coverable = (listed: Instance[]) => listed.filter((i) => i.cover && codeOf(i));
+
 /**
  * Kendi profilin (kenar çubuğunun altındaki kafa): üstte dünyanın kapağı, kafa kapağa taşar;
  * altında vitrin ve profilde gösterilen dünyalar, yanda sayılar. Sitedeki profilin masaüstü hâli.
@@ -38,6 +44,7 @@ export function ProfilePage() {
   const { view, load } = useEmblems();
   const friendsView = useFriends((s) => s.view);
   const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const account = state?.account ?? null;
 
@@ -49,9 +56,16 @@ export function ProfilePage() {
   }, [page, account?.id, load]);
 
   const listed = useMemo(() => instances.filter((i) => i.showOnProfile), [instances]);
-  // Kapak: açık olan gösterilen dünya, yoksa kapağı olan ilk gösterilen dünya.
+  // Kapak (sitedekiyle aynı kural): seçilen dünya, yoksa açık olan, yoksa kapağı olan ilk dünya;
+  // hiçbiri yoksa sitenin varsayılan kapağı.
   const live = listed.find((i) => servers[i.id]?.status === "running") ?? null;
-  const coverOf = live?.cover ? live : (listed.find((i) => i.cover) ?? null);
+  const chosen = coverable(listed).find((i) => codeOf(i) === account?.profileCover) ?? null;
+  const coverOf = chosen ?? (live?.cover ? live : (listed.find((i) => i.cover) ?? null));
+  const coverImage = coverOf?.cover
+    ? mediaUrl(`cover/${coverOf.id}`, coverOf.cover.version)
+    : state?.web
+      ? `${state.web}/site/kapak.webp`
+      : null;
 
   const since = useMemo(
     () => (account ? new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(account.createdAt * 1000) : ""),
@@ -98,16 +112,19 @@ export function ProfilePage() {
 
   return (
     <div className={styles.page}>
-      <div
-        className={styles.cover}
-        style={coverOf?.cover ? { backgroundImage: `url("${mediaUrl(`cover/${coverOf.id}`, coverOf.cover.version)}")` } : undefined}
-      >
-        {live && (
-          <span className={styles.live}>
-            <i aria-hidden />
-            {t.live(live.name)}
-          </span>
-        )}
+      <div className={styles.cover} style={coverImage ? { backgroundImage: `url("${coverImage}")` } : undefined}>
+        <div className={styles.coverBar}>
+          {live && (
+            <span className={styles.live}>
+              <i aria-hidden />
+              {t.live(live.name)}
+            </span>
+          )}
+          <button type="button" className={styles.coverButton} onClick={() => setPicking(true)}>
+            <ImageIcon size={14} aria-hidden />
+            {t.coverChange}
+          </button>
+        </div>
       </div>
 
       <div className={styles.inner}>
@@ -198,6 +215,7 @@ export function ProfilePage() {
       </div>
 
       {editing && <EditDialog onClose={() => setEditing(false)} />}
+      {picking && <CoverDialog worlds={coverable(listed)} current={chosen ? codeOf(chosen) : null} onClose={() => setPicking(false)} />}
     </div>
   );
 }
@@ -290,6 +308,69 @@ function EditDialog({ onClose }: { onClose: () => void }) {
         onFile={(path) => run(() => api.profileSkinFile(path))}
         onPremium={(name) => run(() => api.profileSkinPremium(name))}
       />
+      {error && <p className={styles.error}>{error}</p>}
+    </Dialog>
+  );
+}
+
+/** Profil kapağı seçimi: otomatik ya da profilde gösterilen, kapağı olan bir dünya. */
+function CoverDialog({ worlds, current, onClose }: { worlds: Instance[]; current: string | null; onClose: () => void }) {
+  const all = useT();
+  const t = all.profilePage;
+  const apply = useProfile((s) => s.apply);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const pick = async (code: string) => {
+    if (busy) return;
+    if (code === (current ?? "")) return onClose();
+    setBusy(code);
+    setError(null);
+    try {
+      apply(await api.profileUpdate({ cover: code }));
+      onClose();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Dialog
+      title={t.coverTitle}
+      actions={
+        <Button variant="ghost" onClick={onClose}>
+          {all.common.cancel}
+        </Button>
+      }
+    >
+      <p className={styles.dialogHint}>{worlds.length ? t.coverHint : t.coverNone}</p>
+      <div className={styles.covers}>
+        <button type="button" className={styles.coverTile} aria-pressed={current === null} disabled={!!busy} onClick={() => pick("")}>
+          <span className={styles.coverAuto}>
+            <Sparkles size={22} aria-hidden />
+          </span>
+          <span className={styles.coverName}>
+            <b>{t.coverAuto}</b>
+            <span>{t.coverAutoText}</span>
+          </span>
+          {current === null && <Check className={styles.coverCheck} size={16} aria-hidden />}
+        </button>
+        {worlds.map((w) => {
+          const code = codeOf(w)!;
+          const on = current === code;
+          return (
+            <button key={w.id} type="button" className={styles.coverTile} aria-pressed={on} disabled={!!busy} onClick={() => pick(code)}>
+              <img src={mediaUrl(`cover/${w.id}`, w.cover!.version)} alt="" draggable={false} />
+              <span className={styles.coverName}>
+                <b>{w.name}</b>
+              </span>
+              {on && <Check className={styles.coverCheck} size={16} aria-hidden />}
+            </button>
+          );
+        })}
+      </div>
       {error && <p className={styles.error}>{error}</p>}
     </Dialog>
   );

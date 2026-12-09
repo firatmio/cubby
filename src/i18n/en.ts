@@ -1377,6 +1377,12 @@ const en: Dict = {
     tiers: "tiers",
     allTrophies: "All trophies",
     play: (w: string) => `Open ${w}`,
+    coverChange: "Change cover",
+    coverTitle: "Profile cover",
+    coverAuto: "Automatic",
+    coverAutoText: "Your open world, otherwise your first one",
+    coverHint: "Worlds shown on your profile that have a cover image appear here. The cover you pick shows on your site profile too.",
+    coverNone: "No world to pick yet: turn on “Show on my profile” in a world's connection panel and give it a cover image.",
   },
   motion: {
     title: "Animations",

@@ -21,6 +21,8 @@ export interface Account {
   createdAt: number;
   /** Web girişi var mı ("Hesaba çevir" yalnız yoksa görünür). */
   hasLogin: boolean;
+  /** Seçilen kapak: profilde gösterilen bir dünyanın kısa kodu; null ise otomatik. */
+  profileCover: string | null;
 }
 
 export interface Device {
@@ -31,7 +33,7 @@ export interface Device {
 }
 
 const ACCOUNT_COLS = `a.id, a.handle, a.display_name as "displayName", a.avatar, a.avatar_version as "avatarVersion",
-  a.profile_public as "profilePublic", extract(epoch from a.created_at)::float8 as "createdAt",
+  a.profile_public as "profilePublic", a.profile_cover as "profileCover", extract(epoch from a.created_at)::float8 as "createdAt",
   exists (select 1 from logins l where l.account_id = a.id) as "hasLogin"`;
 
 const DEVICE_COLS = `key, label, extract(epoch from added_at)::float8 as "addedAt",
@@ -110,7 +112,7 @@ export async function createAccount(
 export async function updateProfile(
   d: Db,
   id: string,
-  v: { handle?: string; displayName?: string; avatar?: string; profilePublic?: boolean },
+  v: { handle?: string; displayName?: string; avatar?: string; profilePublic?: boolean; profileCover?: string | null },
 ): Promise<Account | "handle_taken" | "no_skin" | null> {
   if (v.avatar === "skin") {
     const has = await d.query(`select 1 from avatars where account_id = $1`, [id]);
@@ -143,9 +145,10 @@ export async function updateProfile(
        display_name = coalesce($2, display_name),
        avatar = coalesce($3, avatar),
        avatar_version = avatar_version + (case when $3::text is not null and $3 <> avatar then 1 else 0 end),
-       profile_public = coalesce($4, profile_public)
+       profile_public = coalesce($4, profile_public),
+       profile_cover = case when $5::boolean then $6 else profile_cover end
      where id = $1`,
-    [id, v.displayName ?? null, v.avatar ?? null, v.profilePublic ?? null],
+    [id, v.displayName ?? null, v.avatar ?? null, v.profilePublic ?? null, v.profileCover !== undefined, v.profileCover ?? null],
   );
   return accountById(d, id);
 }

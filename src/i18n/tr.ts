@@ -1383,6 +1383,12 @@ const tr = {
     tiers: "derece",
     allTrophies: "Tüm kupalar",
     play: (w: string) => `${w} dünyasını aç`,
+    coverChange: "Kapağı değiştir",
+    coverTitle: "Profil kapağı",
+    coverAuto: "Otomatik",
+    coverAutoText: "Açık olan dünyan, yoksa ilk dünyan",
+    coverHint: "Profilinde gösterilen ve kapak resmi olan dünyaların burada çıkar. Seçtiğin kapak sitedeki profilinde de görünür.",
+    coverNone: "Henüz seçilebilecek bir dünya yok: bir dünyanın bağlantı panelinde “Profilimde göster”i aç ve ona kapak resmi koy.",
   },
   motion: {
     title: "Animasyonlar",

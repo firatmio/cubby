@@ -144,6 +144,15 @@ describe("profil sayfası (PGlite)", () => {
     expect(own).not.toContain("<b>Fırat</b>");
     expect(own).toContain('name="robots" content="noindex"');
 
+    // Kapak: seçilen dünya otomatiğin önüne geçer.
+    const p1 = { ...preview, cover: "/c/one.webp" };
+    const p2 = { ...preview, cover: "/c/two.webp" };
+    const two = [{ code: "AAAAAA", preview: p1 }, { code: "K7M2QX", preview: p2 }];
+    expect(profilePage({ lang: "tr", origin: "https://x", account: a, own: true, worlds: two, relation: "self" })).toContain('<div class="pcover"><img src="/c/one.webp"');
+    expect(
+      profilePage({ lang: "tr", origin: "https://x", account: { ...a, profileCover: "K7M2QX" }, own: true, worlds: two, relation: "self" }),
+    ).toContain('<div class="pcover"><img src="/c/two.webp"');
+
     const pub = profilePage({ lang: "en", origin: "https://x", account: { ...a, profilePublic: true }, own: false, worlds: [], relation: null });
     expect(pub).toContain('href="/@firat/add"');
     expect(pub).not.toContain("noindex");

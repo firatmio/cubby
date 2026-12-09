@@ -1,5 +1,5 @@
-/* Profil: tam genişlikte kapak bandı, altında ortalanmış içerik. */
-/* Başlık çubuğunun altına uzanır (kapak pencerenin tepesinden başlasın); kayan içerik orada söner. */
+/* Profil: tam genişlikte kapak bandı, altında ortalanmış içerik.
+   Başlık çubuğunun altına uzanır (kapak pencerenin tepesinden başlasın); kayan içerik orada söner. */
 .page {
   position: absolute;
   inset: calc(-1 * var(--titlebar-h)) 0 0 0;
@@ -16,21 +16,40 @@
   mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
 
-.live {
+/* Kapağın sağ üstü: canlı dünya ve kapağı değiştir. */
+.coverBar {
   position: absolute;
   z-index: 1;
   top: calc(var(--titlebar-h) + var(--sp-3));
   right: var(--sp-8);
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.live,
+.coverButton {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
   height: 28px;
   padding: 0 var(--sp-3);
+  border: none;
   border-radius: var(--radius-full);
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: var(--blur);
+  color: var(--text);
+  font: inherit;
   font-size: var(--fs-sm);
   font-weight: 600;
+}
+
+.coverButton {
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+.coverButton:hover {
+  background: rgba(0, 0, 0, 0.75);
 }
 
 .live i {
@@ -344,4 +363,91 @@ button.stat:hover {
   .stats .link {
     margin-top: 0;
   }
+}
+
+/* ---- Kapak seçimi ---- */
+
+.dialogHint {
+  margin-bottom: var(--sp-4);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.covers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.coverTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms;
+}
+
+.coverTile:hover {
+  border-color: var(--line-strong);
+}
+
+.coverTile[aria-pressed="true"] {
+  border-color: var(--text);
+}
+
+.coverTile:disabled {
+  cursor: progress;
+}
+
+.coverTile img,
+.coverAuto {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+}
+
+.coverAuto {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--text-2);
+}
+
+.coverName {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  min-width: 0;
+}
+
+.coverName b {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coverName span {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.coverCheck {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  box-sizing: content-box;
 }

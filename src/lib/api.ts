@@ -121,6 +121,8 @@ export interface CubbyProfile {
   createdAt: number;
   /** Web girişi var mı (yoksa "Hesaba çevir"). */
   hasLogin: boolean;
+  /** Seçilen profil kapağı (profilde gösterilen dünyanın kısa kodu); null ise otomatik. */
+  profileCover?: string | null;
 }
 
 export interface ProfileDevice {
@@ -870,7 +872,7 @@ export const api = {
   handleCheck: (handle: string) => invoke<HandleCheck>("handle_check", { handle }),
   profileCreate: (handle: string, name: string, avatar: string, label: string) =>
     invoke<ProfileView>("profile_create", { handle, name, avatar, label }),
-  profileUpdate: (v: { handle?: string; name?: string; avatar?: string; public?: boolean }) =>
+  profileUpdate: (v: { handle?: string; name?: string; avatar?: string; public?: boolean; cover?: string }) =>
     invoke<ProfileView>("profile_update", v),
   profileSkinFile: (path: string) => invoke<ProfileView>("profile_skin_file", { path }),
   profileSkinPremium: (name: string) => invoke<ProfileView>("profile_skin_premium", { name }),

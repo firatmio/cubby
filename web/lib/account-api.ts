@@ -60,7 +60,7 @@ import {
   suggestions,
 } from "./friends.js";
 import { emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
-import { attachInvite } from "./profile.js";
+import { attachInvite, listedKey } from "./profile.js";
 import { isDevice, type SignedBase } from "./signed.js";
 
 /** Eşleme kodu bu kadar geçerli. */
@@ -241,6 +241,16 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
       if (p.public !== undefined) {
         if (typeof p.public !== "boolean") return fail("bad_request");
         v.profilePublic = p.public;
+      }
+      // Kapak: "" otomatik; yoksa profilde gösterilen dünyalardan birinin kodu.
+      if (p.cover !== undefined) {
+        if (p.cover === "") v.profileCover = null;
+        else {
+          const code = normalizeCode(typeof p.cover === "string" ? p.cover : null);
+          const listed = (await kv.get<string[]>(listedKey(me.id))) ?? [];
+          if (!code || !listed.includes(code)) return fail("bad_cover");
+          v.profileCover = code;
+        }
       }
       const a = await updateProfile(d, me.id, v);
       if (a === null) return fail("no_account", 404);

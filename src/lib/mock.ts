@@ -54,6 +54,7 @@ const instances: Instance[] = [
     createdAt: 1,
     cover: { kind: "auto", color: "#8fb7d8", version: 1 },
     showOnProfile: true,
+    shortInvite: { code: "K7M2QX" },
     internet: true,
     inviteToken: null,
   },
@@ -86,6 +87,8 @@ const instances: Instance[] = [
     port: 25567,
     createdAt: 3,
     cover: { kind: "manual", color: "#d8a26a", version: 1 },
+    showOnProfile: true,
+    shortInvite: { code: "ADA4MC" },
     internet: false,
     inviteToken: null,
   },
@@ -1518,6 +1521,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       if (args.name) p.account!.displayName = args.name;
       if (args.avatar) p.account!.avatar = args.avatar;
       if (args.public !== undefined) p.account!.profilePublic = args.public;
+      if (args.cover !== undefined) p.account!.profileCover = args.cover || null;
       return mockProfileSave(p);
     }
     case "profile_skin_file":

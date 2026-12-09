@@ -31,6 +31,9 @@ pub struct Account {
     pub created_at: u64,
     /// Web girişi var mı (yoksa "Hesaba çevir" görünür).
     pub has_login: bool,
+    /// Seçilen profil kapağı: profilde gösterilen bir dünyanın kısa kodu; yoksa otomatik.
+    #[serde(default)]
+    pub profile_cover: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
