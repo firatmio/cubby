@@ -672,7 +672,7 @@ const mockEmblems =
     ? { progress: {} as Record<string, number>, specials: ["first"], shelf: [] as string[], at: 1 }
     : {
         progress: { miner: 87, explorer: 9, warrior: 640, dragon: 1, nether: 6, host: 3, night: 1, crowd: 5 } as Record<string, number>,
-        specials: ["first", "tester"],
+        specials: ["founder", "dev", "first", "tester"],
         shelf: ["first", "warrior", "miner"],
         at: 1,
       };

@@ -86,7 +86,9 @@ export function AchievementsPage() {
   const artOf = (key: string) => {
     const sp = SPECIALS.find((s) => s.id === key);
     if (sp) return { html: specialArt(sp), name: sp.name[lang] };
-    const tr = TROPHIES.find((x) => x.id === key)!;
+    // Bu sürümün tanımadığı amblem (sonraki sürümde eklenmiş): vitrinde boş yuva gibi.
+    const tr = TROPHIES.find((x) => x.id === key);
+    if (!tr) return null;
     const k = tierOf(tr, state.progress[key] ?? 0);
     return { html: trophyArt(tr, k), name: tr.name[lang], sub: TIERS[Math.max(k, 0)].name[lang] };
   };
@@ -141,8 +143,8 @@ export function AchievementsPage() {
           <div className={styles.slots}>
             {Array.from({ length: SHELF_MAX }, (_, i) => {
               const key = shelf[i];
-              if (!key) return <span key={`e${i}`} className={styles.slot} data-empty />;
-              const a = artOf(key);
+              const a = key ? artOf(key) : null;
+              if (!a) return <span key={`e${i}`} className={styles.slot} data-empty />;
               return (
                 <button key={key} type="button" className={styles.slot} title={t.remove} onClick={() => toggle(key)}>
                   <Art html={a.html} size={56} />

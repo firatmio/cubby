@@ -206,10 +206,17 @@ export interface SpecialDef {
   metal: [string, string, string];
   edge: string;
   ribbon?: string;
+  /** Kupaların üst derecelerindeki süsler: defne, tepedeki mücevher, arkadaki hale. */
+  laurel?: string;
+  gem?: [string, string];
+  aura?: string;
+  /** Yalnız bir hesapta olabilir (veritabanında tekil dizin, `006_unique_specials.sql`). */
+  unique?: boolean;
   art?: string;
 }
 
 export const SPECIALS: SpecialDef[] = [
+  { id: "founder", name: { tr: "Kurucu", en: "Founder" }, desc: { tr: "Cubby'yi kurdu", en: "Founded Cubby" }, shape: "crest", field: "#2a0f3d", motif: "crown", metal: ["#fff6c9", "#f0c24b", "#9a6a12"], edge: "#4a2a06", laurel: "#f0c24b", gem: ["#f0d8ff", "#9b4dff"], aura: "#f0c24b", unique: true },
   { id: "dev", name: { tr: "Geliştirici", en: "Developer" }, desc: { tr: "Cubby'yi yapan ekipten", en: "On the team that makes Cubby" }, shape: "hex", field: "#0f3322", motif: "code", metal: ["#d6ffe4", "#3ccf73", "#167a45"], edge: "#0a3d22" },
   { id: "first", name: { tr: "İlk 100", en: "First 100" }, desc: { tr: "Cubby'ye ilk 100 kişi arasında katıldı", en: "Among the first 100 people on Cubby" }, shape: "rosette", field: "#5a1d1d", motif: "star", metal: ["#fff4b8", "#f0c24b", "#b07a1c"], edge: "#6e4a0c", ribbon: "#c9343b" },
   { id: "tester", name: { tr: "Test ekibi", en: "Tester" }, desc: { tr: "Yeni sürümleri herkesten önce denedi", en: "Tried new versions before everyone else" }, shape: "roundsq", field: "#1d2a3a", motif: "flask", metal: ["#ffffff", "#d3d9de", "#8d969e"], edge: "#525a61" },

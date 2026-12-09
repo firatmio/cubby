@@ -3,6 +3,7 @@ import { createAccount, type Account } from "./accounts.js";
 import { runAction, type Payload } from "./account-api.js";
 import type { Db } from "./db.js";
 import { LIMITS, emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
+import { SPECIALS } from "./emblems-data.js";
 import { testDb } from "./testdb.js";
 import { MemKv } from "./testkit.js";
 
@@ -100,6 +101,26 @@ describe("kupalar (PGlite)", () => {
     await d.query("insert into emblem_specials (account_id, special) values ($1, 'dev'), ($1, 'bilinmeyen')", [me.id]);
     expect((await emblemState(d, me.id)).specials.sort()).toEqual(["dev", "first"]);
     expect(await emblemsAt(d, me.id)).toBeGreaterThan(0);
+  });
+
+  test("tek sahipli rozet: Kurucu ikinci hesaba verilemez", async () => {
+    const me = await make("me");
+    const other = await make("other");
+    const grant = (id: string, special: string) =>
+      d.query("insert into emblem_specials (account_id, special) values ($1, $2)", [id, special]);
+    await grant(me.id, "founder");
+    await expect(grant(other.id, "founder")).rejects.toThrow();
+    // Tek sahipli olmayanlar herkese verilebilir.
+    await grant(me.id, "dev");
+    await grant(other.id, "dev");
+    expect((await emblemState(d, me.id)).specials).toContain("founder");
+    expect((await emblemState(d, other.id)).specials).not.toContain("founder");
+  });
+
+  test("tek sahipli rozetlerin hepsi tekil dizinde", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync(new URL("../db/006_unique_specials.sql", import.meta.url), "utf8");
+    for (const s of SPECIALS.filter((x) => x.unique)) expect(sql).toContain(`'${s.id}'`);
   });
 
   test("eylemler: report, me, shelf ve friends.list'te emblemsAt", async () => {
