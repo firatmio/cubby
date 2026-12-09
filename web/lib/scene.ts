@@ -104,8 +104,8 @@ const LAND: Record<SceneKind, Land> = {
       ["r", 14, "fern-snow"],
     ],
     props: [
-      ["l", 10, spruce(4, true)],
-      ["r", 11, spruce(5, true)],
+      ["l", 3, spruce(4, true)],
+      ["r", 8, spruce(5, true)],
     ],
   },
   dawn: {
@@ -113,7 +113,7 @@ const LAND: Record<SceneKind, Land> = {
     r: cols(HR, "grass-side", "dirt"),
     deco: [
       ["l", 0, "tuft"],
-      ["l", 7, "flower-red"],
+      ["l", 11, "flower-red"],
       ["l", 12, "flower-yellow"],
       ["l", 16, "tuft"],
       ["r", 0, "flower-yellow"],
@@ -122,8 +122,8 @@ const LAND: Record<SceneKind, Land> = {
       ["r", 17, "tuft"],
     ],
     props: [
-      ["l", 9, oak(3)],
-      ["r", 10, oak(2)],
+      ["l", 7, oak(3)],
+      ["r", 8, oak(2)],
     ],
   },
   mine: { l: cols(HL, "stone", "stone"), r: cols(HR, "stone", "stone"), deco: [], props: [] },
@@ -190,15 +190,23 @@ function half(kind: SceneKind, side: Side, peek: string): string {
   return `<div class="half ${side}">${html}${peek}</div>`;
 }
 
+/**
+ * Zemin nesneleri (ağaç, kaktüs…). Her biri yalnız kendi yarısına bütünüyle sığdığı genişlikte görünür;
+ * yoksa ortayı geçip öbür yarının farklı yükseklikteki zeminine biner.
+ */
 function props(kind: SceneKind): string {
-  return LAND[kind].props
-    .map(([side, col, blocks]) => {
+  const rules: string[] = [];
+  const html = LAND[kind].props
+    .map(([side, col, blocks], k) => {
       const base = height(kind, side, col);
+      const reach = (col + Math.max(...blocks.map(([dx]) => (side === "l" ? dx : -dx))) + 1) * B;
+      rules.push(`@media (max-width:${reach * 2 - 1}px){.scene .pr${k}{display:none}}`);
       return blocks
-        .map(([dx, dy, t]) => `<i class="prop" style="${pos(side, (col + (side === "l" ? dx : -dx)) * B)};bottom:${base + dy * B}px;background-image:url(${TEX}${t}.svg)"></i>`)
+        .map(([dx, dy, t]) => `<i class="prop pr${k}" style="${pos(side, (col + (side === "l" ? dx : -dx)) * B)};bottom:${base + dy * B}px;background-image:url(${TEX}${t}.svg)"></i>`)
         .join("");
     })
     .join("");
+  return rules.length ? `<style>${rules.join("")}</style>${html}` : html;
 }
 
 const grid = (pct: number) => `round(down,${pct}%,${B}px)`;
@@ -301,7 +309,7 @@ export const SCENE_CSS = `
 .peek{position:absolute;z-index:-1;animation:peek 7s ease-in-out infinite}
 .peek .face{border-radius:0}
 .peek.p2{animation-delay:-3.5s}
-@keyframes peek{0%,60%,100%{transform:translateY(22px)}70%,90%{transform:translateY(0)}}
+@keyframes peek{0%,60%,100%{transform:translateY(calc(100% + 24px))}70%,90%{transform:translateY(0)}}
 .egg{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .egg input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .egg .face{display:block;transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
