@@ -65,6 +65,7 @@ import {
   FRIEND_RULES,
   LOOKUP_RULES,
   PASSWORD_RULES,
+  STATUS_RULES,
   WEB_RULES,
   allowed,
   allowedKey,
@@ -377,8 +378,10 @@ export async function webPost(req: Request, op: string): Promise<Response> {
   if (!sameOrigin(req)) return json({ error: "forbidden" }, 403);
   const c = await context(req);
   const t = ACCOUNT_TEXT[c.lang];
-  if (!(await allowed(req, "web", WEB_RULES))) {
-    return op === "applogin.poll" ? json({ status: "pending" }) : html(loginPage(loginOptions(c, { error: "rate_limited" })), 429);
+  // Uygulamayla giriş bekleyen sayfa 2,5 sn'de bir sorar: kendi kovası olsun, formların sınırını tüketmesin.
+  const poll = op === "applogin.poll";
+  if (!(await allowed(req, poll ? "web-poll" : "web", poll ? STATUS_RULES : WEB_RULES))) {
+    return poll ? json({ status: "pending" }) : html(loginPage(loginOptions(c, { error: "rate_limited" })), 429);
   }
   const f = await readForm(req);
   if (!f) return html(loginPage(loginOptions(c, { error: "bad_request" })), 400);

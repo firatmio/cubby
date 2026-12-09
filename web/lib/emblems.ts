@@ -204,7 +204,7 @@ export function cabinetHtml(lang: Lang, s: EmblemState): string {
     const next =
       k === 4
         ? `<div class="next">${esc(t.top)}</div>`
-        : `<div class="next">${esc(t.next(k < 0 ? t.first : TIERS[k + 1].name[lang], nf.format(v), nf.format(nx)))}<span class="bar"><i style="width:${Math.min(100, (v / nx) * 100).toFixed(0)}%"></i></span></div>`;
+        : `<div class="next">${esc(t.next(k < 0 ? t.first : TIERS[k + 1].name[lang], nf.format(v), nf.format(nx)))}<span class="pbar"><i style="width:${Math.min(100, (v / nx) * 100).toFixed(0)}%"></i></span></div>`;
     return `<div class="tc"><span class="emb${k < 0 ? " off" : ""}">${trophyArt(tr, k)}</span><div><b>${esc(tr.name[lang])}</b><span class="src">${esc(t.source[tr.source])}</span><p>${esc(`${nf.format(v)} ${tr.unit[lang]}`)}</p><div class="ladder">${ladder}</div>${next}</div></div>`;
   }).join("");
   const specials = SPECIALS.filter((x) => s.specials.includes(x.id));
@@ -261,7 +261,7 @@ export const EMBLEM_STYLE = `
 .tc p{margin-top:4px;color:var(--text-2);font-size:14.5px}
 .ladder{display:flex;gap:6px;margin-top:12px}.ladder .emb{width:30px}.ladder .emb svg,.ladder .emb img{filter:none}
 .tc .next{margin-top:10px;color:var(--text-2);font-size:12.5px}
-.tc .next .bar{display:block;height:6px;margin-top:6px;overflow:hidden;border-radius:3px;background:var(--surface-3)}.tc .next .bar i{display:block;height:100%;background:var(--accent)}
+.tc .next .pbar{display:block;height:6px;margin-top:6px;overflow:hidden;border-radius:3px;background:var(--surface-3)}.tc .next .pbar i{display:block;height:100%;background:var(--accent)}
 .spec-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .sp{display:flex;gap:16px;align-items:center;padding:18px;border-radius:22px;background:var(--surface)}
 .sp .emb{flex:none;width:64px}.sp b{display:block;font-size:16px}.sp span{color:var(--text-2);font-size:13px}
