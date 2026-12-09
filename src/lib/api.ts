@@ -211,6 +211,14 @@ export interface FriendInvite {
   at: number;
 }
 
+/** Hesabın kupaları (`web/lib/emblems.ts` `EmblemState`) ve son değişim zamanı. */
+export interface EmblemsView {
+  progress: Record<string, number>;
+  specials: string[];
+  shelf: string[];
+  at: number;
+}
+
 export interface FriendsView {
   /** Bu cihaz bir Cubby hesabına bağlı. */
   account: boolean;
@@ -879,6 +887,9 @@ export const api = {
   deviceRemove: (target: string) => invoke<ProfileView>("device_remove", { target }),
   profileDelete: () => invoke<ProfileView>("profile_delete"),
   friendsView: (refresh: boolean) => invoke<FriendsView>("friends_view", { refresh }),
+  /** Hesap yoksa null. */
+  emblemsGet: () => invoke<EmblemsView | null>("emblems_get"),
+  emblemsSetShelf: (keys: string[]) => invoke<string[]>("emblems_set_shelf", { keys }),
   /** `accepted`: karşı taraf da istemişti, arkadaş olundu. */
   friendRequest: (handle: string) => invoke<"sent" | "accepted">("friend_request", { handle }),
   friendAccept: (account: string) => invoke<FriendsView>("friend_accept", { account }),

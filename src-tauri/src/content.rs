@@ -226,8 +226,13 @@ pub fn set_shader(config: &Path, file: Option<&str>) -> AppResult<()> {
 
 // ---- Veri paketleri ----
 
-/// Dünyanın veri paketi klasörü: `server.properties`'teki `level-name` (yoksa `world`).
+/// Dünyanın veri paketi klasörü.
 pub fn datapacks_dir(server_dir: &Path) -> PathBuf {
+    level_dir(server_dir).join("datapacks")
+}
+
+/// Dünyanın klasörü: `server.properties`'teki `level-name` (yoksa `world`).
+pub fn level_dir(server_dir: &Path) -> PathBuf {
     let level = Properties::load(server_dir)
         .ok()
         .and_then(|p| p.get("level-name").map(str::to_string))
@@ -235,7 +240,7 @@ pub fn datapacks_dir(server_dir: &Path) -> PathBuf {
         // Yol dışına çıkamasın: yalnız tek bir klasör adı.
         .filter(|l| !l.is_empty() && !l.contains(['/', '\\']) && l != ".." && l != ".")
         .unwrap_or_else(|| "world".into());
-    server_dir.join(level).join("datapacks")
+    server_dir.join(level)
 }
 
 #[cfg(test)]

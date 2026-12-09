@@ -1,0 +1,223 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding-bottom: var(--sp-6);
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.count {
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.head h2 {
+  font-size: var(--fs-md, 15px);
+  font-weight: 650;
+}
+
+.head span {
+  color: var(--text-3, var(--text-2));
+  font-size: var(--fs-sm);
+}
+
+/* ---- Amblem ---- */
+
+.art {
+  display: inline-block;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.art :global(svg),
+.art img {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+
+.art[data-off] :global(svg) {
+  filter: grayscale(1) brightness(0.42);
+  opacity: 0.6;
+}
+
+.art :global(.shine) {
+  transform: skewX(-20deg);
+}
+
+.card:hover:not(:disabled) .art :global(.shine),
+.slot:hover .art :global(.shine) {
+  transform: skewX(-20deg) translateX(260px);
+  transition: transform 0.9s ease;
+}
+
+.art :global(.glow) {
+  filter: blur(9px);
+  opacity: 0.4;
+}
+
+/* ---- Vitrin ---- */
+
+.shelf {
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 132px;
+  padding: var(--sp-3) var(--sp-2);
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.slot:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.slot[data-empty] {
+  cursor: default;
+  background: none;
+  border-style: dashed;
+  border-color: var(--line);
+}
+
+.slotName {
+  margin-top: var(--sp-2);
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slotSub {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.note {
+  min-height: 18px;
+  margin-top: var(--sp-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+/* ---- Kupalar ---- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--sp-3);
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.card:hover:not(:disabled) {
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.card[data-on] {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+}
+
+.name b {
+  font-size: var(--fs-md, 15px);
+  font-weight: 650;
+}
+
+.tier {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.value {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.bar {
+  display: block;
+  height: 5px;
+  margin-top: var(--sp-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.next {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}

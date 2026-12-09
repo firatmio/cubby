@@ -4,6 +4,7 @@ pub mod stats;
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -130,6 +131,8 @@ pub struct ServerHandle {
     stdin: tokio::sync::Mutex<Option<ChildStdin>>,
     /// Sunucunun çıktı satırları: bir komutun sonucunu bekleyenler için (ör. "Saved the game").
     lines: tokio::sync::broadcast::Sender<String>,
+    /// Yanıtı konsolda gösterilmeyecek, gönderilmiş sessiz komut sayısı (ör. boyut yoklaması).
+    quiet: AtomicU32,
 }
 
 impl ServerHandle {
@@ -147,6 +150,7 @@ impl ServerHandle {
             }),
             stdin: tokio::sync::Mutex::new(None),
             lines: tokio::sync::broadcast::channel(256).0,
+            quiet: AtomicU32::new(0),
         }
     }
 
@@ -461,6 +465,34 @@ impl ServerManager {
         }
         h.push_log(app, LogStream::System, format!("> {command}"));
         h.write_line(command).await
+    }
+
+    /// Konsola yazılmayan komut; yanıtı da (`log::entity_reply`) konsolda gösterilmez. Yalnız
+    /// çalışan sunucuya.
+    pub async fn send_quiet(&self, id: &str, command: &str) -> AppResult<()> {
+        let h = self
+            .get(id)
+            .filter(|h| h.status() == ServerStatus::Running)
+            .ok_or_else(|| AppError::msg(tx!("Sunucu çalışmıyor", "The server isn't running")))?;
+        h.quiet.fetch_add(1, Ordering::SeqCst);
+        h.write_line(command).await
+    }
+
+    /// Sunucunun çıktı satırları (çalışıyorsa).
+    pub fn subscribe(&self, id: &str) -> Option<tokio::sync::broadcast::Receiver<String>> {
+        self.get(id).map(|h| h.lines.subscribe())
+    }
+
+    /// Şu an oyundaki oyuncular.
+    pub fn players(&self, id: &str) -> Vec<String> {
+        self.get(id)
+            .map(|h| h.lock().players.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+
+    pub fn is_running(&self, id: &str) -> bool {
+        self.get(id)
+            .is_some_and(|h| h.status() == ServerStatus::Running)
     }
 
     pub fn is_active(&self, id: &str) -> bool {

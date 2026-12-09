@@ -659,6 +659,20 @@ function mockProfileSave(p: MockProfile) {
 }
 let mockPairPolls = 0;
 
+// Kupalar. localStorage.mockEmblems: "empty" (hiç kupa yok), "tierup" (birkaç saniye sonra derece
+// atlama bildirimi) ya da boş (dolu).
+const mockEmblemsMode = typeof localStorage !== "undefined" ? localStorage.getItem("mockEmblems") : null;
+let mockEmblemsUpSent = false;
+const mockEmblems =
+  mockEmblemsMode === "empty"
+    ? { progress: {} as Record<string, number>, specials: ["first"], shelf: [] as string[], at: 1 }
+    : {
+        progress: { miner: 87, explorer: 9, warrior: 640, dragon: 1, nether: 6, host: 3, night: 1, crowd: 5 } as Record<string, number>,
+        specials: ["first", "tester"],
+        shelf: ["first", "warrior", "miner"],
+        at: 1,
+      };
+
 // Arkadaşlar. localStorage.mockFriends: "empty" (hiç arkadaş yok) ya da boş (dolu liste).
 const fp = (id: string, handle: string, name: string, n: number, at?: number) => ({ id, handle, name, avatar: `/heads/preset-${n}.png`, ...(at ? { at } : {}) });
 const mockFriends = (() => {
@@ -1408,6 +1422,24 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       return args.id === "mock-2" ? { lastPlayedAt: null, totalMs: 0 } : { lastPlayedAt: Date.now() - 26 * HOUR, totalMs: 7.5 * HOUR };
     case "lan_address":
       return `192.168.1.24:${byId(args.id).port}`;
+    case "emblems_get": {
+      if (!mockProfileLoad().account) return null;
+      // Bir kez: birkaç saniye sonra Madenci derece atlar (bildirim).
+      if (mockEmblemsMode === "tierup" && !mockEmblemsUpSent) {
+        mockEmblemsUpSent = true;
+        setTimeout(() => {
+          const before = { ...mockEmblems.progress };
+          mockEmblems.progress = { ...before, miner: 104, explorer: 12 };
+          mockEmblems.at = Date.now();
+          emit("emblems://changed", { before, state: mockEmblems });
+        }, 4000);
+      }
+      return { ...mockEmblems };
+    }
+    case "emblems_set_shelf": {
+      mockEmblems.shelf = [...new Set(args.keys as string[])].slice(0, 6);
+      return mockEmblems.shelf;
+    }
     case "friends_view": {
       // Bir kez: birkaç saniye sonra yeni bir istek gelir (uygulama içi bildirim).
       if (!mockFriendsNewSent && mockFriends.friends.length) {

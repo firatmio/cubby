@@ -55,6 +55,8 @@ sys-locale = "0.3.2"
 keyring = { version = "3.6.3", features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
 tauri-plugin-updater = "2"
 tauri-plugin-notification = "2"
+# Gece kuşu kupası için yerel saat
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

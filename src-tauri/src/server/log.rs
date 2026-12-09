@@ -16,8 +16,40 @@ pub enum LogEvent {
 }
 
 /// Minecraft kullanıcı adı: 1–16 harf, rakam veya `_` (sohbet ve `[Server]` satırları elenir).
-fn is_player_name(s: &str) -> bool {
+pub fn is_player_name(s: &str) -> bool {
     (1..=16).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// `data get entity <ad> Dimension` yanıtı.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EntityReply {
+    /// Oyuncu ve boyutu (`minecraft:the_nether`; eski sürümlerde -1/0/1 sayıları da çevrilir).
+    Dimension { name: String, dim: String },
+    /// Oyuncu artık oyunda değil.
+    NotFound,
+}
+
+pub fn entity_reply(line: &str) -> Option<EntityReply> {
+    let msg = &line[line.find("]: ")? + 3..];
+    if msg.trim_end() == "No entity was found" {
+        return Some(EntityReply::NotFound);
+    }
+    let (name, rest) = msg.split_once(" has the following entity data: ")?;
+    if !is_player_name(name) {
+        return None;
+    }
+    let raw = rest.trim().trim_matches('"');
+    let dim = match raw {
+        "-1" | "-1i" => "minecraft:the_nether",
+        "0" | "0i" => "minecraft:overworld",
+        "1" | "1i" => "minecraft:the_end",
+        other if other.contains(':') && !other.contains(' ') => other,
+        _ => return None,
+    };
+    Some(EntityReply::Dimension {
+        name: name.to_string(),
+        dim: dim.to_string(),
+    })
 }
 
 /// `save-off` yanıtı (zaten kapalıysa da).

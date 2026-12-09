@@ -46,6 +46,7 @@ import {
 import { codeMail, emailLoginAvailable, mailConfigured, sendMail } from "./mail.js";
 import { finishOAuth, isProvider, PROVIDERS, providerEnabled, startOAuth, takeState, type Intent } from "./oauth.js";
 import { burnPasswordTime, hashPassword, passwordProblem, verifyPassword } from "./password.js";
+import { emblemState } from "./emblems-api.js";
 import { loadPreview } from "./preview.js";
 import { listedCodes } from "./profile.js";
 import {
@@ -310,12 +311,14 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       }
       if (!a.profilePublic && !own) {
         // Gizli profile de arkadaşlık isteği gönderilebilir (adı bilen biri).
-        return html(privateProfilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel }));
+        const emblems = await emblemState(c.d, a.id);
+        return html(privateProfilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel, emblems }));
       }
       const codes = await listedCodes(c.kv, a.id);
-      const [previews, fr] = await Promise.all([
+      const [previews, fr, emblems] = await Promise.all([
         Promise.all(codes.map((code) => loadPreview(code, { kv: c.kv, db: c.d }))),
         profileFriends(c.d, a.id, c.me?.id ?? null),
+        emblemState(c.d, a.id),
       ]);
       const worlds = codes.flatMap((code, i) => (previews[i] ? [{ code, preview: previews[i] }] : []));
       return html(
@@ -330,6 +333,7 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
           friendCount: fr.count,
           mutual: fr.mutual,
           mutualCount: fr.mutualCount,
+          emblems,
         }),
       );
     }

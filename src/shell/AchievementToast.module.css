@@ -1,0 +1,18 @@
+.art {
+  width: 24px;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.art :global(svg) {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -138,6 +138,18 @@ async fn read_lines(
         // Chunky saniyede bir ilerleme yazar; konsol bunlarla dolmasın (ilerleme kartta görünür).
         if matches!(stream, LogStream::Stdout) {
             let _ = h.lines.send(line.clone());
+            // Sessiz komutun yanıtı konsolda görünmez.
+            if super::log::entity_reply(&line).is_some()
+                && h.quiet
+                    .fetch_update(
+                        std::sync::atomic::Ordering::SeqCst,
+                        std::sync::atomic::Ordering::SeqCst,
+                        |n| n.checked_sub(1),
+                    )
+                    .is_ok()
+            {
+                continue;
+            }
         }
         if !matches!(event, Some(LogEvent::Chunky(ChunkyLine::Progress { .. }))) {
             h.push_log(&app, stream, line);

@@ -22,6 +22,8 @@
  * - `friends.invite {to, code, owner}`: arkadaşı kendi dünyana çağırır; `friends.dismiss {id}`.
  * - `friends.suggest {devices}`: dünyana katılmış cihazların hesapları.
  * - `presence.beat {state, world?}`, `presence.hide`: arkadaşlara görünen durum.
+ * - `emblems.report {world, players, host?}`: dünyadaki oyuncuların kupa değerleri (`lib/emblems-api.ts`).
+ * - `emblems.me`: kupalar, rozetler, vitrin; `emblems.shelf {keys}`: vitrini yazar.
  */
 
 import {
@@ -57,6 +59,7 @@ import {
   setPresence,
   suggestions,
 } from "./friends.js";
+import { emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
 import { attachInvite } from "./profile.js";
 import { isDevice, type SignedBase } from "./signed.js";
 
@@ -142,6 +145,9 @@ export const ACCOUNT_ACTIONS = [
   "friends.suggest",
   "presence.beat",
   "presence.hide",
+  "emblems.report",
+  "emblems.me",
+  "emblems.shelf",
 ] as const;
 
 /** Uygulamanın düzenli yokladığı eylemler: ayrı (geniş) hız sınırı kovası. */
@@ -212,6 +218,7 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
   }
   if (!me) return fail("no_account", 404);
   if (p.action.startsWith("friends.") || p.action.startsWith("presence.")) return friends(p, me, { db: d, kv, limit });
+  if (p.action.startsWith("emblems.")) return emblems(p, me, d);
 
   switch (p.action) {
     case "account.update": {
@@ -276,12 +283,31 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
+async function emblems(p: Payload, me: Account, d: Db): Promise<Reply> {
+  switch (p.action) {
+    case "emblems.report": {
+      if ((await report(d, me.id, p.device, p)) !== "ok") return fail("bad_request");
+      return ok({ ...(await emblemState(d, me.id)), at: await emblemsAt(d, me.id) });
+    }
+    case "emblems.me":
+      return ok({ ...(await emblemState(d, me.id)), at: await emblemsAt(d, me.id) });
+    case "emblems.shelf": {
+      const shelf = await setShelf(d, me.id, p.keys);
+      return shelf ? ok({ shelf }) : fail("bad_request");
+    }
+  }
+  return fail("bad_request");
+}
+
 async function friends(p: Payload, me: Account, { db: d, kv, limit }: Deps): Promise<Reply> {
   const now = nowSec();
   const done = (r: boolean) => (r ? ok({ ok: true }) : fail("not_found", 404));
   switch (p.action) {
-    case "friends.list":
-      return ok(await friendsOf(d, kv, me.id, now));
+    case "friends.list": {
+      // `emblemsAt`: kupalar değişince uygulama ayrıca sormadan fark eder (arkadaşın dünyasında kazanılan).
+      const [view, at] = await Promise.all([friendsOf(d, kv, me.id, now), emblemsAt(d, me.id)]);
+      return ok({ ...view, emblemsAt: at });
+    }
     case "friends.request": {
       const h = normalizeHandle(p.handle);
       if (!h) return fail("bad_handle");

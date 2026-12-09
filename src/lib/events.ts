@@ -1,5 +1,6 @@
 import { listen as tauriListen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store/appStore";
+import { tierUps, useEmblems } from "../store/emblemsStore";
 import { useFriends } from "../store/friendsStore";
 import {
   api,
@@ -10,6 +11,7 @@ import {
   type ProcessStats,
   type ServerStatus,
   type ConnectionView,
+  type EmblemsView,
   type JoinStatus,
   type ModProgress,
   type ClientStatus,
@@ -62,6 +64,8 @@ const EVENT_UPDATE = "update://state";
 const EVENT_FRIENDS_CHANGED = "friends://changed";
 const EVENT_FRIENDS_NEW = "friends://new";
 const EVENT_FRIENDS_OPEN = "friends://open";
+/** Hesabın kupaları değişti (achievements.rs): `before` önceki bilinen değerler ya da null. */
+const EVENT_EMBLEMS = "emblems://changed";
 /** Kısa davet kodu kendiliğinden yenilendi (join_cmds.rs). */
 export const EVENT_INVITE_SHORT = "invite://short";
 
@@ -159,6 +163,11 @@ export async function bindBackendEvents(): Promise<() => void> {
       if (store().page !== "friends") useFriends.getState().showToast(payload);
     }),
     listen(EVENT_FRIENDS_OPEN, () => store().setPage("friends")),
+    listen<{ before: Record<string, number> | null; state: EmblemsView }>(EVENT_EMBLEMS, ({ payload }) => {
+      const em = useEmblems.getState();
+      em.setView(payload.state);
+      if (payload.before) em.push(tierUps(payload.before, payload.state.progress));
+    }),
     // Davet linkine tıklandı: bekleyen daveti al, Katıl penceresini aç.
     listen(EVENT_INVITE, () => {
       api

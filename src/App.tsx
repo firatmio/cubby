@@ -11,7 +11,9 @@ import { PlayersSheet } from "./screens/players/PlayersSheet";
 import { HomeScreen } from "./screens/home/HomeScreen";
 import { SettingsPage } from "./screens/settings/SettingsPage";
 import { ConnectionSheet } from "./screens/connection/ConnectionSheet";
+import { AchievementsPage } from "./screens/achievements/AchievementsPage";
 import { FriendsPage } from "./screens/friends/FriendsPage";
+import { AchievementToast } from "./shell/AchievementToast";
 import { FriendsToast } from "./shell/FriendsToast";
 import { JoinDialog } from "./screens/join/JoinDialog";
 import { UpdateDialog, UpdatedToast } from "./shell/Update";
@@ -116,6 +118,7 @@ export default function App() {
                 play={<HomeScreen />}
                 discover={<DiscoverPage />}
                 friends={<FriendsPage />}
+                achievements={<AchievementsPage />}
                 settings={<SettingsPage />}
               />
             )}
@@ -130,6 +133,7 @@ export default function App() {
         <UpdateDialog />
         <UpdatedToast />
         <FriendsToast />
+        <AchievementToast />
         <AccountCelebration />
         <Welcome />
 

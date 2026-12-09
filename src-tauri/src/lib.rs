@@ -2,6 +2,7 @@
 #[macro_use]
 mod i18n;
 
+mod achievements;
 mod auth;
 mod boost;
 mod client;
@@ -249,6 +250,7 @@ pub fn run() {
                 shared::host::install(app.handle());
                 // Arkadaşlar: durum ve liste döngüsü (hesap, sunucular ve katılınan dünyalar hazır).
                 friends::install(app.handle(), &data);
+                achievements::install(app.handle(), &data);
 
                 app.manage(PendingInvite::default());
                 app.manage(mods_cmds::ModIcons::default());
@@ -316,6 +318,8 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            achievements::emblems_get,
+            achievements::emblems_set_shelf,
             identity_cmds::profile_view,
             identity_cmds::profile_prompt_seen,
             identity_cmds::handle_check,

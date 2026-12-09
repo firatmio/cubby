@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Compass, Gamepad2, LogIn, Plus, Settings, Users, type LucideIcon } from "lucide-react";
+import { Compass, Gamepad2, LogIn, Plus, Settings, Trophy, Users, type LucideIcon } from "lucide-react";
 import { mediaUrl, type Instance, type JoinedView } from "../lib/api";
 import { kindLabel } from "../lib/format";
 import { useT } from "../i18n";
@@ -204,6 +204,7 @@ export function Sidebar() {
         <NavItem page="play" icon={Gamepad2} label={t.pages.play} />
         <NavItem page="discover" icon={Compass} label={t.pages.discover} />
         <NavItem page="friends" icon={Users} label={t.friends.title} badge={badge} />
+        <NavItem page="achievements" icon={Trophy} label={t.achievements.title} />
       </nav>
 
       <div ref={fade} className={styles.worlds}>

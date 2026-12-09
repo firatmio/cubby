@@ -369,6 +369,9 @@ pub async fn poll(app: &AppHandle) -> AppResult<FriendsView> {
     }
     match call(app, "friends.list", json!({})).await {
         Ok(v) => {
+            if let Some(at) = v.get("emblemsAt").and_then(Value::as_u64) {
+                crate::achievements::on_friends_at(app, at);
+            }
             let list: FriendsList = serde_json::from_value(v)?;
             let (fresh, seen) = diff(&load_seen(&fr.seen_file), &list);
             save_seen(&fr.seen_file, &seen);
