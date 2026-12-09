@@ -87,6 +87,10 @@
     },
     {
       "source": "/download",
+      "destination": "/api/page?download=1"
+    },
+    {
+      "source": "/download/windows",
       "destination": "/api/download"
     },
     {

@@ -11,6 +11,7 @@ import { PRESETS } from "./handle.js";
 import { cells, escapeHtml as e, layout, statusLine } from "./html.js";
 import { newNonce } from "./http.js";
 import { DOWNLOAD_PATH, LOGO } from "./theme.js";
+import { SCENE_CSS, sceneHtml } from "./scene.js";
 import { cabinetHtml, EMBLEM_STYLE, shelfHtml, type EmblemState } from "./emblems.js";
 import type { Lang } from "./i18n.js";
 import type { Login } from "./logins.js";
@@ -109,31 +110,12 @@ function page(
   return layout(
     b.lang,
     { title: `${title} — Cubby`, desc: title, url: b.origin, image: `${b.origin}/icon.png`, noindex: true },
-    { style: STYLE + (scene ? SCENE_STYLE : "") + extraStyle, user: headerUser(b.me), script, plain: true },
-    scene ? `<div class="auth">${SCENE}<main class="page narrow">${body}</main></div>` : `<main class="page narrow wide">${body}</main>`,
+    { style: STYLE + (scene ? SCENE_CSS + SCENE_STYLE : "") + extraStyle, user: headerUser(b.me), script, plain: true },
+    scene ? `<div class="auth">${sceneHtml("night", b.lang)}<main class="page narrow">${body}</main></div>` : `<main class="page narrow wide">${body}</main>`,
   );
 }
 
-/**
- * Giriş ve ona bağlı sayfaların sahnesi: alacakaranlık gökyüzü, yıldızlar, piksel ay ve bulutlar,
- * süzülen skin kafaları ve altta piksel çimen. Yalnız süs; ekran okuyucudan gizli.
- */
-const FLOATERS: [number, string, string, number, number][] = [
-  // [preset, sol, üst, boyut, gecikme]
-  [0, "9%", "24%", 60, 0],
-  [2, "17%", "58%", 42, 1.4],
-  [4, "84%", "20%", 52, 0.7],
-  [6, "89%", "52%", 66, 2.1],
-  [1, "5%", "42%", 30, 2.8],
-  [5, "76%", "40%", 32, 3.4],
-];
-const SCENE = `<div class="scene" aria-hidden="true">
-<i class="stars"></i><i class="stars s2"></i><i class="moon"></i>
-<i class="cloud c1"></i><i class="cloud c2"></i>
-${FLOATERS.map(([n, l, t, size, d]) => `<span class="float" style="left:${l};top:${t};animation-delay:-${d}s">${head(presetUrl(n), size)}</span>`).join("")}
-<div class="ground">${[88, 104, 92, 80, 96, 112, 90].map((h, i) => `<b style="height:${h}px">${i === 1 || i === 5 ? `<em class="flower f${i}"></em>` : ""}</b>`).join("")}<span class="peek p1">${head(presetUrl(3), 56)}</span><span class="peek p2">${head(presetUrl(7), 46)}</span></div>
-</div>`;
-
+/** Giriş ve ona bağlı sayfaların biçemi; sahnenin kendisi `scene.ts`te. */
 const SCENE_STYLE = `
 .methods{position:relative}
 .pwtoggle{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -174,36 +156,7 @@ const SCENE_STYLE = `
 @keyframes land{from{opacity:0;transform:translate(-60px,-40px) rotate(-14deg)}}
 @keyframes ping{from{transform:scale(0)}}
 @media (max-width:420px){.otp.js .digits{gap:6px}.otp.js .digits span{font-size:24px;border-radius:12px}}
-.auth{position:relative;isolation:isolate;min-height:calc(100svh - 68px);overflow:hidden}
-.auth>.page{position:relative;z-index:1;min-height:calc(100svh - 68px);align-content:center;padding-bottom:150px}
-.scene{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,#1b1d33 0%,#2e2b4f 38%,#5a4467 66%,#b8737a 86%,#e3a27f 100%)}
-.scene i{position:absolute;display:block}
-.stars{inset:0 0 40% 0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 44% 26%,#fff,transparent),radial-gradient(1px 1px at 63% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 30%,#fff,transparent),radial-gradient(1px 1px at 91% 9%,#fff,transparent),radial-gradient(1px 1px at 6% 36%,#fff,transparent),radial-gradient(1px 1px at 54% 6%,#fff,transparent);opacity:.8;animation:tw 4s ease-in-out infinite}
-.stars.s2{background-image:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 36% 14%,#fff,transparent),radial-gradient(1px 1px at 58% 34%,#fff,transparent),radial-gradient(1.5px 1.5px at 80% 6%,#fff,transparent),radial-gradient(1px 1px at 96% 28%,#fff,transparent);animation-delay:-2s}
-@keyframes tw{50%{opacity:.35}}
-.moon{right:14%;top:9%;width:44px;height:44px;background:#f6ecc9;box-shadow:0 0 0 6px rgba(246,236,201,.12),0 0 60px rgba(246,236,201,.35);image-rendering:pixelated}
-.moon::after{content:"";position:absolute;left:10px;top:12px;width:9px;height:9px;background:#e3d6ab;box-shadow:16px 12px 0 -2px #e3d6ab,6px 20px 0 -3px #e3d6ab}
-.cloud{height:18px;background:rgba(255,255,255,.14);animation:drift 70s linear infinite}
-.cloud::before,.cloud::after{content:"";position:absolute;background:inherit}
-.cloud::before{left:18px;top:-12px;width:46px;height:12px}.cloud::after{left:36px;top:-22px;width:20px;height:10px}
-.cloud.c1{top:16%;left:-10%;width:110px}
-.cloud.c2{top:34%;left:-30%;width:150px;animation-duration:95s;animation-delay:-40s;opacity:.7}
-@keyframes drift{to{transform:translateX(130vw)}}
-.float{position:absolute;animation:bob 6s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(20,10,30,.45))}
-.float .head{border-radius:18%}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-14px) rotate(4deg)}}
-.ground{position:absolute;left:0;right:0;bottom:0;height:120px}
-.ground{display:flex;align-items:flex-end}
-.ground b{position:relative;flex:1;background:linear-gradient(#6cc04a 0 14px,#4f9a35 14px 24px,transparent 24px),radial-gradient(#5d3f26 30%,transparent 32%) 0 0/24px 24px,#7a5434;box-shadow:inset 0 -60px 60px -40px rgba(40,20,30,.5)}
-.flower{position:absolute;top:-14px;left:40%;width:4px;height:14px;background:#3f8a2a}
-.flower::before{content:"";position:absolute;left:-4px;top:-8px;width:12px;height:12px;background:#ff8fb1;box-shadow:inset 4px 4px 0 #ffd84d}
-.flower.f5{left:62%}.flower.f5::before{background:#ffd84d;box-shadow:inset 4px 4px 0 #fff}
-.peek{position:absolute;z-index:-1;animation:peek 7s ease-in-out infinite}
-.peek .head{border-radius:14%}
-.peek.p1{left:20%;bottom:80px}.peek.p2{right:22%;bottom:88px;animation-delay:-3.5s}
-@keyframes peek{0%,60%,100%{transform:translateY(22px)}70%,90%{transform:translateY(0)}}
 .auth .card{background:rgba(32,32,32,.9);backdrop-filter:blur(20px) saturate(1.2);border-color:rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(20,10,30,.55)}
-@media (max-width:700px){.float:nth-child(n+8){display:none}.float{opacity:.55}.float:nth-child(6),.float:nth-child(7){display:none}.moon{right:8%;top:5%}.auth>.page{padding-bottom:130px}}
 `;
 
 /** Üst çubuktaki kullanıcı çipi. */

@@ -1,8 +1,9 @@
 /**
  * Kök `/`: Cubby'nin tanıtım sitesi (`lib/site.ts`); `/privacy` (`?privacy=1`) gizlilik, `/terms`
- * (`?terms=1`) kullanım koşulları. Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
+ * (`?terms=1`) kullanım koşulları, `/download` (`?download=1`) indirme sayfası. Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
  */
 
+import { downloadPage } from "../lib/download-page.js";
 import { notFoundPage } from "../lib/html.js";
 import { hasSession, html, newNonce, originOf } from "../lib/http.js";
 import { langOf, rememberLang } from "../lib/i18n.js";
@@ -18,6 +19,7 @@ export async function GET(req: Request): Promise<Response> {
   const q = new URL(req.url).searchParams;
   if (q.has("notfound")) return html(notFoundPage(lang, origin, user), 404);
   if (q.has("privacy")) return rememberLang(req, html(privacyPage(lang, origin, user)));
+  if (q.has("download")) return rememberLang(req, html(downloadPage(lang, origin, await latestRelease(), user)));
   if (q.has("terms")) return rememberLang(req, html(termsPage(lang, origin, user)));
   const nonce = newNonce();
   return rememberLang(req, html(sitePage(lang, origin, await latestRelease(), nonce, user), 200, nonce));

@@ -13,6 +13,8 @@ export const REPO_URL = "https://github.com/firatmio/cubby";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 export const DOWNLOAD_PATH = "/download";
+/** Kurulum dosyasının kendisi (son sürüme yönlendirir). */
+export const DOWNLOAD_FILE = "/download/windows";
 /** Sitedeki tek iletişim adresi. */
 export const CONTACT = "contact@quacomes.com";
 
@@ -159,7 +161,7 @@ export function siteHeader(o: HeaderOptions): string {
   return `<header class="bar${o.over ? " over" : ""}">
 <a class="mark" href="/">${LOGO}<span>Cubby</span></a>
 <nav class="links" aria-label="${esc(t.menu)}">${links}</nav>
-<div class="end">${who}<a class="btn sm" href="${sectionHref("download", o.onHome)}">${esc(t.download)}</a></div>
+<div class="end">${who}<a class="btn sm" href="${DOWNLOAD_PATH}">${esc(t.download)}</a></div>
 </header>`;
 }
 
@@ -170,7 +172,7 @@ export function siteFooter(lang: Lang, path: string): string {
   return `<footer class="foot">
 <div class="fcols">
 <div class="fbrand"><a class="mark" href="/">${LOGO}<span>Cubby</span></a><p>${esc(t.tagline)}</p></div>
-${col(t.product, [a("/#features", t.nav.features), a("/#download", t.download), a("/#join", t.nav.join), a(RELEASES_URL, t.releaseNotes, true)])}
+${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a("/#join", t.nav.join), a(RELEASES_URL, t.releaseNotes, true)])}
 ${col(t.account, [a("/login", t.signIn), a("/login", t.signUp), a("/account", t.myAccount)])}
 ${col(t.legal, [a("/privacy", t.privacy), a("/terms", t.terms), a(LICENSE_URL, t.license, true)])}
 ${col(t.contact, [a(`mailto:${CONTACT}`, CONTACT), a(REPO_URL, "GitHub", true)])}

@@ -540,7 +540,7 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .jform.js .cells{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start;gap:10px;cursor:text}
 .jform.js .cells input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .cells span{display:grid;place-items:center;aspect-ratio:4/5;border-radius:18px;background:var(--surface);font-size:clamp(30px,3vw,46px);font-weight:700}
-.cells span.f{background:var(--surface-2)}.cells span.c{box-shadow:inset 0 0 0 2px var(--accent)}
+.cells span.full{background:var(--surface-2)}.cells span.c{box-shadow:inset 0 0 0 2px var(--accent)}
 .jform.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .jmsg{min-height:22px;margin-top:12px;color:var(--text-2);font-size:14.5px}.jmsg.err{color:var(--danger)}
 .try{margin-top:4px;color:var(--text-2);font-size:14.5px}
@@ -644,7 +644,7 @@ const say=(k,err)=>{msg.textContent=k?T[k]:"";msg.classList.toggle("err",!!err);
 const shake=()=>{form.classList.remove("shake");void form.offsetWidth;form.classList.add("shake");};
 const copy=(t)=>navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});
 const fmt=(c)=>c.slice(0,3)+"-"+c.slice(3);
-const render=()=>{const f=document.activeElement===input;cells.forEach((c,i)=>{c.textContent=code[i]||"";c.classList.toggle("f",!!code[i]);c.classList.toggle("c",f&&i===Math.min(code.length,5));});};
+const render=()=>{const f=document.activeElement===input;cells.forEach((c,i)=>{c.textContent=code[i]||"";c.classList.toggle("full",!!code[i]);c.classList.toggle("c",f&&i===Math.min(code.length,5));});};
 const hide=()=>{shown="";found.hidden=true;};
 input.addEventListener("input",()=>{
   clearInterval(demo);
