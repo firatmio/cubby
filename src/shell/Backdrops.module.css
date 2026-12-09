@@ -4,20 +4,24 @@
   overflow: hidden;
 }
 
-.strip {
-  display: flex;
-  width: 200%;
-  height: 100%;
+.layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 360ms ease,
+    visibility 0s linear 360ms;
 }
 
-.slot {
-  position: relative;
-  flex: 0 0 50%;
-  height: 100%;
+.layer[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 360ms ease;
 }
 
-/* Keşfet zemini: resim yok; dünyanın renginden sağ üstte ve sol altta yumuşak ışıltı. */
-.discover {
+/* Resimsiz zemin: dünyanın renginden sağ üstte ve sol altta yumuşak ışıltı. */
+.glow {
   position: absolute;
   inset: 0;
   background:

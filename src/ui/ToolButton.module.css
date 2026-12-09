@@ -1,0 +1,34 @@
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 36px;
+  padding: 0 var(--sp-4) 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    border-color 120ms;
+}
+
+.tool:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--glass) 70%, rgba(255, 255, 255, 0.12));
+  border-color: var(--line-strong);
+}
+
+.tool:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tool svg {
+  color: var(--text-2);
+}

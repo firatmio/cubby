@@ -155,10 +155,10 @@ export async function bindBackendEvents(): Promise<() => void> {
     // Arkadaşlar (friends.rs): liste değişti, yeni istek/davet geldi, bildirimden dönüldü.
     listen<FriendsView>(EVENT_FRIENDS_CHANGED, ({ payload }) => useFriends.getState().setView(payload)),
     listen<FriendsFresh>(EVENT_FRIENDS_NEW, ({ payload }) => {
-      // Panel zaten açıksa kısa bildirim gerekmez.
-      if (store().sheet !== "friends") useFriends.getState().showToast(payload);
+      // Arkadaşlar sayfası zaten açıksa kısa bildirim gerekmez.
+      if (store().page !== "friends") useFriends.getState().showToast(payload);
     }),
-    listen(EVENT_FRIENDS_OPEN, () => store().openSheet("friends")),
+    listen(EVENT_FRIENDS_OPEN, () => store().setPage("friends")),
     // Davet linkine tıklandı: bekleyen daveti al, Katıl penceresini aç.
     listen(EVENT_INVITE, () => {
       api

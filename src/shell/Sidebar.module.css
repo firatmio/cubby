@@ -1,0 +1,253 @@
+/* Sol kenar çubuğu: arkadaki kapağın üstünde koyu, buzlu cam. */
+.side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  width: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--sp-3) var(--sp-3);
+  background: color-mix(in srgb, #141414 78%, transparent);
+  backdrop-filter: var(--blur);
+  border-right: 1px solid var(--line);
+}
+
+:root[data-motion="simple"] .side,
+:root[data-motion="off"] .side {
+  background: #191919;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: calc(var(--titlebar-h) + var(--sp-4));
+  padding: var(--sp-2) var(--sp-2) 0;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.nav {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) 0 var(--sp-3);
+}
+
+/* Gezinme satırı: simge ve yazı; seçiliyken açık zemin ve vurgu renginde ince çizgi. */
+.item,
+.world,
+.profile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--sp-3);
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms;
+}
+
+.item:hover,
+.world:hover,
+.profile:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.item[aria-current="page"],
+.world[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}
+
+.item[aria-current="page"]::before,
+.world[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+
+.itemLabel {
+  flex: 1;
+}
+
+.badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--danger-fill);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.worlds {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 calc(-1 * var(--sp-3));
+  padding: 0 var(--sp-3) var(--sp-2);
+  border-top: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.heading {
+  padding: var(--sp-4) var(--sp-3) var(--sp-2);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.world {
+  min-height: 48px;
+  padding: 0 var(--sp-2);
+  gap: var(--sp-3);
+}
+
+/* Oyna dışındayken de seçili dünya belli olsun (Keşfet onun için açılır). */
+.world[data-selected]:not([aria-current]) .worldName {
+  color: var(--text);
+}
+
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #161616;
+}
+
+.friendMark {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #161616;
+  color: var(--text-2);
+}
+
+.worldText {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.worldName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.worldSub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 450;
+}
+
+.create {
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 550;
+}
+
+.add {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--sp-2);
+}
+
+.addButton {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: 34px;
+  padding: 0 var(--sp-3);
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms;
+}
+
+.addButton:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.addButton svg {
+  margin: 0 10px 0 9px;
+}
+
+.foot {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+
+.profile {
+  min-height: 48px;
+  padding: 0 var(--sp-2);
+}

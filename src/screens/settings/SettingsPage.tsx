@@ -1,22 +1,22 @@
 import { useEffect, useState } from "react";
-import { FolderOpen, RotateCcw } from "lucide-react";
+import { Download, ExternalLink, FolderOpen, Info, Palette, Pickaxe, RotateCcw, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { settingFrom, useMotion, type MotionSetting } from "../../lib/perf";
-import { api, errorMessage, pickExe, pickFolder, type AppSettings, type Launcher, type SettingsView } from "../../lib/api";
-import { useAppStore } from "../../store/appStore";
+import { api, errorMessage, openExternal, pickExe, pickFolder, type AppSettings, type Launcher, type SettingsView } from "../../lib/api";
+import { useAppStore, type SettingsSection } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { Input } from "../../ui/Input";
 import { PillTabs } from "../../ui/PillTabs";
 import { Select } from "../../ui/Select";
-import { Sheet } from "../../ui/Sheet";
+import { PageLayout } from "../../ui/PageLayout";
 import { Toggle } from "../../ui/Toggle";
 import { useProfile } from "../../store/profileStore";
 import { AccountCard } from "./AccountCard";
 import { ProfileCard } from "./ProfileCard";
 import { UpdateCard } from "./UpdateCard";
 import styles from "../instance/sections.module.css";
-import own from "./AppSettingsSheet.module.css";
+import own from "./SettingsPage.module.css";
 
 type LangChoice = "auto" | "tr" | "en";
 
@@ -141,10 +141,51 @@ function PlayerNameCard({ view, save }: { view: SettingsView; save: (s: AppSetti
   );
 }
 
-/** Uygulama geneli: dil, hesap, Minecraft klasörü ve ekran görüntülerinin kapak olarak kullanılması. */
-export function AppSettingsSheet() {
-  const open = useAppStore((s) => s.sheet === "settings");
-  const openSheet = useAppStore((s) => s.openSheet);
+const WEB = "https://cubby.quacomes.com";
+const SOURCE = "https://github.com/firatmio/cubby";
+const CONTACT = "contact@quacomes.com";
+
+const ICONS: Record<SettingsSection, LucideIcon> = {
+  account: UserRound,
+  friends: Users,
+  minecraft: Pickaxe,
+  appearance: Palette,
+  updates: Download,
+  about: Info,
+};
+
+/** Sürüm, bağlantılar ve lisans. */
+function About() {
+  const t = useT().settings;
+  const version = useAppStore((s) => s.update?.current ?? null);
+  const link = (label: string, url: string) => (
+    <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openExternal(url)}>
+      {label}
+    </Button>
+  );
+  return (
+    <Card title={`Cubby${version ? ` · ${t.version(version)}` : ""}`} description={t.aboutText}>
+      <div className={styles.row}>
+        {link(t.website, WEB)}
+        {link(t.source, SOURCE)}
+        {link(t.privacy, `${WEB}/privacy`)}
+        {link(`${t.contact}: ${CONTACT}`, `mailto:${CONTACT}`)}
+      </div>
+      <p className={styles.dim}>
+        {t.license} {t.notAffiliated}
+      </p>
+    </Card>
+  );
+}
+
+/**
+ * Ayarlar sayfası: solda bölümler (Hesap, Arkadaşlar, Minecraft, Görünüm, Güncellemeler, Hakkında),
+ * sağda seçili bölümün kartları.
+ */
+export function SettingsPage() {
+  const open = useAppStore((s) => s.page === "settings" && s.view === "home");
+  const section = useAppStore((s) => s.settingsSection);
+  const openSettings = useAppStore((s) => s.openSettings);
   const [view, setView] = useState<SettingsView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const t = useT();
@@ -177,12 +218,33 @@ export function AppSettingsSheet() {
     if (dir) await save({ ...view.settings, minecraftDir: dir });
   };
 
+  const sections: SettingsSection[] = ["account", ...(hasAccount ? (["friends"] as const) : []), "minecraft", "appearance", "updates", "about"];
+  // Hesap silinince Arkadaşlar bölümü kalkar.
+  const current = sections.includes(section) ? section : "account";
+
+  const aside = sections.map((id) => {
+    const Icon = ICONS[id];
+    return (
+      <button
+        key={id}
+        type="button"
+        className={own.navItem}
+        aria-current={id === current ? "page" : undefined}
+        onClick={() => openSettings(id)}
+      >
+        <Icon size={16} aria-hidden />
+        {t.settings.sections[id]}
+      </button>
+    );
+  });
+
   return (
-    <Sheet open={open} title={t.settings.title} onClose={() => openSheet(null)}>
+    <PageLayout title={t.settings.title} aside={aside}>
       {view && (
-        <div className={styles.stack}>
-          <ProfileCard />
-          {hasAccount && (
+        <div className={styles.stack} key={current}>
+          {current === "account" && <ProfileCard />}
+
+          {current === "friends" && (
             <Card title={t.friends.settingsTitle}>
               <Toggle
                 checked={!!view.settings.invisible}
@@ -198,80 +260,87 @@ export function AppSettingsSheet() {
               />
             </Card>
           )}
-          <Card title={t.settings.language} description={t.settings.languageText}>
-            <PillTabs<LangChoice>
-              tabs={[
-                { id: "auto", label: t.settings.langAuto },
-                { id: "tr", label: "Türkçe" },
-                { id: "en", label: "English" },
-              ]}
-              active={view.settings.language ?? "auto"}
-              onChange={(c) => save({ ...view.settings, language: c === "auto" ? null : c })}
-            />
-          </Card>
-          <Card title={t.motion.title} description={motionOff ? t.motion.offNote : t.motion.text}>
-            <PillTabs<MotionSetting>
-              tabs={[
-                { id: "auto", label: t.motion.auto },
-                { id: "full", label: t.motion.full },
-                { id: "simple", label: t.motion.simple },
-              ]}
-              active={settingFrom(view.settings.animations)}
-              onChange={(c) => save({ ...view.settings, animations: c === "auto" ? null : c })}
-            />
-          </Card>
-          <AccountCard />
-          <PlayerNameCard view={view} save={save} />
-          <Card>
-            <Toggle
-              checked={view.settings.useScreenshots}
-              onChange={(useScreenshots) => save({ ...view.settings, useScreenshots })}
-              label={t.settings.screenshots}
-              description={t.settings.screenshotsText}
-            />
-          </Card>
 
-          <Card>
-            <Toggle
-              checked={view.settings.clientSync}
-              onChange={(clientSync) => save({ ...view.settings, clientSync })}
-              label={t.settings.clientSync}
-              description={t.settings.clientSyncText}
-            />
-          </Card>
+          {current === "minecraft" && (
+            <>
+              <AccountCard />
+              <PlayerNameCard view={view} save={save} />
+              <LauncherCard view={view} save={save} />
+              <Card title={t.settings.mcFolder} description={t.settings.mcFolderText}>
+                <p className={own.path} title={view.minecraftDir ?? undefined}>
+                  {view.minecraftDir ?? t.settings.notFound}
+                </p>
+                {!view.screenshotsFound && <p className={styles.dim}>{t.settings.noScreenshots}</p>}
+                <div className={styles.row}>
+                  <Button size="sm" icon={FolderOpen} onClick={chooseDir}>
+                    {t.settings.change}
+                  </Button>
+                  {view.settings.minecraftDir && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={RotateCcw}
+                      onClick={() => save({ ...view.settings, minecraftDir: null })}
+                    >
+                      {t.settings.reset}
+                    </Button>
+                  )}
+                </div>
+              </Card>
+              <Card>
+                <Toggle
+                  checked={view.settings.clientSync}
+                  onChange={(clientSync) => save({ ...view.settings, clientSync })}
+                  label={t.settings.clientSync}
+                  description={t.settings.clientSyncText}
+                />
+              </Card>
+            </>
+          )}
 
-          <LauncherCard view={view} save={save} />
-          <Card
-            title={t.settings.mcFolder}
-            description={t.settings.mcFolderText}
-          >
-            <p className={own.path} title={view.minecraftDir ?? undefined}>
-              {view.minecraftDir ?? t.settings.notFound}
-            </p>
-            {!view.screenshotsFound && (
-              <p className={styles.dim}>{t.settings.noScreenshots}</p>
-            )}
-            <div className={styles.row}>
-              <Button size="sm" icon={FolderOpen} onClick={chooseDir}>
-                {t.settings.change}
-              </Button>
-              {view.settings.minecraftDir && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={RotateCcw}
-                  onClick={() => save({ ...view.settings, minecraftDir: null })}
-                >
-                  {t.settings.reset}
-                </Button>
-              )}
-            </div>
-          </Card>
-          <UpdateCard settings={view.settings} save={save} />
+          {current === "appearance" && (
+            <>
+              <Card title={t.settings.language} description={t.settings.languageText}>
+                <PillTabs<LangChoice>
+                  tabs={[
+                    { id: "auto", label: t.settings.langAuto },
+                    { id: "tr", label: "Türkçe" },
+                    { id: "en", label: "English" },
+                  ]}
+                  active={view.settings.language ?? "auto"}
+                  onChange={(c) => save({ ...view.settings, language: c === "auto" ? null : c })}
+                />
+              </Card>
+              <Card title={t.motion.title} description={motionOff ? t.motion.offNote : t.motion.text}>
+                <PillTabs<MotionSetting>
+                  tabs={[
+                    { id: "auto", label: t.motion.auto },
+                    { id: "full", label: t.motion.full },
+                    { id: "simple", label: t.motion.simple },
+                  ]}
+                  active={settingFrom(view.settings.animations)}
+                  onChange={(c) => save({ ...view.settings, animations: c === "auto" ? null : c })}
+                />
+              </Card>
+              <Card>
+                <Toggle
+                  checked={view.settings.useScreenshots}
+                  onChange={(useScreenshots) => save({ ...view.settings, useScreenshots })}
+                  label={t.settings.screenshots}
+                  description={t.settings.screenshotsText}
+                />
+              </Card>
+            </>
+          )}
+
+          {current === "updates" && <UpdateCard settings={view.settings} save={save} />}
+
+          {current === "about" && <About />}
+
           {error && <p className={styles.error}>{error}</p>}
         </div>
       )}
       {!view && error && <p className={styles.error}>{error}</p>}
-    </Sheet>
+    </PageLayout>
   );
 }

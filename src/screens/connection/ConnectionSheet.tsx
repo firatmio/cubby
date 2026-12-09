@@ -209,7 +209,7 @@ function ProfileListing({ instance }: { instance: Instance }) {
 function InviteFriends({ instance }: { instance: Instance }) {
   const account = useProfile((s) => s.state?.account ?? null);
   const view = useFriends((s) => s.view);
-  const openSheet = useAppStore((s) => s.openSheet);
+  const setPage = useAppStore((s) => s.setPage);
   const [busy, setBusy] = useState<string | null>(null);
   const [sent, setSent] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -235,7 +235,7 @@ function InviteFriends({ instance }: { instance: Instance }) {
     <section className={styles.friends}>
       <div className={styles.friendsHead}>
         <h3>{t.inviteFriends}</h3>
-        <button type="button" className={styles.quiet} onClick={() => openSheet("friends")}>
+        <button type="button" className={styles.quiet} onClick={() => setPage("friends")}>
           {t.openFriends}
         </button>
       </div>

@@ -24,6 +24,7 @@ export function PlayersSheet() {
   const fade = useScrollFade();
   const open = useAppStore((s) => s.sheet === "players");
   const openSheet = useAppStore((s) => s.openSheet);
+  const openWorld = useAppStore((s) => s.openWorld);
   const instance = useSelected();
   const { status, players, rejected } = useServer(instance?.id ?? null);
   const running = status === "running";
@@ -312,7 +313,7 @@ export function PlayersSheet() {
           <section className={styles.section}>
             <p className={styles.hint}>
               {view.offlineMode ? t.offlineOn : t.premiumOnly}{" "}
-              <button type="button" className={styles.link} onClick={() => openSheet("world")}>
+              <button type="button" className={styles.link} onClick={() => openWorld("access")}>
                 {t.changeInWorld}
               </button>
             </p>

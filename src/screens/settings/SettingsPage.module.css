@@ -1,0 +1,48 @@
+.path {
+  overflow: hidden;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius);
+  background: #232323;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+
+/* Kartın içinde kutu görünsün: kartla aynı zemin olmasın. */
+.nameInput {
+  background: var(--surface-2);
+}
+
+/* Bölüm menüsü (sayfanın solu). */
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: 38px;
+  padding: 0 var(--sp-3);
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    color 120ms;
+}
+
+.navItem:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.navItem[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}

@@ -50,7 +50,7 @@ export function JoinDialog() {
   const initial = useAppStore((s) => s.joinDialog);
   const openJoin = useAppStore((s) => s.openJoin);
   const upsertJoined = useAppStore((s) => s.upsertJoined);
-  const openSheet = useAppStore((s) => s.openSheet);
+  const openSettings = useAppStore((s) => s.openSettings);
   const instances = useAppStore((s) => s.instances);
 
   const [code, setCode] = useState("");
@@ -233,7 +233,10 @@ export function JoinDialog() {
               ) : (
                 <Item ok={false}>
                   {t.noMcDir}{" "}
-                  <button type="button" className={styles.link} onClick={() => openSheet("settings")}>
+                  <button type="button" className={styles.link} onClick={() => {
+                      close();
+                      openSettings("minecraft");
+                    }}>
                     {t.pickInSettings}
                   </button>
                 </Item>

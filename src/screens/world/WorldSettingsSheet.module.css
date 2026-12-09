@@ -1,3 +1,16 @@
+.tabs {
+  margin-bottom: var(--sp-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .scroll {
   flex: 1;
   min-height: 0;
@@ -14,30 +27,6 @@
   margin-bottom: var(--sp-3);
   border-radius: var(--radius-card);
   background: var(--surface);
-}
-
-.advanced {
-  overflow: hidden;
-}
-
-.disclosure {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin: 0 0 var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.disclosure:hover {
-  background: var(--hover);
-  color: var(--text);
 }
 
 .warn {

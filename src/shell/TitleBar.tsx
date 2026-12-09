@@ -1,25 +1,28 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Copy, Minus, Settings, Square, X } from "lucide-react";
+import { Copy, Minus, Square, X } from "lucide-react";
 import { IS_MOCK } from "../lib/api";
 import { useAppStore } from "../store/appStore";
 import { IconButton } from "../ui/IconButton";
 import { useT } from "../i18n";
-import { PageSwitch } from "./PageSwitch";
-import { FriendsButton } from "./FriendsButton";
-import { ProfileButton } from "./ProfileButton";
 import { UpdatePill } from "./Update";
 import styles from "./TitleBar.module.css";
 
 /** Pencere işlemleri; tarayıcıdaki mock modunda etkisiz. */
 const win = () => (IS_MOCK ? null : getCurrentWindow());
 
+/** Boş yerden sürükleme, çift tıklayınca büyütme (başlık çubuğu ve kenar çubuğunun üstü). */
+export function dragWindow(e: MouseEvent) {
+  if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, input")) return;
+  if (e.detail === 2) win()?.toggleMaximize().catch(console.error);
+  else win()?.startDragging().catch(console.error);
+}
+
 /**
- * Kendi başlık çubuğumuz: boş yerden sürüklenir, çift tıklayınca büyür/geri döner;
- * küçült, büyüt ve kapat düğmeleri. (Tauri'nin drag-region davranışının aynısı, elle.)
+ * Kendi başlık çubuğumuz: boş yerden sürüklenir, çift tıklayınca büyür/geri döner; güncelleme hapı,
+ * küçült, büyüt ve kapat. Ana görünümde kenar çubuğunun sağında kalır (adı orada yazar).
  */
 export function TitleBar() {
-  const openSheet = useAppStore((s) => s.openSheet);
   const home = useAppStore((s) => s.view === "home");
   const t = useT().titleBar;
   const [maximized, setMaximized] = useState(false);
@@ -35,21 +38,11 @@ export function TitleBar() {
     return () => un?.();
   }, []);
 
-  const onMouseDown = (e: MouseEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
-    if (e.detail === 2) win()?.toggleMaximize().catch(console.error);
-    else win()?.startDragging().catch(console.error);
-  };
-
   return (
-    <header className={styles.bar} onMouseDown={onMouseDown}>
-      <span className={styles.name}>Cubby</span>
-      {home && <PageSwitch />}
+    <header className={styles.bar} data-home={home || undefined} onMouseDown={dragWindow}>
+      {!home && <span className={styles.name}>Cubby</span>}
       <div className={styles.actions}>
         <UpdatePill />
-        <FriendsButton />
-        <ProfileButton />
-        <IconButton icon={Settings} label={t.settings} size="sm" variant="ghost" tipBelow onClick={() => openSheet("settings")} />
         <IconButton icon={Minus} label={t.minimize} size="sm" variant="ghost" tipBelow onClick={() => win()?.minimize()} />
         <IconButton
           icon={maximized ? Copy : Square}

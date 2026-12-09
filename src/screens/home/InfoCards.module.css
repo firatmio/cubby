@@ -30,7 +30,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  width: clamp(204px, 15vw, 270px);
+  width: clamp(220px, 19vw, 290px);
   min-width: 0;
   padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-3);
   border: none;

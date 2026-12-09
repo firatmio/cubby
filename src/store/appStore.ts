@@ -31,14 +31,19 @@ const MAX_LOG_LINES = 5000;
 /** Tam ekran görünüm: dünyalar (ana ekran) ya da yeni dünya kurulumu. */
 export type View = "home" | "setup";
 
-/** Ana görünümdeki iki sayfa: dünyalar (Oyna) ve seçili dünya için içerik (Keşfet). */
-export type Page = "play" | "discover";
+/** Kenar çubuğundaki sayfalar: seçili dünya (Oyna), içerik (Keşfet), Arkadaşlar ve Ayarlar. */
+export type Page = "play" | "discover" | "friends" | "settings";
+
+/** Ayarlar sayfasının bölümleri. */
+export type SettingsSection = "account" | "friends" | "minecraft" | "appearance" | "updates" | "about";
 
 /** Keşfet'in sekmeleri: içerik türleri. */
 export type DiscoverTab = ContentKind;
 
 /** Sağdan kayan paneller. */
-export type SheetName = "advanced" | "cover" | "settings" | "players" | "world" | "connection" | "friends";
+export type SheetName = "cover" | "players" | "world" | "connection";
+/** Dünya ayarları panelinin sekmeleri. */
+export type WorldTab = "general" | "performance" | "access" | "properties" | "java" | "console" | "files";
 
 export interface ServerRuntime {
   status: ServerStatus;
@@ -80,10 +85,11 @@ interface AppStore {
   /** Hızlandırıcı durumu (Performans kartı, çöküş hapı). */
   boost: Record<string, BoostView>;
   setBoost: (id: string, boost: BoostView) => void;
-  /** Dünya ayarları açılınca Performans bölümüne kaydırılsın (zorlanma hapından gelince). */
-  worldFocus: "performance" | null;
+  /** Dünya ayarlarında seçili sekme; `openWorld` paneli istenen sekmede açar. */
+  worldTab: WorldTab;
+  setWorldTab: (tab: WorldTab) => void;
+  openWorld: (tab?: WorldTab) => void;
   openWorldPerformance: () => void;
-  clearWorldFocus: () => void;
   updateDialog: boolean;
   openUpdate: (open: boolean) => void;
 
@@ -92,6 +98,9 @@ interface AppStore {
 
   page: Page;
   setPage: (page: Page) => void;
+  settingsSection: SettingsSection;
+  /** Ayarlar sayfasını (isteğe bağlı bir bölümüyle) açar. */
+  openSettings: (section?: SettingsSection) => void;
   discoverTab: DiscoverTab;
   setDiscoverTab: (tab: DiscoverTab) => void;
   /** Keşfet'i bir sekmesiyle açar (eski "Modlar" paneli yerine). */
@@ -194,9 +203,10 @@ export const useAppStore = create<AppStore>((set, get) => {
     boost: {},
     setBoost: (id, boost) => set((st) => ({ boost: { ...st.boost, [id]: boost } })),
     setPregen: (id, pregen) => set((st) => ({ pregen: { ...st.pregen, [id]: pregen } })),
-    worldFocus: null,
-    openWorldPerformance: () => set({ worldFocus: "performance", sheet: "world" }),
-    clearWorldFocus: () => set({ worldFocus: null }),
+    worldTab: "general",
+    setWorldTab: (worldTab) => set({ worldTab }),
+    openWorld: (tab = "general") => set({ worldTab: tab, sheet: "world" }),
+    openWorldPerformance: () => set({ worldTab: "performance", sheet: "world" }),
     updateDialog: false,
     openUpdate: (updateDialog) => set({ updateDialog }),
 
@@ -205,6 +215,9 @@ export const useAppStore = create<AppStore>((set, get) => {
 
     page: "play",
     setPage: (page) => set({ page, sheet: null }),
+    settingsSection: "account",
+    openSettings: (section) =>
+      set((st) => ({ page: "settings", sheet: null, settingsSection: section ?? st.settingsSection })),
     discoverTab: "mod",
     setDiscoverTab: (discoverTab) => set({ discoverTab }),
     openDiscover: (discoverTab) => set({ page: "discover", discoverTab, sheet: null }),

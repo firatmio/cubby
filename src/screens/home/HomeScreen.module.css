@@ -1,9 +1,16 @@
 .home {
   position: absolute;
   inset: 0;
-  padding: var(--sp-4) var(--edge) var(--edge);
+  padding: var(--sp-8) var(--sp-8) var(--sp-8);
   display: flex;
   flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-height: 36px;
 }
 
 .hero {

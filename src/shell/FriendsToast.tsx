@@ -5,40 +5,17 @@ import { useT } from "../i18n";
 import { formatCode } from "../lib/inviteCode";
 import { spring } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
-import { useFriends, useFriendsBadge } from "../store/friendsStore";
-import { useProfile } from "../store/profileStore";
+import { useFriends } from "../store/friendsStore";
 import { PersonAvatar } from "../ui/Avatar";
-import styles from "./FriendsButton.module.css";
+import styles from "./FriendsToast.module.css";
 import toast from "./Update.module.css";
-
-/** Başlık çubuğunda Arkadaşlar; rozet = gelen istekler + görülmemiş davetler. */
-export function FriendsButton() {
-  const t = useT().friends;
-  const openSheet = useAppStore((s) => s.openSheet);
-  const badge = useFriendsBadge();
-  const hasAccount = useProfile((s) => !!s.state?.account);
-  const load = useFriends((s) => s.load);
-
-  // Açılışta döngünün son aldığı liste (döngü sonra `friends://changed` ile günceller).
-  useEffect(() => {
-    if (hasAccount) load(false).catch(console.error);
-  }, [hasAccount, load]);
-
-  const label = badge > 0 ? `${t.button} · ${t.badge(badge)}` : t.button;
-  return (
-    <button type="button" className={styles.button} aria-label={label} title={label} onClick={() => openSheet("friends")}>
-      <Users size={15} aria-hidden />
-      {badge > 0 && <span className={styles.badge}>{badge > 9 ? "9+" : badge}</span>}
-    </button>
-  );
-}
 
 /** Yeni istek ya da davet gelince üstte kısa bildirim. */
 export function FriendsToast() {
   const t = useT().friends;
   const fresh = useFriends((s) => s.toast);
   const show = useFriends((s) => s.showToast);
-  const openSheet = useAppStore((s) => s.openSheet);
+  const setPage = useAppStore((s) => s.setPage);
   const openJoin = useAppStore((s) => s.openJoin);
 
   useEffect(() => {
@@ -85,7 +62,7 @@ export function FriendsToast() {
               className={toast.toastLink}
               onClick={() => {
                 show(null);
-                openSheet("friends");
+                setPage("friends");
               }}
             >
               {t.see}

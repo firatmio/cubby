@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
+import { createPortal } from "react-dom";
 import { Download, Hourglass, ListPlus, Network, Play, Power, RefreshCw, Send, Square, Trash2 } from "lucide-react";
 import { api, errorMessage, type JoinedView, type JoinStatus, type LaunchResult, type SharedProgress } from "../../lib/api";
 import { listen } from "../../lib/events";
@@ -11,7 +12,7 @@ import { rise, stagger } from "../../lib/motion";
 import { useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
-import { IconButton } from "../../ui/IconButton";
+import { ToolButton } from "../../ui/ToolButton";
 import hero from "../home/Hero.module.css";
 import { CopyButton, InfoDock, InfoItem } from "../home/InfoCards";
 import bar from "../home/ActionBar.module.css";
@@ -111,7 +112,7 @@ export function JoinedCards({ view }: { view: JoinedView }) {
 }
 
 /** Sağ alt: yenile, listeye yeniden ekle, kaldır; ana buton "Oyna". */
-export function JoinedActions({ view }: { view: JoinedView }) {
+export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HTMLElement | null }) {
   const upsertJoined = useAppStore((s) => s.upsertJoined);
   const removeJoinedLocal = useAppStore((s) => s.removeJoinedLocal);
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
@@ -243,26 +244,34 @@ export function JoinedActions({ view }: { view: JoinedView }) {
           {st.closeMine}
         </Button>
       )}
-      <div className={bar.buttons}>
-        <IconButton
-          icon={RefreshCw}
-          label={t.joined.refresh}
-          disabled={busy !== null}
-          onClick={() => run("refresh", async () => upsertJoined(await api.refreshJoined(id)))}
-        />
-        <IconButton
-          icon={ListPlus}
-          label={t.joined.readd}
-          disabled={busy !== null}
-          onClick={() =>
-            run("readd", async () => {
-              await api.readdServerEntry(id, false);
-              setMessage({ tone: "info", text: t.joined.readded });
-            })
-          }
-        />
-        <IconButton icon={Trash2} label={t.joined.removeFromList} disabled={busy !== null} onClick={() => setConfirmRemove(true)} />
-      </div>
+      {toolbar &&
+        createPortal(
+          <>
+            <ToolButton
+              icon={RefreshCw}
+              disabled={busy !== null}
+              onClick={() => run("refresh", async () => upsertJoined(await api.refreshJoined(id)))}
+            >
+              {t.joined.refresh}
+            </ToolButton>
+            <ToolButton
+              icon={ListPlus}
+              disabled={busy !== null}
+              onClick={() =>
+                run("readd", async () => {
+                  await api.readdServerEntry(id, false);
+                  setMessage({ tone: "info", text: t.joined.readded });
+                })
+              }
+            >
+              {t.joined.readd}
+            </ToolButton>
+            <ToolButton icon={Trash2} disabled={busy !== null} onClick={() => setConfirmRemove(true)}>
+              {t.joined.removeFromList}
+            </ToolButton>
+          </>,
+          toolbar,
+        )}
 
       {askDownload && (
         <Dialog

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Hourglass, ImageIcon, LogIn, Play, Settings2, Square, Users, Wrench } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Hourglass, ImageIcon, LogIn, Play, Send, Settings2, Square, Users } from "lucide-react";
 import { api, errorMessage, type Instance } from "../../lib/api";
 import { useT } from "../../i18n";
 import { launchNotice } from "../../lib/launchNotice";
 import { useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
-import { IconButton } from "../../ui/IconButton";
+import { ToolButton } from "../../ui/ToolButton";
 import { SplitButton } from "../../ui/SplitButton";
 import { NoticeBar } from "./NoticeBar";
 import { useGameNotice, type GameNotice } from "./useGameNotice";
@@ -35,8 +36,10 @@ function saveMode(id: string, mode: StartMode) {
 
 /** Sağ alt: üstte ana eylem (Başlat/Durdur), altında ikincil yuvarlak butonlar. Dar kalsın ki
  *  soldaki bilgi kartları sıkışmasın. */
-export function ActionBar({ instance }: { instance: Instance }) {
+/** `toolbar`: dünya araçlarının taşındığı yer (Oyna'nın üstü). */
+export function ActionBar({ instance, toolbar }: { instance: Instance; toolbar: HTMLElement | null }) {
   const openSheet = useAppStore((s) => s.openSheet);
+  const openWorld = useAppStore((s) => s.openWorld);
   const t = useT().home;
   const startOptions = [
     { id: "join" as const, label: t.startAndJoin, icon: LogIn },
@@ -112,12 +115,24 @@ export function ActionBar({ instance }: { instance: Instance }) {
           }}
         />
       )}
-      <div className={styles.buttons}>
-        <IconButton icon={Users} label={t.players} onClick={() => openSheet("players")} />
-        <IconButton icon={Settings2} label={t.worldSettings} onClick={() => openSheet("world")} />
-        <IconButton icon={ImageIcon} label={t.cover} onClick={() => openSheet("cover")} />
-        <IconButton icon={Wrench} label={t.advanced} onClick={() => openSheet("advanced")} />
-      </div>
+      {toolbar &&
+        createPortal(
+          <>
+            <ToolButton icon={Users} onClick={() => openSheet("players")}>
+              {t.players}
+            </ToolButton>
+            <ToolButton icon={Settings2} onClick={() => openWorld()}>
+              {t.worldSettings}
+            </ToolButton>
+            <ToolButton icon={Send} onClick={() => openSheet("connection")}>
+              {t.inviteShort}
+            </ToolButton>
+            <ToolButton icon={ImageIcon} onClick={() => openSheet("cover")}>
+              {t.cover}
+            </ToolButton>
+          </>,
+          toolbar,
+        )}
       {control.dialogs}
     </div>
   );

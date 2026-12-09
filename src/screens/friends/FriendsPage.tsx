@@ -12,10 +12,10 @@ import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
 import { IconButton } from "../../ui/IconButton";
-import { Sheet } from "../../ui/Sheet";
+import { PageLayout } from "../../ui/PageLayout";
 import { HandleInput } from "../../shell/Welcome";
 import { joinCode, presenceLine, sortFriends, useFriendHandle } from "./friendsLib";
-import styles from "./FriendsSheet.module.css";
+import styles from "./FriendsPage.module.css";
 
 /** Bir işin hatasını panelin altında gösterir; işi bitince görünümü günceller. */
 function useRun() {
@@ -270,9 +270,8 @@ function Suggestions({ friends }: { friends: FriendsView }) {
 }
 
 /** Arkadaşlar: ekleme, davetler, istekler, liste ve öneriler. */
-export function FriendsSheet() {
-  const open = useAppStore((s) => s.sheet === "friends");
-  const openSheet = useAppStore((s) => s.openSheet);
+export function FriendsPage() {
+  const open = useAppStore((s) => s.page === "friends" && s.view === "home");
   const openJoin = useAppStore((s) => s.openJoin);
   const account = useProfile((s) => s.state?.account ?? null);
   const openWelcome = useProfile((s) => s.openWelcome);
@@ -295,10 +294,8 @@ export function FriendsSheet() {
     if (open) markSeen();
   }, [open, view, markSeen]);
 
-  const close = () => openSheet(null);
-
   return (
-    <Sheet open={open} title={t.title} subtitle={account ? `@${account.handle}` : undefined} onClose={close}>
+    <PageLayout title={t.title} subtitle={account ? `@${account.handle}` : undefined}>
       {!account ? (
         <EmptyState
           icon={Users}
@@ -308,19 +305,13 @@ export function FriendsSheet() {
             <div className={styles.row}>
               <Button
                 variant="primary"
-                onClick={() => {
-                  close();
-                  openWelcome("create");
-                }}
+                onClick={() => openWelcome("create")}
               >
                 {t.createProfile}
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => {
-                  close();
-                  openWelcome("pair");
-                }}
+                onClick={() => openWelcome("pair")}
               >
                 {t.haveAccount}
               </Button>
@@ -328,7 +319,8 @@ export function FriendsSheet() {
           }
         />
       ) : (
-        <div className={styles.stack}>
+        <div className={styles.columns}>
+          <div className={styles.stack}>
           {view?.offline && <p className={styles.dim}>{t.offline}</p>}
           <AddFriend own={account.handle} onDone={() => load(false).catch(console.error)} />
 
@@ -392,16 +384,6 @@ export function FriendsSheet() {
             </section>
           )}
 
-          <section className={styles.card}>
-            <h3>
-              {t.list}
-              {view && view.friends.length > 0 && <span className={styles.count}>{view.friends.length}</span>}
-            </h3>
-            {view && view.friends.length === 0 && <p className={styles.dim}>{t.empty}</p>}
-            {view &&
-              sortFriends(view.friends).map((f) => <FriendRow key={f.id} friend={f} onRemove={() => setRemoving(f)} />)}
-          </section>
-
           {view && view.outgoing.length > 0 && (
             <section className={styles.card}>
               <h3>{t.outgoing}</h3>
@@ -423,6 +405,19 @@ export function FriendsSheet() {
 
           {view && <Suggestions friends={view} />}
           {error && <p className={styles.bad}>{error}</p>}
+          </div>
+
+          <div className={styles.stack}>
+          <section className={styles.card}>
+            <h3>
+              {t.list}
+              {view && view.friends.length > 0 && <span className={styles.count}>{view.friends.length}</span>}
+            </h3>
+            {view && view.friends.length === 0 && <p className={styles.dim}>{t.empty}</p>}
+            {view &&
+              sortFriends(view.friends).map((f) => <FriendRow key={f.id} friend={f} onRemove={() => setRemoving(f)} />)}
+          </section>
+          </div>
         </div>
       )}
 
@@ -449,6 +444,6 @@ export function FriendsSheet() {
           <p>{t.removeText}</p>
         </Dialog>
       )}
-    </Sheet>
+    </PageLayout>
   );
 }

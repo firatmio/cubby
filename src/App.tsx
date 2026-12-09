@@ -6,14 +6,13 @@ import { bindBackendEvents } from "./lib/events";
 import { KIND_COLORS, accentOf } from "./lib/format";
 import { screen } from "./lib/motion";
 import { settingFrom, useMotion, useMotionLevel } from "./lib/perf";
-import { AdvancedSheet } from "./screens/advanced/AdvancedSheet";
 import { CoverSheet } from "./screens/cover/CoverSheet";
 import { PlayersSheet } from "./screens/players/PlayersSheet";
 import { HomeScreen } from "./screens/home/HomeScreen";
-import { AppSettingsSheet } from "./screens/settings/AppSettingsSheet";
+import { SettingsPage } from "./screens/settings/SettingsPage";
 import { ConnectionSheet } from "./screens/connection/ConnectionSheet";
-import { FriendsSheet } from "./screens/friends/FriendsSheet";
-import { FriendsToast } from "./shell/FriendsButton";
+import { FriendsPage } from "./screens/friends/FriendsPage";
+import { FriendsToast } from "./shell/FriendsToast";
 import { JoinDialog } from "./screens/join/JoinDialog";
 import { UpdateDialog, UpdatedToast } from "./shell/Update";
 import { DiscoverPage } from "./screens/discover/DiscoverPage";
@@ -22,6 +21,7 @@ import { WorldSettingsSheet } from "./screens/world/WorldSettingsSheet";
 import { AccountCelebration } from "./shell/AccountCelebration";
 import { Backdrops } from "./shell/Backdrops";
 import { Pages } from "./shell/Pages";
+import { Sidebar } from "./shell/Sidebar";
 import { TitleBar } from "./shell/TitleBar";
 import { Welcome } from "./shell/Welcome";
 import { bootProfile } from "./store/profileStore";
@@ -34,6 +34,7 @@ export default function App() {
   const view = useAppStore((s) => s.view);
   const setupColor = useAppStore((s) => s.setupColor);
   const shuttingDown = useAppStore((s) => s.shuttingDown);
+  const page = useAppStore((s) => s.page);
   // Kök dile abone: dil değişince bütün ağaç yeniden çizilir (getT() kullanan yerler de güncellenir).
   const t = useT();
   const selected = useSelected();
@@ -95,28 +96,36 @@ export default function App() {
     // Animasyonlar kapalıysa (Windows ayarı) Motion transform'ları kendisi kapatır, yalnız belirme kalır.
     <MotionConfig reducedMotion={motionLevel === "off" ? "always" : "never"}>
       <div className={styles.app}>
-        <Backdrops image={image} color={accent} strip={!inSetup} />
+        <Backdrops image={image} color={accent} cover={inSetup || page === "play"} />
+        {!inSetup && <Sidebar />}
         <TitleBar />
         <AnimatePresence mode="wait">
           <motion.main
             key={view}
             className={styles.main}
+            data-sidebar={!inSetup || undefined}
             variants={screen}
             initial="hidden"
             animate="show"
             exit="exit"
           >
-            {inSetup ? <SetupFlow /> : <Pages play={<HomeScreen />} discover={<DiscoverPage />} />}
+            {inSetup ? (
+              <SetupFlow />
+            ) : (
+              <Pages
+                play={<HomeScreen />}
+                discover={<DiscoverPage />}
+                friends={<FriendsPage />}
+                settings={<SettingsPage />}
+              />
+            )}
           </motion.main>
         </AnimatePresence>
 
         <PlayersSheet />
         <WorldSettingsSheet />
         <ConnectionSheet />
-        <AdvancedSheet />
         <CoverSheet />
-        <AppSettingsSheet />
-        <FriendsSheet />
         <JoinDialog />
         <UpdateDialog />
         <UpdatedToast />

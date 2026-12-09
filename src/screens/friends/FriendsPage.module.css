@@ -188,3 +188,11 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+
+/* Sayfa: solda ekleme, davetler ve istekler; sağda arkadaş listesi. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}

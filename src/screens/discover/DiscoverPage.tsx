@@ -133,7 +133,7 @@ type BrowserProps = {
 function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
   const storedTab = useAppStore((s) => s.discoverTab);
   const setTab = useAppStore((s) => s.setDiscoverTab);
-  const openSheet = useAppStore((s) => s.openSheet);
+  const openSettings = useAppStore((s) => s.openSettings);
   // Seçili sekme bu dünyada yoksa ilk sekmeye düşülür.
   const kind = kinds.includes(storedTab) ? storedTab : kinds[0];
   const plugin = kind === "mod" && loader === "paper";
@@ -415,7 +415,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
               <Settings size={28} aria-hidden />
               <p className={styles.noteTitle}>{d.shaderNeedsSync}</p>
               <p className={styles.noteText}>{d.shaderNeedsSyncText}</p>
-              <Button icon={Settings} onClick={() => openSheet("settings")}>
+              <Button icon={Settings} onClick={() => openSettings("minecraft")}>
                 {d.openSettings}
               </Button>
             </div>

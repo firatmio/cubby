@@ -124,16 +124,18 @@
 }
 
 /* İlk açılıştaki "güncellendi" bildirimi: başlık çubuğunun hemen altında, ortada. */
+/* İçerik alanının ortasında, başlık çubuğu şeridinde: altındaki düğmelerin üstüne binmez. */
 .toast {
   position: fixed;
-  top: calc(var(--titlebar-h) + var(--sp-2));
-  left: 50%;
+  top: 3px;
+  left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2);
   z-index: 60;
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   translate: -50% 0;
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  min-height: 30px;
+  padding: 3px var(--sp-1) 3px var(--sp-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
   background: var(--glass);

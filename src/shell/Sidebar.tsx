@@ -1,0 +1,236 @@
+import { useEffect, type ReactNode } from "react";
+import { Compass, Gamepad2, LogIn, Plus, Settings, Users, type LucideIcon } from "lucide-react";
+import { mediaUrl, type Instance, type JoinedView } from "../lib/api";
+import { kindLabel } from "../lib/format";
+import { useT } from "../i18n";
+import { joinKey, useAppStore, useServer, type Page } from "../store/appStore";
+import { useFriends, useFriendsBadge } from "../store/friendsStore";
+import { useProfile } from "../store/profileStore";
+import { Avatar } from "../ui/Avatar";
+import { StatusDot } from "../ui/Badge";
+import { LoaderLogo } from "../ui/LoaderLogo";
+import { useScrollFade } from "../ui/useScrollFade";
+import { dragWindow } from "./TitleBar";
+import styles from "./Sidebar.module.css";
+
+/** Cubby'nin küpü (`web/public/logo.svg` ile aynı). */
+function Logo() {
+  return (
+    <svg viewBox="0 0 100 100" width={22} height={22} aria-hidden>
+      <polygon points="50,14 83,33 50,52 17,33" fill="#FFCF85" />
+      <polygon points="17,33 50,52 50,90 17,71" fill="#F0A040" />
+      <polygon points="50,52 83,33 83,71 50,90" fill="#B8681C" />
+      <path d="M59.5 84.5 L59.5 72.5 C59.5 64 73.5 56 73.5 64.5 L73.5 76.5 Z" fill="#FFF0D2" />
+    </svg>
+  );
+}
+
+function NavItem({ page, icon: Icon, label, badge }: { page: Page; icon: LucideIcon; label: string; badge?: number }) {
+  const active = useAppStore((s) => s.page === page && s.view === "home");
+  const setPage = useAppStore((s) => s.setPage);
+  return (
+    <button
+      type="button"
+      className={styles.item}
+      aria-current={active ? "page" : undefined}
+      onClick={() => setPage(page)}
+    >
+      <Icon size={17} aria-hidden />
+      <span className={styles.itemLabel}>{label}</span>
+      {!!badge && <span className={styles.badge}>{badge > 9 ? "9+" : badge}</span>}
+    </button>
+  );
+}
+
+/** Dünya satırı: küçük kapak (ya da tür logosu) ve durum noktası, ad ve alt satır. */
+function Row({
+  id,
+  name,
+  sub,
+  thumb,
+  status,
+  friend,
+  label,
+}: {
+  id: string;
+  name: string;
+  sub: string;
+  thumb: ReactNode;
+  status: "running" | "starting" | "stopping" | "crashed" | null;
+  friend?: boolean;
+  label?: string;
+}) {
+  const active = useAppStore((s) => s.selectedId === id && s.page === "play");
+  const selected = useAppStore((s) => s.selectedId === id);
+  const select = useAppStore((s) => s.select);
+  const setPage = useAppStore((s) => s.setPage);
+  return (
+    <button
+      type="button"
+      className={styles.world}
+      aria-current={active ? "page" : undefined}
+      data-selected={selected || undefined}
+      aria-label={label}
+      title={name}
+      onClick={() => {
+        select(id);
+        setPage("play");
+      }}
+    >
+      <span className={styles.thumb}>
+        {thumb}
+        {friend && (
+          <span className={styles.friendMark} aria-hidden>
+            <Users size={9} />
+          </span>
+        )}
+        {status && (
+          <span className={styles.dot}>
+            <StatusDot status={status} />
+          </span>
+        )}
+      </span>
+      <span className={styles.worldText}>
+        <span className={styles.worldName}>{name}</span>
+        <span className={styles.worldSub}>{sub}</span>
+      </span>
+    </button>
+  );
+}
+
+function WorldRow({ instance }: { instance: Instance }) {
+  const t = useT();
+  const { status, players } = useServer(instance.id);
+  const sub =
+    status === "running"
+      ? `${t.status.running} · ${t.sidebar.players(players.length)}`
+      : status === "stopped"
+        ? `${kindLabel(instance.loader)} · ${instance.mcVersion}`
+        : t.status[status];
+  return (
+    <Row
+      id={instance.id}
+      name={instance.name}
+      sub={sub}
+      status={status === "stopped" ? null : status}
+      thumb={
+        instance.cover ? (
+          <img src={mediaUrl(`thumb/${instance.id}`, instance.cover.version)} alt="" draggable={false} />
+        ) : (
+          <LoaderLogo kind={instance.loader} size={20} />
+        )
+      }
+    />
+  );
+}
+
+function JoinedRow({ view }: { view: JoinedView }) {
+  const t = useT();
+  const online = view.status.reachable && view.status.running;
+  return (
+    <Row
+      id={joinKey(view.world.id)}
+      name={view.world.name}
+      label={t.home.friendsWorldAria(view.world.name)}
+      sub={online ? t.sidebar.reachable : t.sidebar.unreachable}
+      status={online ? "running" : null}
+      friend
+      thumb={
+        view.world.cover ? (
+          <img src={mediaUrl(`joinedthumb/${view.world.id}`, view.world.cover.version)} alt="" draggable={false} />
+        ) : (
+          <LoaderLogo kind={view.world.loader} size={20} />
+        )
+      }
+    />
+  );
+}
+
+function Profile() {
+  const t = useT().sidebar;
+  const account = useProfile((s) => s.state?.account ?? null);
+  const openWelcome = useProfile((s) => s.openWelcome);
+  const openSettings = useAppStore((s) => s.openSettings);
+  if (!account) {
+    return (
+      <button type="button" className={styles.profile} onClick={() => openWelcome("create")}>
+        <Avatar profile={null} size={30} />
+        <span className={styles.worldText}>
+          <span className={styles.worldName}>{t.noProfile}</span>
+          <span className={styles.create}>{t.createProfile}</span>
+        </span>
+      </button>
+    );
+  }
+  return (
+    <button type="button" className={styles.profile} onClick={() => openSettings("account")}>
+      <Avatar profile={account} size={30} />
+      <span className={styles.worldText}>
+        <span className={styles.worldName}>{account.displayName}</span>
+        <span className={styles.worldSub}>@{account.handle}</span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Sol kenar çubuğu: sayfalar, dünyalar (adlarıyla, durumlarıyla), yeni dünya ve katıl; altta
+ * Ayarlar ve profil. Üst kısmından pencere sürüklenir.
+ */
+export function Sidebar() {
+  const t = useT();
+  const instances = useAppStore((s) => s.instances);
+  const joined = useAppStore((s) => s.joined);
+  const setView = useAppStore((s) => s.setView);
+  const openJoin = useAppStore((s) => s.openJoin);
+  const badge = useFriendsBadge();
+  const hasAccount = useProfile((s) => !!s.state?.account);
+  const load = useFriends((s) => s.load);
+  const fade = useScrollFade<HTMLDivElement>();
+
+  // Açılışta döngünün son aldığı liste (döngü sonra `friends://changed` ile günceller).
+  useEffect(() => {
+    if (hasAccount) load(false).catch(console.error);
+  }, [hasAccount, load]);
+
+  return (
+    <aside className={styles.side} aria-label={t.sidebar.label}>
+      <div className={styles.brand} onMouseDown={dragWindow}>
+        <Logo />
+        <span>Cubby</span>
+      </div>
+
+      <nav className={styles.nav}>
+        <NavItem page="play" icon={Gamepad2} label={t.pages.play} />
+        <NavItem page="discover" icon={Compass} label={t.pages.discover} />
+        <NavItem page="friends" icon={Users} label={t.friends.title} badge={badge} />
+      </nav>
+
+      <div ref={fade} className={styles.worlds}>
+        <div className={styles.heading}>{t.sidebar.worlds}</div>
+        {instances.map((i) => (
+          <WorldRow key={i.id} instance={i} />
+        ))}
+        {joined.length > 0 && <div className={styles.heading}>{t.sidebar.friendsWorlds}</div>}
+        {joined.map((j) => (
+          <JoinedRow key={j.world.id} view={j} />
+        ))}
+        <div className={styles.add}>
+          <button type="button" className={styles.addButton} onClick={() => setView("setup")}>
+            <Plus size={15} aria-hidden />
+            {t.sidebar.newWorld}
+          </button>
+          <button type="button" className={styles.addButton} onClick={() => openJoin("")}>
+            <LogIn size={15} aria-hidden />
+            {t.sidebar.join}
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.foot}>
+        <NavItem page="settings" icon={Settings} label={t.sidebar.settings} />
+        <Profile />
+      </div>
+    </aside>
+  );
+}

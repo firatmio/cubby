@@ -10,3 +10,8 @@
   position: absolute;
   inset: var(--titlebar-h) 0 0 0;
 }
+
+/* Ana görünümde içerik kenar çubuğunun sağında. */
+.main[data-sidebar] {
+  left: var(--sidebar-w);
+}
