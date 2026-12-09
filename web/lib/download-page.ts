@@ -47,8 +47,8 @@ const TEXT = {
 const ARROW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const STYLE = `
-.auth>.page.dlp{display:grid;justify-content:center;align-content:center;padding:6vh var(--m,24px) 190px}
-.dlcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(880px,100%);overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:32px;background:rgba(30,30,30,.86);backdrop-filter:blur(22px) saturate(1.2);box-shadow:0 40px 100px rgba(20,10,30,.45)}
+.auth>.page.dlp{display:grid;grid-template-columns:minmax(0,880px);justify-content:center;align-content:center;padding:100px var(--m,24px) 150px}
+.dlcard{justify-self:center;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(880px,100%);overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:32px;background:rgba(30,30,30,.86);backdrop-filter:blur(22px) saturate(1.2);box-shadow:0 40px 100px rgba(20,10,30,.45)}
 .dlmain{display:grid;align-content:start;gap:18px;padding:40px}
 .dlmain .mark{width:56px;height:56px}.dlmain .mark svg{width:56px;height:56px}
 .dlmain h1{margin:0;font-size:44px;line-height:1.05;letter-spacing:-.03em}

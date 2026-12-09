@@ -7,6 +7,7 @@
 
 import { TEXT as INVITE, type Lang } from "./i18n.js";
 import { formatSize, type LatestRelease } from "./release.js";
+import { SCENE_CSS, sceneHtml } from "./scene.js";
 import { CONTACT, DOWNLOAD_PATH, documentHtml, esc as e, LOGO, RELEASES_URL, skinFace, type HeaderUser } from "./theme.js";
 
 /** [yüz, ad, mesaj, ben mi]; mesaj "@invite" ise davet kartı. */
@@ -564,13 +565,23 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .qs summary::-webkit-details-marker{display:none}
 .qs summary::after{content:"+";color:var(--text-2);font-weight:400}.qs details[open] summary::after{content:"–"}
 .qs details p{max-width:60ch;margin-top:10px;color:var(--text-2)}
-.dl{position:relative;display:flex;align-items:flex-end;min-height:70vh;margin:22vh var(--m) 0;border-radius:32px;overflow:hidden}
-.dl>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.dl::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(16,16,16,.9),rgba(16,16,16,.15) 70%)}
-.dl .in{position:relative;z-index:1;padding:56px}
-.dl h2{font-size:clamp(48px,6vw,100px);line-height:.95;letter-spacing:-.04em;font-weight:760}
-.trust{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;padding:0;list-style:none;color:rgba(255,255,255,.85);font-size:15px}
-.dlnote{margin-top:10px;color:rgba(255,255,255,.65);font-size:14px}
+/* Sayfanın sonu: kaydırdıkça gece şafağa döner (--p, betikte; betik yoksa 1). Gök katmanları sayfa
+   rengiyle başlar, önceki bölümle dikiş olmaz. Zemin, kafalar ve sürprizler scene.ts'ten. */
+.dl{--p:1;position:relative;isolation:isolate;display:grid;justify-items:center;align-content:start;min-height:100svh;margin-top:18vh;padding:22vh var(--m) 200px;overflow:hidden;text-align:center}
+.dl::before,.dl .dawn-l,.dl .stars-l{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none}
+.dl::before{background:linear-gradient(180deg,#202020 0%,#1b1d33 24%,#2e2b4f 46%,#5a4467 70%,#b8737a 88%,#e3a27f 100%)}
+.dl .dawn-l{background:linear-gradient(180deg,#202020 0%,#3f6fb0 24%,#79a6d8 46%,#e9b9a4 72%,#ffd29a 90%,#ffe3a8 100%);opacity:var(--p)}
+.dl .stars-l{bottom:45%;background-image:radial-gradient(1.5px 1.5px at 12% 38%,#fff,transparent),radial-gradient(1px 1px at 28% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 44% 52%,#fff,transparent),radial-gradient(1px 1px at 63% 34%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 58%,#fff,transparent),radial-gradient(1px 1px at 91% 36%,#fff,transparent),radial-gradient(1px 1px at 6% 62%,#fff,transparent),radial-gradient(1px 1px at 84% 48%,#fff,transparent);opacity:calc(.9 - var(--p))}
+.dl .scene{z-index:-1}
+.dl .sun{animation:none;transform:translateY(calc((1 - var(--p)) * 220px))}
+.dl .cloud{opacity:calc(var(--p) * .9)}
+.dl .stand{animation-play-state:paused}.dl.up .stand{animation-play-state:running}
+.dl .in{position:relative;display:grid;justify-items:center;max-width:1200px;pointer-events:none}
+.dl .in>*{pointer-events:auto}
+.dl h2{font-size:clamp(48px,6vw,100px);line-height:.95;letter-spacing:-.04em;font-weight:760;text-shadow:0 4px 30px rgba(20,30,60,.35)}
+.dl .cta{justify-content:center}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-top:16px;padding:0;list-style:none;color:#fff;font-size:15px;font-weight:550;text-shadow:0 1px 10px rgba(20,30,60,.4)}
+.dlnote{margin-top:10px;color:rgba(255,255,255,.85);font-size:14px;text-shadow:0 1px 10px rgba(20,30,60,.4)}
 @media (max-width:1100px){.hero{grid-template-columns:1fr;gap:40px;padding-top:40px}.livechat{height:440px}
 .f-disc,.f-launch,.f-boost,.f-players,.f-friends,.join,.faq{grid-template-columns:1fr;gap:32px}
 .f-launch>div:first-child,.f-friends>div:first-child{order:2}}
@@ -584,7 +595,7 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .clock{display:none}.beat{min-height:70vh}.beat .when{display:block}
 .f-boost{padding:28px}.launchers{grid-template-columns:1fr}.launchers div{min-height:0}
 .shots{grid-template-columns:1fr 1fr;grid-template-rows:180px 140px}.shots figure:first-child{grid-column:span 2;grid-row:auto}.shots figure:nth-child(n+4){display:none}
-.dl .in{padding:28px}.f{margin-top:12vh}.join,.faq{margin-top:14vh}.dl{margin-top:14vh}}
+.f{margin-top:12vh}.join,.faq{margin-top:14vh}.dl{margin-top:10vh;padding-top:16vh;padding-bottom:180px}}
 @media (max-width:520px){.hero h1{font-size:39px}.hero .lead{font-size:18px}.cta .btn{width:100%}.livechat{height:400px}.b{font-size:15px}
 .jform.js .cells{gap:6px}.cells span{border-radius:12px}.found{flex-direction:column;align-items:stretch}.fimg{width:100%;height:120px}}
 `;
@@ -617,6 +628,10 @@ if(feed){
     setTimeout(next,500);
   }
 }
+// Sayfanın sonu: bölüm göründükçe gece şafağa döner.
+const dl=$("#download");
+if(dl){let raf=0;const up=()=>{raf=0;const r=dl.getBoundingClientRect(),h=innerHeight,p=Math.min(1,Math.max(0,(h-r.top)/(h*.9)));dl.style.setProperty("--p",p.toFixed(3));dl.classList.toggle("up",p>.85);};
+  addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(up);},{passive:true});addEventListener("resize",up);up();}
 const win=$("#win"),clock=$("#clock"),story=$(".story");
 if(win){
   // Pencere uygulamanın gerçek boyutunda çizilir; kapsayıcıya ölçeklenir.
@@ -872,7 +887,8 @@ ${beats}
 </section>
 
 <section class="dl" id="download">
-<img src="${shot("photon")}" alt="" loading="lazy">
+<i class="dawn-l" aria-hidden="true"></i><i class="stars-l" aria-hidden="true"></i>
+${sceneHtml("dawn", lang, true)}
 <div class="in">
 <h2>${e(t.dlTitle)}</h2>
 <div class="cta"><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a><a class="btn ghost" href="${RELEASES_URL}" rel="noopener">${e(t.notes)}</a></div>
@@ -889,7 +905,7 @@ ${beats}
       head: { title: t.title, desc: t.desc, url: `${origin}/`, image: `${origin}/site/kapak.webp`, large: true },
       path: "/",
       header: { onHome: true, user },
-      style: STYLE,
+      style: STYLE + SCENE_CSS,
       script: { nonce, code: SCRIPT },
     },
     body,

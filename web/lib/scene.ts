@@ -63,7 +63,8 @@ const GROUND =
     .map((h, i) => `<b style="height:${h}px">${i === 1 || i === 5 ? `<em class="flower f${i}"></em>` : ""}</b>`)
     .join("");
 
-export function sceneHtml(kind: SceneKind, lang: Lang): string {
+/** `bare`: sahnenin kendi göğü çizilmez (ana sayfada gök, kaydırmaya bağlı katmanlarla verilir). */
+export function sceneHtml(kind: SceneKind, lang: Lang, bare = false): string {
   const sky =
     kind === "night"
       ? `<i class="stars"></i><i class="stars s2"></i><i class="moon"></i><i class="cloud c1"></i><i class="cloud c2"></i>`
@@ -73,8 +74,8 @@ export function sceneHtml(kind: SceneKind, lang: Lang): string {
       ? NIGHT_FLOAT.map(([n, l, t, s, d, w]) => egg("float", `left:${l};top:${t};animation-delay:-${d}s`, n, s, w, lang)).join("")
       : QUEUE.map(([n, x, b, s, d, w]) => egg("stand", `${x};bottom:${b}px;animation-delay:-${d}s`, n, s, w, lang)).join("");
   const peeks = kind === "night" ? egg("peek p1", "", 0, 56, "firat", lang) + egg("peek p2", "", 7, 46, null, lang) : "";
-  return `<div class="scene ${kind}">
-<div class="sky" aria-hidden="true">${sky}</div>
+  return `<div class="scene ${kind}${bare ? " bare" : ""}">
+<div class="ssky" aria-hidden="true">${sky}</div>
 ${heads}
 <div class="ground">${GROUND}${peeks}</div>
 </div>`;
@@ -87,13 +88,14 @@ export const SCENE_CSS = `
 .scene{position:absolute;inset:0;z-index:0}
 .scene.night{background:linear-gradient(180deg,#1b1d33 0%,#2e2b4f 38%,#5a4467 66%,#b8737a 86%,#e3a27f 100%)}
 .scene.dawn{background:linear-gradient(180deg,#3f6fb0 0%,#79a6d8 34%,#e9b9a4 68%,#ffd29a 88%,#ffe3a8 100%)}
-.sky{position:absolute;inset:0;pointer-events:none}
-.sky i{position:absolute;display:block}
+.ssky{position:absolute;inset:0;pointer-events:none}
+.ssky i{position:absolute;display:block}
 .stars{inset:0 0 40% 0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 44% 26%,#fff,transparent),radial-gradient(1px 1px at 63% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 30%,#fff,transparent),radial-gradient(1px 1px at 91% 9%,#fff,transparent),radial-gradient(1px 1px at 6% 36%,#fff,transparent),radial-gradient(1px 1px at 54% 6%,#fff,transparent);opacity:.8;animation:tw 4s ease-in-out infinite}
 .stars.s2{background-image:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 36% 14%,#fff,transparent),radial-gradient(1px 1px at 58% 34%,#fff,transparent),radial-gradient(1.5px 1.5px at 80% 6%,#fff,transparent),radial-gradient(1px 1px at 96% 28%,#fff,transparent);animation-delay:-2s}
 @keyframes tw{50%{opacity:.35}}
 .moon{right:14%;top:9%;width:44px;height:44px;background:#f6ecc9;box-shadow:0 0 0 6px rgba(246,236,201,.12),0 0 60px rgba(246,236,201,.35)}
 .moon::after{content:"";position:absolute;left:10px;top:12px;width:9px;height:9px;background:#e3d6ab;box-shadow:16px 12px 0 -2px #e3d6ab,6px 20px 0 -3px #e3d6ab}
+.scene.bare{background:none}
 .sun{left:50%;bottom:96px;width:120px;height:120px;margin-left:-60px;background:#fff1b0;box-shadow:0 0 0 14px rgba(255,236,160,.28),0 0 0 32px rgba(255,226,150,.14),0 0 160px 40px rgba(255,214,140,.55);animation:rise 3s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{transform:translateY(80px)}}
 .cloud{height:18px;background:rgba(255,255,255,.14);animation:drift 70s linear infinite}
