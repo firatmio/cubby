@@ -164,7 +164,8 @@ function Profile() {
   const t = useT().sidebar;
   const account = useProfile((s) => s.state?.account ?? null);
   const openWelcome = useProfile((s) => s.openWelcome);
-  const openSettings = useAppStore((s) => s.openSettings);
+  const active = useAppStore((s) => s.page === "profile");
+  const setPage = useAppStore((s) => s.setPage);
   if (!account) {
     return (
       <button type="button" className={styles.profile} data-tip={t.createProfile} onClick={() => openWelcome("create")}>
@@ -180,8 +181,9 @@ function Profile() {
     <button
       type="button"
       className={styles.profile}
+      aria-current={active ? "page" : undefined}
       data-tip={`${account.displayName} · @${account.handle}`}
-      onClick={() => openSettings("account")}
+      onClick={() => setPage("profile")}
     >
       <Avatar profile={account} size={30} />
       <span className={`${styles.worldText} ${styles.fade}`}>

@@ -5,7 +5,7 @@ import { useAppStore, type Page } from "../store/appStore";
 import { useSidebar } from "../store/sidebarStore";
 import styles from "./Pages.module.css";
 
-export const PAGES: Page[] = ["play", "discover", "friends", "achievements", "settings"];
+export const PAGES: Page[] = ["play", "discover", "friends", "achievements", "settings", "profile"];
 
 /** Yeni sayfa hafifçe yükselerek belirir. */
 const ENTER = { type: "spring", stiffness: 380, damping: 34 } as const;
@@ -26,7 +26,7 @@ export function Pages(props: Record<Page, ReactNode>) {
     if (level !== "off") watchFrames(400);
   }, [page, level]);
 
-  // Ctrl+1..5 ve farenin geri tuşu.
+  // Ctrl+1..6 ve farenin geri tuşu.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;

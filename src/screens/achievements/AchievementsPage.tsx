@@ -9,15 +9,8 @@ import { EmptyState } from "../../ui/Card";
 import { PageLayout } from "../../ui/PageLayout";
 import { SHELF_MAX, SPECIALS, TIERS, TROPHIES, type TrophyDef } from "../../../web/lib/emblems-data";
 import { ownedKeys, specialArt, tierOf, trophyArt, type EmblemState } from "../../../web/lib/emblems";
+import { Art } from "./Art";
 import styles from "./AchievementsPage.module.css";
-
-/**
- * Amblem çizimi sitedeki kodla aynı kaynaktan (`web/lib/emblems.ts`): yalnız sabit verilerden
- * üretilen SVG dizesi, kullanıcı metni içermez.
- */
-function Art({ html, off, size }: { html: string; off?: boolean; size: number }) {
-  return <span className={styles.art} data-off={off || undefined} style={{ width: size }} dangerouslySetInnerHTML={{ __html: html }} />;
-}
 
 /** Kenar çubuğundaki Başarımlar sayfası: vitrin, kupalar ve özel rozetler. */
 export function AchievementsPage() {

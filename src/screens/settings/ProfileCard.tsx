@@ -250,7 +250,8 @@ export function ProfileCard() {
   );
 }
 
-function EditProfile({
+/** Ad, kullanıcı adı ve avatar düzenleme; Ayarlar › Hesap ve profil sayfası kullanır. */
+export function EditProfile({
   busy,
   skinUrl,
   onCancel,

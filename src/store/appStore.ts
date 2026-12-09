@@ -31,8 +31,8 @@ const MAX_LOG_LINES = 5000;
 /** Tam ekran görünüm: dünyalar (ana ekran) ya da yeni dünya kurulumu. */
 export type View = "home" | "setup";
 
-/** Kenar çubuğundaki sayfalar: seçili dünya (Oyna), içerik (Keşfet), Arkadaşlar ve Ayarlar. */
-export type Page = "play" | "discover" | "friends" | "achievements" | "settings";
+/** Kenar çubuğundaki sayfalar: seçili dünya (Oyna), içerik (Keşfet), Arkadaşlar, Başarımlar, Ayarlar ve profil. */
+export type Page = "play" | "discover" | "friends" | "achievements" | "settings" | "profile";
 
 /** Ayarlar sayfasının bölümleri. */
 export type SettingsSection = "account" | "friends" | "minecraft" | "appearance" | "updates" | "about";

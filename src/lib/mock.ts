@@ -53,6 +53,7 @@ const instances: Instance[] = [
     port: 25565,
     createdAt: 1,
     cover: { kind: "auto", color: "#8fb7d8", version: 1 },
+    showOnProfile: true,
     internet: true,
     inviteToken: null,
   },

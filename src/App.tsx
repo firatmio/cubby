@@ -26,6 +26,7 @@ import { Pages } from "./shell/Pages";
 import { Sidebar } from "./shell/Sidebar";
 import { TitleBar } from "./shell/TitleBar";
 import { Welcome } from "./shell/Welcome";
+import { ProfilePage } from "./screens/profile/ProfilePage";
 import { bootProfile } from "./store/profileStore";
 import { useAppStore, useSelected, useSelectedJoined } from "./store/appStore";
 import { Dialog } from "./ui/Dialog";
@@ -120,6 +121,7 @@ export default function App() {
                 friends={<FriendsPage />}
                 achievements={<AchievementsPage />}
                 settings={<SettingsPage />}
+                profile={<ProfilePage />}
               />
             )}
           </motion.main>

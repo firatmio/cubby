@@ -78,13 +78,15 @@
 }
 
 .item[aria-current="page"],
-.world[aria-current="page"] {
+.world[aria-current="page"],
+.profile[aria-current="page"] {
   background: rgba(255, 255, 255, 0.09);
   color: var(--text);
 }
 
 .item[aria-current="page"]::before,
-.world[aria-current="page"]::before {
+.world[aria-current="page"]::before,
+.profile[aria-current="page"]::before {
   content: "";
   position: absolute;
   left: -12px;

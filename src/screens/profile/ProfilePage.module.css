@@ -1,0 +1,345 @@
+/* Profil: tam genişlikte kapak bandı, altında ortalanmış içerik. */
+.page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cover {
+  position: relative;
+  height: 210px;
+  background: color-mix(in srgb, var(--accent) 22%, #161616) center / cover no-repeat;
+  /* Alttan saydamlaşır: arkadaki uygulama zeminine dikişsiz erir, kafa bu geçişin üstüne oturur. */
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+
+.live {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--titlebar-h) + var(--sp-3));
+  right: var(--sp-8);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 28px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: var(--blur);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+.inner {
+  position: relative;
+  max-width: 1100px;
+  margin: -56px auto 0;
+  padding: 0 var(--sp-8) var(--sp-8);
+}
+
+/* ---- Kimlik ---- */
+
+.who {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-5);
+}
+
+.head {
+  display: grid;
+  flex-shrink: 0;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
+}
+
+.names {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: var(--sp-2);
+}
+
+.names h1 {
+  overflow: hidden;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.names p {
+  margin-top: var(--sp-1);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.actions {
+  display: flex;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-3);
+}
+
+.private {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.private button,
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.private button:hover,
+.link:hover {
+  color: var(--text);
+}
+
+/* ---- Gövde: solda vitrin ve dünyalar, sağda sayılar ---- */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: var(--sp-8);
+  margin-top: var(--sp-8);
+}
+
+.main {
+  display: grid;
+  gap: var(--sp-8);
+  align-content: start;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--sp-3);
+}
+
+.sectionHead h2 {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.hint {
+  margin-top: var(--sp-3);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 120px;
+  padding: var(--sp-3) var(--sp-2);
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+.slot:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.slot[data-empty] {
+  cursor: default;
+  background: none;
+  border-style: dashed;
+  border-color: var(--line);
+}
+
+.slotName {
+  margin-top: var(--sp-2);
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slotSub {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.worlds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sp-3);
+}
+
+.world {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.world:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+
+.worldCover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+}
+
+.worldCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.worldText {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-3);
+  min-width: 0;
+}
+
+.worldText b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worldText span {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+.worldText span[data-on] {
+  color: var(--ok);
+}
+
+.stats {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.stat {
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+button.stat:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stat b {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.stats .link {
+  margin-top: var(--sp-2);
+  padding-left: var(--sp-4);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.row {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.error {
+  margin-top: var(--sp-3);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+/* Dar pencere: sayılar vitrinin üstüne yatay sıra olur. */
+@media (max-width: 1080px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
+
+  .stats {
+    grid-row: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: center;
+  }
+
+  .stats .link {
+    margin-top: 0;
+  }
+}
