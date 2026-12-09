@@ -135,7 +135,7 @@ export const WEB_RULES: [number, Window][] = [
 export const EMAIL_IP_RULES: [number, Window][] = [[10, "1 h"]];
 export const EMAIL_RULES: [number, Window][] = [
   [3, "10 m"],
-  [8, "1 d"],
+  [20, "1 d"],
 ];
 /** Parola denemesi, e-posta başına. */
 export const PASSWORD_RULES: [number, Window][] = [
