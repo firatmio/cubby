@@ -34,8 +34,10 @@
   flex-shrink: 0;
 }
 
+/* Sütun kabın genişliğinde: gizli etiketler satırı genişletmesin (dar çubukta zemin taşmasın). */
 .nav {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding: var(--sp-2) 0 var(--sp-3);
 }
@@ -92,6 +94,12 @@
 
 .itemLabel {
   flex: 1;
+  min-width: 0;
+}
+
+/* Satır daralınca yalnız yazı küçülür; simgeler hep tam boy. */
+.side svg {
+  flex-shrink: 0;
 }
 
 .badge {
@@ -212,6 +220,7 @@
 
 .add {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding-top: var(--sp-2);
 }
@@ -241,6 +250,7 @@
 
 .foot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding-top: var(--sp-2);
   border-top: 1px solid var(--line);
