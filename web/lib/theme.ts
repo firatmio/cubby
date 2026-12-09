@@ -230,7 +230,7 @@ background:var(--primary);color:var(--on-primary);font-size:16px;font-weight:600
 .foot{margin-top:auto;padding:64px var(--m) 40px;background:#191919}
 main+.foot,.foot.gap{margin-top:16vh}
 .fcols{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:40px}
-.fbrand .mark{font-size:22px}.fbrand .mark svg{width:32px;height:32px}
+.fbrand .mark{display:inline-flex;align-items:center;gap:10px;font-size:22px}.fbrand .mark svg{width:32px;height:32px}
 .fbrand p{margin-top:12px;max-width:30ch;color:var(--text-2);font-size:15px}
 .fcols h2{margin-bottom:14px;color:var(--text-2);font-size:14px;font-weight:600}
 .fcols a{display:block;padding:4px 0;font-size:15px}
