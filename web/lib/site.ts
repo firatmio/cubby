@@ -61,6 +61,14 @@ const TEXT = {
       play: "Oyna",
       discover: "Keşfet",
       friends: "Arkadaşlar",
+      achievements: "Başarımlar",
+      newWorld: "Yeni dünya",
+      join: "Katıl",
+      settings: "Ayarlar",
+      inviteLabel: "Arkadaşını davet et",
+      lastLabel: "Son oynanma",
+      now: "Şu an",
+      stop: "Durdur",
       myWorlds: "DÜNYALARIM",
       wsub: "Açık · 1 oyuncu",
       world2: "Ada macerası",
@@ -207,6 +215,14 @@ const TEXT = {
       play: "Play",
       discover: "Discover",
       friends: "Friends",
+      achievements: "Achievements",
+      newWorld: "New world",
+      join: "Join",
+      settings: "Settings",
+      inviteLabel: "Invite a friend",
+      lastLabel: "Last played",
+      now: "Right now",
+      stop: "Stop",
       myWorlds: "MY WORLDS",
       wsub: "Open · 1 player",
       world2: "Island adventure",
@@ -327,11 +343,23 @@ const LAUNCHER_ICONS = [
 ];
 
 /** Penceredeki kenar çubuğu simgeleri (uygulamadakilerin sade hâli). */
-const NAV_ICONS = [
-  `<svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" fill="currentColor" stroke="none"/></svg>`,
-  `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M10.5 5.5l-1.5 3.5-3.5 1.5 1.5-3.5z"/></svg>`,
-  `<svg viewBox="0 0 16 16"><circle cx="6" cy="6" r="2.5"/><path d="M1.5 13.5c.5-2.5 2.3-3.8 4.5-3.8s4 1.3 4.5 3.8M11 3.6a2.4 2.4 0 010 4.8M12.6 10c1 .6 1.6 1.8 1.9 3.5"/></svg>`,
-];
+/** Uygulamadaki lucide simgeleri (24'lük kutu, çizgi). */
+const ic = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  play: ic(`<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/>`),
+  discover: ic(`<path d="m16.24 7.76-1.8 5.41a2 2 0 0 1-1.27 1.27L7.76 16.24l1.8-5.41a2 2 0 0 1 1.27-1.27z"/><circle cx="12" cy="12" r="10"/>`),
+  users: ic(`<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>`),
+  trophy: ic(`<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>`),
+  plus: ic(`<path d="M5 12h14M12 5v14"/>`),
+  join: ic(`<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>`),
+  settings: ic(`<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>`),
+  sliders: ic(`<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>`),
+  send: ic(`<path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11zM21.85 2.15 10.91 13.09"/>`),
+  image: ic(`<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>`),
+  clock: ic(`<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>`),
+  copy: ic(`<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16V4a2 2 0 0 1 2-2h10"/>`),
+  stop: ic(`<rect width="14" height="14" x="5" y="5" rx="2"/>`),
+};
 
 function msgHtml(m: Msg, t: (typeof TEXT)["tr"]): string {
   const [n, who, text, me] = m;
@@ -382,11 +410,14 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .sky::after{content:"";position:absolute;inset:0;background:rgb(14,16,26);opacity:var(--night,.6);transition:opacity .8s}
 .story-head{position:relative;z-index:1;padding:18vh var(--m) 6vh}
 .story-head .lead{margin-top:18px}
-.story-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:64px;padding:0 var(--m)}
+.story-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,430px) 1fr;gap:48px;padding:0 var(--m)}
 .clock{position:sticky;top:84px;z-index:3;display:inline-flex;align-self:flex-start;gap:10px;align-items:baseline;margin-bottom:20px;padding:10px 18px;border-radius:999px;background:rgba(20,20,20,.8);backdrop-filter:blur(16px);font-size:20px;font-weight:700}
 .clock span{font-size:14px;font-weight:500;color:var(--text-2)}
 .beats{display:flex;flex-direction:column}
 .beat{min-height:82vh;display:flex;flex-direction:column;justify-content:center;gap:12px}
+/* Sohbet pencereye doğru hafifçe döner: iki düzlem bir köşe gibi birbirine bakar. Her adım kendi
+   içinde döner; uzun sütun tek parça dönseydi kaydırırken bozulurdu. */
+.beat,.clock{transform:perspective(1400px) rotateY(7deg);transform-origin:0 50%}
 .beat .when{display:none;color:var(--text-2);font-size:14px;font-weight:600}
 .beat .m{opacity:0;transform:translateY(16px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1)}
 .beat.seen .m{opacity:1;transform:none}
@@ -396,44 +427,65 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .beat .note{max-width:40ch;margin:4px 0 0 44px;color:rgba(255,255,255,.78);font-size:15px}
 .screen-pin{position:sticky;top:140px;height:calc(100svh - 180px);display:flex;align-items:center}
 [data-ui]{font-size:13px;line-height:1.4}
-.win{position:relative;width:100%;aspect-ratio:1200/740;overflow:hidden;border-radius:14px;background:#181818;box-shadow:0 40px 100px rgba(0,0,0,.55)}
-.win .tb{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:flex-end;gap:20px;align-items:center;height:30px;padding:0 16px}
-.win .tb svg{width:10px;height:10px;fill:none;stroke:var(--text-3);stroke-width:1.1}
-.side .it svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.win .side{position:absolute;inset:0 auto 0 0;z-index:2;display:flex;flex-direction:column;gap:2px;width:200px;padding:14px 10px;background:rgba(24,24,24,.72);backdrop-filter:blur(18px)}
-.side .brand{display:flex;align-items:center;gap:8px;padding:2px 8px 12px;font-size:14px;font-weight:700}.side .brand svg{width:18px;height:18px}
-.side .it{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;color:var(--text-2);font-weight:500}
-.side .it.on{background:var(--hover);color:var(--text)}
-.side .it .badge{min-width:18px;height:18px;margin-left:auto;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;display:grid;place-items:center}
-.side h4{margin:14px 10px 6px;color:var(--text-3);font-size:10.5px;font-weight:600;letter-spacing:.04em}
-.side .w{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:10px}.side .w.on{background:var(--hover)}
-.side .th{position:relative;flex:none;width:30px;height:30px;border-radius:8px;overflow:hidden;background:var(--surface-3)}
-.side .th img{width:100%;height:100%;object-fit:cover}
-.side .th i{position:absolute;right:2px;bottom:2px;width:8px;height:8px;border-radius:4px;background:var(--accent);box-shadow:0 0 0 2px #1c1c1c}
-.side .w b{display:block;font-size:12.5px;font-weight:600}.side .w span{color:var(--text-2);font-size:11.5px}
-.side .foot2{display:flex;gap:10px;align-items:center;margin-top:auto;padding:8px}.side .foot2 b{display:block;font-size:12.5px}.side .foot2 span{color:var(--text-2);font-size:11px}
-.win .main{position:absolute;inset:0 0 0 200px;display:flex;flex-direction:column;padding:46px 30px 26px}
-.win .cover{position:absolute;inset:0}.win .cover img{width:100%;height:100%;object-fit:cover}
-.win .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,20,20,.85),rgba(20,20,20,.25) 70%),linear-gradient(0deg,rgba(20,20,20,.8),transparent 50%)}
+.screen-pin{perspective:2200px;perspective-origin:30% 40%}
+/* Pencere, uygulamanın gerçek ölçüleriyle (1100×660 pencere) çizilir ve kapsayıcıya ölçeklenir (--k, betikte):
+   oranlar her genişlikte uygulamayla aynı kalır. Hafif perspektif: sağ alt köşe öne, ağırlık orada. */
+.win{--k:.9;position:relative;width:100%;aspect-ratio:1100/660;max-width:1240px;margin-left:auto;transform:rotateY(-8deg) rotateX(3deg);transform-origin:100% 100%;transform-style:preserve-3d;border-radius:14px;box-shadow:28px 46px 90px rgba(0,0,0,.6),8px 14px 30px rgba(0,0,0,.35)}
+.app{position:absolute;left:0;top:0;width:1100px;height:660px;overflow:hidden;border-radius:calc(14px / var(--k));background:#181818;transform:scale(var(--k));transform-origin:0 0;font-size:13px;line-height:1.4}
+.app svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app .cover{position:absolute;inset:0}.app .cover img{width:100%;height:100%;object-fit:cover}
+.app .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,20,20,.55),transparent 60%),linear-gradient(0deg,rgba(20,20,20,.7),transparent 45%)}
+.app .tb{position:absolute;inset:0 0 auto 240px;z-index:3;display:flex;justify-content:flex-end;gap:26px;align-items:center;height:36px;padding:0 18px}
+.app .tb svg{width:10px;height:10px;stroke:var(--text-2);stroke-width:1.1}
+.side{position:absolute;inset:0 auto 0 0;z-index:2;display:flex;flex-direction:column;width:240px;padding:0 12px 12px;background:rgba(20,20,20,.78);backdrop-filter:blur(18px) saturate(1.2);border-right:1px solid var(--line)}
+.side .brand{display:flex;align-items:center;gap:8px;height:52px;padding:8px 8px 0;font-size:15px;font-weight:650}.side .brand svg{width:18px;height:18px;stroke:none}
+.side .nav{display:grid;gap:2px;padding:8px 0 12px}
+.side .it,.side .add,.side .me{position:relative;display:flex;align-items:center;gap:12px;min-height:38px;padding:0 12px;border-radius:10px;color:var(--text-2);font-size:13px;font-weight:550}
+.side .it svg,.side .add svg{width:16px;height:16px;flex:none}
+.side .it.on{background:rgba(255,255,255,.09);color:var(--text)}
+.side .it.on::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.side .it .badge{min-width:18px;height:18px;margin-left:auto;padding:0 5px;border-radius:999px;background:#e5484d;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.side .worlds{flex:1;margin:0 -12px;padding:0 12px 8px;border-top:1px solid var(--line)}
+.side h4{margin:0;padding:16px 12px 8px;color:var(--text-3);font-size:11px;font-weight:650;letter-spacing:.06em}
+.side .w{position:relative;display:flex;gap:12px;align-items:center;min-height:48px;padding:0 8px;border-radius:10px;color:var(--text-2);font-weight:550}
+.side .w.on{background:rgba(255,255,255,.09);color:var(--text)}
+.side .w.on::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.side .th{position:relative;flex:none;width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.06)}
+.side .th img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.side .th i{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:radial-gradient(var(--accent) 3.5px,#161616 4px)}
+.side .w b{display:block;font-size:13px;font-weight:550;line-height:1.25}.side .w span{color:var(--text-3);font-size:12px;font-weight:450}
+.side .add{min-height:34px;margin-top:2px;font-weight:400}.side .add:first-of-type{margin-top:8px}
+.side .foot2{display:grid;gap:2px;margin:0 -12px;padding:8px 12px 0;border-top:1px solid var(--line)}
+.side .me{min-height:48px;padding:0 8px}.side .me b{display:block;color:var(--text);font-size:13px;font-weight:600;line-height:1.25}.side .me span{color:var(--text-2);font-size:12px}
+.app .main{position:absolute;inset:0 0 0 240px;display:flex;flex-direction:column;padding:68px 32px 32px}
 .tools{position:relative;display:flex;flex-wrap:wrap;gap:8px}
-.tool{display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:999px;background:var(--glass);backdrop-filter:blur(18px);font-weight:500;transition:background .3s,color .3s}
+.tool{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 12px;border:1px solid var(--line);border-radius:999px;background:rgba(36,36,36,.62);backdrop-filter:blur(18px) saturate(1.2);font-size:13px;font-weight:550;transition:background .3s,color .3s}
+.tool svg{width:16px;height:16px}
 .win[data-s="invite"] .t-inv,.win[data-s="boost"] .t-world{background:#fff;color:#151515}
-.hero-w{position:relative;margin-top:auto}.hero-w small{color:var(--text-2)}
-.hero-w h3{margin:6px 0 8px;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700}
-.state{display:inline-flex;gap:8px;color:var(--text-2)}.state b{color:var(--accent)}
-.go{display:inline-flex;align-items:center;height:46px;margin-top:18px;padding:0 30px;border-radius:999px;background:#fff;color:#151515;font-size:15px;font-weight:700}
+.hero-w{position:relative;margin-top:auto;padding-bottom:32px;max-width:720px}.hero-w small{color:var(--text-2);font-size:15px;font-weight:500}
+.hero-w h3{margin:4px 0 12px;font-size:44px;line-height:1.1;letter-spacing:-.03em;font-weight:650;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.state{display:flex;gap:8px;font-size:15px;font-weight:600}.state b{color:var(--accent)}
+.bottom{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.dock{display:flex;min-width:0;padding:8px;border:1px solid var(--line);border-radius:24px;background:rgba(36,36,36,.62);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.di{position:relative;display:flex;align-items:center;gap:12px;width:200px;padding:12px 16px 12px 12px}
+.di+.di::before{content:"";position:absolute;left:-1px;top:50%;width:1px;height:36px;margin-top:-18px;background:var(--line)}
+.dic{display:grid;flex:none;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--text-2)}.dic svg{width:18px;height:18px}
+.di small{display:block;overflow:hidden;color:var(--text-2);font-size:12px;font-weight:500;white-space:nowrap;text-overflow:ellipsis}
+.di b{display:block;overflow:hidden;font-size:15px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
+.di b.mono{font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em}
+.di .cp{position:absolute;right:8px;top:50%;display:grid;place-items:center;width:32px;height:32px;margin-top:-16px;color:var(--text-2)}.di .cp svg{width:15px;height:15px}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;width:156px;height:48px;border-radius:999px;background:#333;color:var(--text);font-size:15px;font-weight:600}.go svg{width:16px;height:16px}
 .st{position:absolute;z-index:4;opacity:0;transform:translateY(12px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .win[data-s="setup"] .st-setup,.win[data-s="invite"] .st-invite,.win[data-s="launch"] .st-launch,.win[data-s="disc"] .st-disc,.win[data-s="boost"] .st-boost,.win[data-s="next"] .st-next{opacity:1;transform:none}
 .panel{padding:18px;border-radius:20px;background:rgba(43,43,43,.95);backdrop-filter:blur(18px);box-shadow:var(--shadow-pop)}
 .panel h5{margin:0 0 4px;font-size:15px}.panel p{margin-bottom:12px;color:var(--text-2);font-size:12.5px}
-.st-setup,.st-invite,.st-launch,.st-boost{right:24px;top:64px;width:300px}
-.st-next{right:24px;top:40px;width:320px}
+.st-setup,.st-invite,.st-launch,.st-boost,.st-next{right:32px;top:116px;width:320px}
 .prog{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}.prog i{display:block;width:0;height:100%;background:var(--accent);transition:width 2.4s ease}
 .win[data-s="setup"] .prog i{width:100%}
 .steps{display:grid;gap:6px;margin-top:12px;font-size:12.5px}.steps span::before{content:"✓ ";color:var(--accent)}
 .code{display:flex;gap:6px}.code span{display:grid;place-items:center;width:34px;height:42px;border-radius:10px;background:var(--surface-2);font-size:18px;font-weight:700}
 .lch{display:grid;gap:6px}.lch div{display:flex;justify-content:space-between;padding:9px 12px;border-radius:12px;background:var(--surface-3);font-size:13px}.lch div.on{background:#fff;color:#151515;font-weight:600}
-.st-disc{inset:46px 24px 24px 224px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
+.st-disc{inset:116px 32px 150px 32px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start}
 .st-disc div{border-radius:14px;overflow:hidden;background:rgba(43,43,43,.95);font-size:12px}.st-disc img{width:100%;height:86px;object-fit:cover}
 .st-disc p{padding:8px 10px}.st-disc b{display:block;font-size:13px}
 .st-disc .add{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:#fff;color:#151515;font-weight:600}
@@ -525,9 +577,10 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 @media (max-width:900px){
 .story-in{grid-template-columns:1fr;gap:0}
 .screen-pin{order:-1;position:sticky;top:68px;z-index:4;height:auto;padding:10px 0}
-.win .side{display:none}.win .main{inset:0;padding:38px 16px 14px}.hero-w h3{font-size:24px}.go{height:34px;margin-top:10px;padding:0 18px;font-size:13px}
-.st-setup,.st-invite,.st-launch,.st-boost,.st-next{right:12px;top:40px;width:min(260px,70%);transform-origin:top right}
-.panel{padding:12px}.st-disc{inset:40px 12px 12px 12px}.st-disc img{height:56px}
+.beat,.clock{transform:none}
+.win{aspect-ratio:720/560;transform:none;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.app{width:720px;height:560px}.side{display:none}.app .tb{left:0}.app .main{left:0;padding:56px 28px 28px}.di{width:190px}.di:nth-child(3){display:none}.go{width:auto;padding:0 24px}
+.st-setup,.st-invite,.st-launch,.st-boost,.st-next{right:28px;top:104px}.st-disc{inset:104px 28px 130px 28px}
 .clock{display:none}.beat{min-height:70vh}.beat .when{display:block}
 .f-boost{padding:28px}.launchers{grid-template-columns:1fr}.launchers div{min-height:0}
 .shots{grid-template-columns:1fr 1fr;grid-template-rows:180px 140px}.shots figure:first-child{grid-column:span 2;grid-row:auto}.shots figure:nth-child(n+4){display:none}
@@ -566,6 +619,9 @@ if(feed){
 }
 const win=$("#win"),clock=$("#clock"),story=$(".story");
 if(win){
+  // Pencere uygulamanın gerçek boyutunda çizilir; kapsayıcıya ölçeklenir.
+  const app=win.firstElementChild,fit=()=>win.style.setProperty("--k",String(win.clientWidth/app.offsetWidth));
+  fit();if(window.ResizeObserver)new ResizeObserver(fit).observe(win);
   const io=new IntersectionObserver((es)=>es.forEach((e)=>{
     if(!e.isIntersecting)return;
     const b=e.target;b.classList.add("seen");
@@ -706,20 +762,27 @@ export function sitePage(lang: Lang, origin: string, release: LatestRelease | nu
 ${beats}
 </div>
 <div class="screen-pin" aria-hidden="true">
-<div class="win" data-ui data-s="none" id="win">
+<div class="win" data-ui data-s="none" id="win"><div class="app">
+<div class="cover"><img src="/site/kapak.webp" alt="" loading="lazy"></div>
 <div class="tb"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></div>
 <div class="side">
 <div class="brand">${LOGO}Cubby</div>
-<div class="it on">${NAV_ICONS[0]}${e(w.play)}</div><div class="it">${NAV_ICONS[1]}${e(w.discover)}</div><div class="it">${NAV_ICONS[2]}${e(w.friends)} <span class="badge">2</span></div>
+<div class="nav"><div class="it on">${ICON.play}${e(w.play)}</div><div class="it">${ICON.discover}${e(w.discover)}</div><div class="it">${ICON.users}<span>${e(w.friends)}</span><span class="badge">2</span></div><div class="it">${ICON.trophy}${e(w.achievements)}</div></div>
+<div class="worlds">
 <h4>${e(w.myWorlds)}</h4>
 <div class="w on"><div class="th"><img src="/site/kapak.webp" alt="" loading="lazy"><i></i></div><div><b>${e(t.world)}</b><span>${e(w.wsub)}</span></div></div>
 <div class="w"><div class="th"><img src="${shot("bsl", "400")}" alt="" loading="lazy"></div><div><b>${e(w.world2)}</b><span>${e(w.w2sub)}</span></div></div>
-<div class="foot2">${head(0, 28)}<div><b>Fırat</b><span>@firat</span></div></div>
+<div class="add">${ICON.plus}${e(w.newWorld)}</div><div class="add">${ICON.join}${e(w.join)}</div>
+</div>
+<div class="foot2"><div class="it">${ICON.settings}${e(w.settings)}</div><div class="me">${head(0, 30)}<div><b>Fırat</b><span>@firat</span></div></div></div>
 </div>
 <div class="main">
-<div class="cover"><img src="/site/kapak.webp" alt="" loading="lazy"></div>
-<div class="tools"><span class="tool">${e(w.tools[0])}</span><span class="tool t-world">${e(w.tools[1])}</span><span class="tool t-inv">${e(w.tools[2])}</span><span class="tool">${e(w.tools[3])}</span></div>
-<div class="hero-w"><small>${e(w.kind)}</small><h3>${e(t.world)}</h3><div class="state"><b>● ${e(t.open)}</b> <span id="pcount">${e(w.counts.none)}</span></div><span class="go">${e(w.play)}</span></div>
+<div class="tools"><span class="tool">${ICON.users}${e(w.tools[0])}</span><span class="tool t-world">${ICON.sliders}${e(w.tools[1])}</span><span class="tool t-inv">${ICON.send}${e(w.tools[2])}</span><span class="tool">${ICON.image}${e(w.tools[3])}</span></div>
+<div class="hero-w"><small>${e(w.kind)}</small><h3>${e(t.world)}</h3><div class="state"><b>● ${e(t.open)}</b></div></div>
+<div class="bottom">
+<div class="dock"><div class="di"><span class="dic">${ICON.users}</span><div><small>${e(w.tools[0])}</small><b id="pcount">${e(w.counts.none)}</b></div></div><div class="di"><span class="dic">${ICON.send}</span><div><small>${e(w.inviteLabel)}</small><b class="mono">K7M-2QX</b></div><span class="cp">${ICON.copy}</span></div><div class="di"><span class="dic">${ICON.clock}</span><div><small>${e(w.lastLabel)}</small><b>${e(w.now)}</b></div></div></div>
+<span class="go">${ICON.stop}${e(w.stop)}</span>
+</div>
 <div class="st st-setup panel"><h5>${e(w.setupTitle)}</h5><p>${e(w.setupText)}</p><div class="prog"><i></i></div><div class="steps">${w.setupSteps.map((s) => `<span>${e(s)}</span>`).join("")}</div></div>
 <div class="st st-invite panel"><h5>${e(w.inviteTitle)}</h5><p>${e(w.inviteText)}</p>${codeCells("K7M2QX")}</div>
 <div class="st st-launch panel"><h5>${e(w.launchTitle)}</h5><p>${e(w.launchText)}</p><div class="lch"><div>Minecraft Launcher</div><div>Prism Launcher</div><div class="on">TLauncher <span>${e(w.picked)}</span></div></div></div>
@@ -735,7 +798,7 @@ ${beats}
 <div class="st st-boost panel"><h5>${e(w.boostTitle)}</h5><p>${e(w.boostText)}</p><div class="mods">${["Lithium", "C2ME", "FerriteCore", "ModernFix"].map((m) => `<div>${m} <i>${e(w.on)}</i></div>`).join("")}</div></div>
 <div class="st st-next panel"><div class="toast">${head(0, 38)}<div><b>${e(w.toastTitle)}</b><span>${e(w.toastSub)}</span></div></div></div>
 </div>
-</div>
+</div></div>
 </div>
 </div>
 <div class="story-end"><h3 class="mid">${e(t.storyEnd)}</h3></div>
