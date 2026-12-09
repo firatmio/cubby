@@ -13,7 +13,7 @@ const BODY_MAX = Math.ceil((COVER_MAX_BYTES * 4) / 3) + 4096;
 
 export async function PUT(req: Request): Promise<Response> {
   const o = await owned(req, BODY_MAX);
-  if (o instanceof Response) return o;
+  if (!("record" in o)) return o;
   const meta = parseMeta(o.body);
   if (!meta) return error("bad_meta", 400);
 

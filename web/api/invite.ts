@@ -34,7 +34,7 @@ export async function GET(req: Request): Promise<Response> {
 
 export async function PUT(req: Request): Promise<Response> {
   const o = await owned(req);
-  if (o instanceof Response) return o;
+  if (!("record" in o)) return o;
   const parsed = parseInvite(o.body.invite);
   if (!parsed) return error("bad_invite", 400);
   const record: InviteRecord = {
@@ -55,7 +55,7 @@ export async function PUT(req: Request): Promise<Response> {
 
 export async function DELETE(req: Request): Promise<Response> {
   const o = await owned(req);
-  if (o instanceof Response) return o;
+  if (!("record" in o)) return o;
   await redis().del(inviteKey(o.code), coverKey(o.code), statusKey(o.code), sharedKey(o.code));
   return json({ ok: true });
 }

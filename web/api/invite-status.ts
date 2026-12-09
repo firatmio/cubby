@@ -11,7 +11,7 @@ import { STATUS_RULES, TTL_SECONDS, redis } from "../lib/store.js";
 
 export async function PUT(req: Request): Promise<Response> {
   const o = await owned(req, 4096, ["status", STATUS_RULES]);
-  if (o instanceof Response) return o;
+  if (!("record" in o)) return o;
   const status = parseStatus(o.body);
   if (!status) return error("bad_status", 400);
   await redis().set(statusKey(o.code), status, { ex: status.running ? OPEN_TTL_SECONDS : TTL_SECONDS });

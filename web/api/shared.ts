@@ -36,7 +36,7 @@ async function run(code: string, actions: Action[]): Promise<Response> {
 
 export async function PUT(req: Request): Promise<Response> {
   const o = await owned(req, 8192);
-  if (o instanceof Response) return o;
+  if (!("record" in o)) return o;
   const owner = parseInvite(o.record.invite)?.invite.host;
   if (!owner) return error("bad_invite", 400);
   const members = parseMembers(o.body.members ?? [], owner);
@@ -52,13 +52,13 @@ export async function POST(req: Request): Promise<Response> {
   if (op === "act") return deviceAct(req);
   if (op !== "force") return error("not_found", 404);
   const o = await owned(req);
-  if (o instanceof Response) return o;
+  if (!("record" in o)) return o;
   return run(o.code, [{ kind: "force" }]);
 }
 
 export async function DELETE(req: Request): Promise<Response> {
   const o = await owned(req);
-  if (o instanceof Response) return o;
+  if (!("record" in o)) return o;
   await redis().del(sharedKey(o.code));
   return json({ ok: true });
 }

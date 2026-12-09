@@ -9,6 +9,8 @@ export const codeOf = (req: Request) => normalizeCode(new URL(req.url).searchPar
 /**
  * Kayıt ve gövde; sahibi değilse hata yanıtı. `max`: gövdenin en çok bayt sayısı; `bucket`: istek
  * sınırının adı ve kuralları (canlı durum kendi kovasında, yoksa açık dünyalar diğer yazmaları tüketir).
+ * Çağıran `"record" in o` ile ayırır: `instanceof Response` Vercel'in fonksiyon başına tip
+ * denetiminde başka bir `Response` türüne denk gelip daraltmıyor.
  */
 export async function owned(
   req: Request,
