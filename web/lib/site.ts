@@ -563,14 +563,17 @@ if(feed){
   const bubble=(m)=>'<div><p class="who">'+esc(m[1])+"</p>"+(m[2]==="@invite"?card:'<p class="b">'+esc(m[2])+"</p>")+"</div>";
   if(reduce){feed.innerHTML=D.chat.map((m)=>'<div class="m'+(m[3]?" me":"")+'">'+face(m[0],34)+bubble(m)+"</div>").join("");}
   else{
-    // İlk mesajlar sayfayla birlikte gelir (betiksiz de görünsün); yazma onlardan sonra sürer.
-    let i=feed.children.length;
+    // Sayfayla gelen mesajlar yalnız betiksiz tarayıcı için; betik sohbeti boş kutuda ilk mesajdan yazar.
+    feed.innerHTML="";let i=0;
+    // Sığmayan eski mesajlar üstte yarım kalmasın: kutunun üstünden taşan her mesaj bütünüyle kalkar.
+    const trim=()=>{const top=feed.getBoundingClientRect().top;let f;while((f=feed.firstElementChild)&&f!==feed.lastElementChild&&f.getBoundingClientRect().top<top-1)f.remove();};
+    trim();addEventListener("resize",trim);
     const next=()=>{
       if(i>=D.chat.length){setTimeout(()=>{feed.style.opacity=0;setTimeout(()=>{feed.innerHTML="";feed.style.opacity=1;i=0;next();},600);},4000);return;}
       const m=D.chat[i++],el=document.createElement("div");
       el.className="m"+(m[3]?" me":"");el.innerHTML=face(m[0],34)+'<span class="typing"><i></i><i></i><i></i></span>';
-      feed.append(el);
-      setTimeout(()=>{el.innerHTML=face(m[0],34)+bubble(m);el.classList.add("pop");setTimeout(next,900);},900);
+      feed.append(el);trim();
+      setTimeout(()=>{el.innerHTML=face(m[0],34)+bubble(m);el.classList.add("pop");trim();setTimeout(next,900);},900);
     };
     setTimeout(next,500);
   }
@@ -638,7 +641,7 @@ export function sitePage(lang: Lang, origin: string, release: LatestRelease | nu
 <div class="livechat" data-ui>
 <div class="hdr"><div class="avs">${[0, 2, 4, 6].map((n) => head(n, 28)).join("")}</div><div><b>${e(t.group)}</b><br><span>Fırat, Ali, Zeynep, Mert</span></div></div>
 <div class="feed" id="feed" aria-live="off">${t.chat
-    .slice(0, 4)
+    .slice(0, 3)
     .map((m) => msgHtml(m, t))
     .join("")}</div>
 <template id="invite-tpl">${inviteCard(t)}</template>
