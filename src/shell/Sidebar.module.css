@@ -139,28 +139,12 @@
   text-transform: uppercase;
 }
 
-/* Kapak da gezinme simgeleriyle aynı eksende (--axis). */
+/* Kapak gezinme simgeleriyle aynı eksende (--axis); satır 39px, kapak 30px: kenarlara her yandan
+   4,5px. Dar çubukta seçili zemin kapağı kare çerçeveler. */
 .world {
-  min-height: 48px;
-  padding: 0 4px 0 calc(var(--axis) - 17px);
-  gap: var(--sp-3);
-}
-
-/* Dar çubukta satır kare (39×39): seçili/üzerine gelinen zemin kapağı kare çerçeveler.
-   Yükseklik çubuk genişliğiyle aynı hızda değişir. */
-.side[data-mini] .world {
   min-height: 39px;
-}
-
-.world {
-  transition:
-    background 120ms,
-    color 120ms,
-    min-height 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-:root[data-motion="off"] .world {
-  transition: none;
+  padding: 0 4px 0 calc(var(--axis) - 15px);
+  gap: var(--sp-3);
 }
 
 /* Oyna dışındayken de seçili dünya belli olsun (Keşfet onun için açılır). */
@@ -173,9 +157,9 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
   background: rgba(255, 255, 255, 0.06);
 }
 
