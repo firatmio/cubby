@@ -11,7 +11,7 @@ describe("profil ve hesap sayfaları", () => {
       lang: "tr", origin: "https://x", me: viewer, account: acc, own: false, worlds: [], relation: "none",
       friendCount: 12, mutual: [{ id: "p", handle: "ece", name: "<Ece>", avatar: "/heads/preset-1.png" }], mutualCount: 3,
     });
-    expect(html).toContain("<b>12</b><span>arkadaş</span>");
+    expect(html).toContain("<span><b>12</b> arkadaş</span>");
     expect(html).toContain("Ortak arkadaşlarınız");
     expect(html).toContain("&lt;Ece&gt;");
     expect(html).toContain("ve 2 kişi daha");

@@ -12,7 +12,7 @@ import { cells, escapeHtml as e, layout, statusLine } from "./html.js";
 import { newNonce } from "./http.js";
 import { DOWNLOAD_PATH, LOGO } from "./theme.js";
 import { SCENE_CSS, sceneHtml } from "./scene.js";
-import { cabinetHtml, EMBLEM_STYLE, shelfHtml, type EmblemState } from "./emblems.js";
+import { cabinetHtml, EMBLEM_STYLE, shelfHtml, tiersAll, tiersGot, type EmblemState } from "./emblems.js";
 import type { Lang } from "./i18n.js";
 import type { Login } from "./logins.js";
 import type { Provider } from "./oauth.js";
@@ -662,40 +662,39 @@ export function messageCard(o: Base, title: string, text: string, link?: { href:
 }
 
 const PROFILE_STYLE = `
-.prof{padding-bottom:24px}
-.pcover{position:relative;height:46vh;min-height:320px;margin:0 var(--m);overflow:hidden;border-radius:32px;background:var(--surface)}
+.prof{width:100%;max-width:1168px;margin:0 auto;padding:0 24px 32px}
+.pcover{position:relative;height:clamp(220px,26vw,320px);overflow:hidden;border-radius:28px;background:var(--surface)}
 .pcover img{width:100%;height:100%;object-fit:cover}
-.pcover::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 0,rgba(32,32,32,.2) 55%,transparent)}
-.pcover .live{position:absolute;z-index:1;right:24px;top:24px;display:flex;gap:10px;align-items:center;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(20,20,20,.75);backdrop-filter:blur(14px);font-size:14px}
+.pcover::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 0,rgba(32,32,32,.15) 50%,transparent)}
+.pcover .live{position:absolute;z-index:1;right:20px;top:20px;display:flex;gap:10px;align-items:center;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(20,20,20,.75);backdrop-filter:blur(14px);font-size:14px}
 .pcover .live i{width:10px;height:10px;border-radius:5px;background:var(--accent);box-shadow:0 0 0 4px rgba(108,192,74,.25)}
 .priv .pcover img{filter:blur(24px) saturate(.6);transform:scale(1.2)}
-.phead{position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:32px;align-items:end;margin:-120px var(--m) 0;padding:0 40px}
-.phead .head{border-radius:40px;box-shadow:0 0 0 8px var(--bg)}
-.phead h1{font-size:clamp(44px,5vw,80px);line-height:.95;letter-spacing:-.04em;font-weight:760;overflow-wrap:anywhere}
-.phead .h{margin-top:8px;color:var(--text-2);font-size:18px}.phead .h b{color:var(--text);font-weight:600}
-.phead .acts{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:10px}
-.phead .acts .btn{height:var(--h-lg);padding:0 24px;font-size:16px}
+.phead{position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:end;margin:-84px 0 0;padding:0 32px}
+.phead .head{border-radius:32px;box-shadow:0 0 0 6px var(--bg)}
+.phead h1{font-size:clamp(34px,3.6vw,52px);line-height:1;letter-spacing:-.035em;font-weight:760;overflow-wrap:anywhere}
+.phead .h{margin-top:8px;color:var(--text-2);font-size:16px}.phead .h b{color:var(--text);font-weight:600}
+.pstats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--text-2);font-size:15px}
+.pstats b{color:var(--text);font-weight:700}
+.phead .acts{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:6px}
 .pill{display:inline-flex;align-items:center;height:var(--h-lg);padding:0 20px;border-radius:999px;background:var(--surface-2);color:var(--text-2);font-size:15px;font-weight:600}
 .pill.on{background:rgba(108,192,74,.16);color:var(--accent)}
-.pnote{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:28px var(--m) 0;padding:14px 16px 14px 22px;border-radius:18px;background:var(--surface);color:var(--text-2)}
-.pstats{display:flex;flex-wrap:wrap;gap:40px;margin:28px var(--m) 0;padding:0 40px}
-.pstats b{display:block;font-size:28px;letter-spacing:-.02em}.pstats span{color:var(--text-2);font-size:14.5px}
-.pgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:48px;align-items:start;margin:64px var(--m) 0;padding:0 40px}
+.pnote{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:28px;padding:14px 16px 14px 22px;border-radius:18px;background:var(--surface);color:var(--text-2)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start;margin-top:56px}
 .pgrid.solo{grid-template-columns:minmax(0,1fr)}
-.pgrid h2{margin-bottom:18px;font-size:28px;letter-spacing:-.02em}
+.pgrid h2{margin-bottom:14px;font-size:24px;letter-spacing:-.02em}
+.pgrid aside{position:sticky;top:88px}
 .pgrid .empty{padding:28px;border-radius:24px;background:var(--surface);color:var(--text-2)}
-.worlds{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.worlds{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .wc{overflow:hidden;border-radius:24px;background:var(--surface)}
-.wc .im{position:relative;height:190px;background:var(--surface-2)}
+.wc .im{position:relative;height:170px;background:var(--surface-2)}
 .wc .im img{width:100%;height:100%;object-fit:cover}
 .wc .im.none{background:radial-gradient(circle at 30% 20%,rgba(108,192,74,.18),transparent 60%),var(--surface-2) url(/icon.png) center/48px no-repeat}
 .wc .badge{position:absolute;left:14px;top:14px;padding:6px 12px;border-radius:999px;background:rgba(20,20,20,.8);backdrop-filter:blur(10px);color:var(--text-2);font-size:13px;font-weight:600}
 .wc .badge.open{color:var(--accent)}
 .wc .bd{display:flex;gap:12px;align-items:center;padding:16px 18px 18px}
 .wc .bd>div{min-width:0}
-.wc b{display:block;font-size:18px}.wc span{color:var(--text-2);font-size:14px}
+.wc b{display:block;font-size:17px}.wc span{color:var(--text-2);font-size:13.5px}
 .wc .btn{flex:none;margin-left:auto}
-.wc.big{grid-column:span 2}.wc.big .im{height:280px}
 .side-card{padding:22px;border-radius:24px;background:var(--surface)}
 .side-card+.side-card{margin-top:14px}
 .side-card h3{margin-bottom:12px;font-size:17px}
@@ -709,12 +708,13 @@ const PROFILE_STYLE = `
 .lockcard h2{font-size:30px;letter-spacing:-.02em}.lockcard p{margin-top:10px;color:var(--text-2);font-size:17px}
 .lockcard .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
 @media (max-width:900px){
-.pcover{height:30vh;min-height:220px;margin:0 12px;border-radius:24px}
-.phead{grid-template-columns:1fr;gap:16px;margin:-80px 20px 0;padding:0}
-.phead .head{width:120px!important;height:120px!important;border-radius:30px}
-.pstats,.pgrid{padding:0;margin-left:20px;margin-right:20px}.pstats{gap:28px}
-.pgrid{grid-template-columns:1fr;gap:40px;margin-top:44px}.pnote{margin:20px}
-.worlds{grid-template-columns:1fr}.wc.big{grid-column:auto}.wc.big .im,.wc .im{height:180px}
+.prof{padding:0 12px 24px}
+.pcover{height:30vh;min-height:200px;border-radius:24px}
+.phead{grid-template-columns:1fr;gap:14px;margin-top:-72px;padding:0 8px}
+.phead .head{width:112px!important;height:112px!important;border-radius:28px}
+.pgrid{grid-template-columns:1fr;gap:36px;margin-top:44px}.pgrid aside{position:static}
+.prof>.shelf,.prof>.cab,.prof>.pgrid,.prof>.pnote{margin-left:8px;margin-right:8px}
+.wc .im{height:170px}
 .lockcard{margin:40px 20px 0;padding:28px}}
 `;
 
@@ -788,8 +788,7 @@ export function profilePage(v: ProfileView): string {
     ? `<div class="worlds">${v.worlds
         .map(({ code, preview: w }, i) => {
           const line = lines[i];
-          const big = i === 0 && v.worlds.length % 2 === 1;
-          return `<article class="wc${big ? " big" : ""}"><div class="im${w.cover ? "" : " none"}">${w.cover ? `<img src="${e(w.cover)}" alt="" loading="lazy">` : ""}${
+          return `<article class="wc"><div class="im${w.cover ? "" : " none"}">${w.cover ? `<img src="${e(w.cover)}" alt="" loading="lazy">` : ""}${
             line ? `<span class="badge ${line.state}">${line.state === "open" ? "● " : ""}${e(line.text)}</span>` : ""
           }</div><div class="bd"><div><b>${e(w.world)}</b><span>${e(w.tech)}</span></div><a class="btn small" href="/join/${e(code)}">${e(t.joinWorld)}</a></div></article>`;
         })
@@ -809,10 +808,11 @@ export function profilePage(v: ProfileView): string {
       : `<div class="side-card"><h3>${e(t.whatIsTitle)}</h3><p>${e(t.whatIsText(a.displayName))}</p><a class="btn small" href="${DOWNLOAD_PATH}">${e(t.downloadCubby)}</a></div>`,
   ].join("");
 
-  const stats: [number, string][] = [
-    [v.friendCount ?? 0, t.statFriends],
-    [v.worlds.length, t.statWorlds],
-    ...(v.me && !v.own ? ([[mutualCount, t.statMutual]] as [number, string][]) : []),
+  const stats: [string, string][] = [
+    [String(v.friendCount ?? 0), t.statFriends],
+    [String(v.worlds.length), t.statWorlds],
+    ...(v.me && !v.own ? ([[String(mutualCount), t.statMutual]] as [string, string][]) : []),
+    ...(v.emblems && tiersGot(v.emblems) > 0 ? ([[`${tiersGot(v.emblems)}/${tiersAll}`, t.statTiers]] as [string, string][]) : []),
   ];
 
   const acts = v.own
@@ -824,14 +824,14 @@ export function profilePage(v: ProfileView): string {
     { title: `${a.displayName} (@${a.handle}) · Cubby`, desc: t.profileDesc(a.displayName), url, noindex: !a.profilePublic },
     `<main class="prof">
 <div class="pcover"><img src="${e(cover)}" alt="">${live ? `<span class="live"><i></i>${e(live.preview.world)} · ${e(lines[liveAt]!.text)}</span>` : ""}</div>
-<section class="phead">${head(avatarUrl(a), 176)}<div><h1>${e(a.displayName)}</h1><p class="h"><b>@${e(a.handle)}</b> · ${e(t.joined(when))}</p></div>
+<section class="phead">${head(avatarUrl(a), 136)}<div><h1>${e(a.displayName)}</h1><p class="h"><b>@${e(a.handle)}</b> · ${e(t.joined(when))}</p>
+<p class="pstats">${stats.map(([n, label]) => `<span><b>${n}</b> ${e(label)}</span>`).join("")}</p></div>
 <div class="acts">${acts}${shareButton(t, url)}</div></section>
 ${
   v.own && !a.profilePublic
     ? `<div class="pnote"><span>${e(t.profileOwnPrivate)}</span><form method="post" action="${action("profile.public")}"><button class="btn small primary" type="submit">${e(t.makePublic)}</button></form></div>`
     : ""
 }
-<div class="pstats">${stats.map(([n, label]) => `<div><b>${n}</b><span>${e(label)}</span></div>`).join("")}</div>
 ${v.emblems ? shelfHtml(v.lang, v.emblems) : ""}
 <section class="pgrid${aside ? "" : " solo"}">
 <div><h2>${e(t.worldsTitle)}</h2>${worlds}</div>
@@ -854,7 +854,7 @@ export function privateProfilePage(v: Base & { account: Account; relation: Relat
     { title: `${a.displayName} (@${a.handle}) · Cubby`, desc: t.profilePrivateTitle, url: `${v.origin}/@${a.handle}`, noindex: true },
     `<main class="prof priv">
 <div class="pcover"><img src="/site/kapak.webp" alt=""></div>
-<section class="phead">${head(avatarUrl(a), 176)}<div><h1>${e(a.displayName)}</h1><p class="h"><b>@${e(a.handle)}</b></p></div><div class="acts">${action_.replace(/btn small primary/g, "btn primary")}</div></section>
+<section class="phead">${head(avatarUrl(a), 136)}<div><h1>${e(a.displayName)}</h1><p class="h"><b>@${e(a.handle)}</b></p></div><div class="acts">${action_.replace(/btn small primary/g, "btn primary")}</div></section>
 ${v.emblems ? shelfHtml(v.lang, v.emblems, false) : ""}
 <div class="lockcard"><div class="ic">${LOCK}</div><h2>${e(t.profilePrivateTitle)}</h2><p>${e(t.privateText(a.displayName))}</p>
 <div class="acts"><a class="btn ghost" href="/">${e(t.whatIsTitle)}</a></div></div>
