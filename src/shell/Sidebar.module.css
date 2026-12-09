@@ -146,6 +146,23 @@
   gap: var(--sp-3);
 }
 
+/* Dar çubukta satır kare (39×39): seçili/üzerine gelinen zemin kapağı kare çerçeveler.
+   Yükseklik çubuk genişliğiyle aynı hızda değişir. */
+.side[data-mini] .world {
+  min-height: 39px;
+}
+
+.world {
+  transition:
+    background 120ms,
+    color 120ms,
+    min-height 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-motion="off"] .world {
+  transition: none;
+}
+
 /* Oyna dışındayken de seçili dünya belli olsun (Keşfet onun için açılır). */
 .world[data-selected]:not([aria-current]) .worldName {
   color: var(--text);
