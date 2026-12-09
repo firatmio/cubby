@@ -512,14 +512,16 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .qs details p{max-width:60ch;margin-top:10px;color:var(--text-2)}
 /* Sayfanın sonu: kaydırdıkça gece şafağa döner (--p, betikte; betik yoksa 1). Gök katmanları sayfa
    rengiyle başlar, önceki bölümle dikiş olmaz. Zemin, kafalar ve sürprizler scene.ts'ten. */
-.dl{--p:1;position:relative;isolation:isolate;display:grid;justify-items:center;align-content:start;min-height:100svh;margin-top:18vh;padding:22vh var(--m) 200px;overflow:hidden;text-align:center}
+/* Son bölüm kumsal: kaydırdıkça ikindi göğü gün batımına döner, güneş denize iner, yıldızlar çıkar. */
+.dl{--p:1;position:relative;isolation:isolate;display:grid;justify-items:center;align-content:start;margin-top:14vh;padding:14vh var(--m) 300px;overflow:hidden;text-align:center}
 .dl::before,.dl .dawn-l,.dl .stars-l{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none}
-.dl::before{background:linear-gradient(180deg,#202020 0%,#1b1d33 24%,#2e2b4f 46%,#5a4467 70%,#b8737a 88%,#e3a27f 100%)}
-.dl .dawn-l{background:linear-gradient(180deg,#202020 0%,#3f6fb0 24%,#79a6d8 46%,#e9b9a4 72%,#ffd29a 90%,#ffe3a8 100%);opacity:var(--p)}
-.dl .stars-l{bottom:45%;background-image:radial-gradient(1.5px 1.5px at 12% 38%,#fff,transparent),radial-gradient(1px 1px at 28% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 44% 52%,#fff,transparent),radial-gradient(1px 1px at 63% 34%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 58%,#fff,transparent),radial-gradient(1px 1px at 91% 36%,#fff,transparent),radial-gradient(1px 1px at 6% 62%,#fff,transparent),radial-gradient(1px 1px at 84% 48%,#fff,transparent);opacity:calc(.9 - var(--p))}
+.dl::before{background:linear-gradient(180deg,#202020 0%,#3f6fb0 22%,#79a6d8 50%,#f3c9a0 84%,#ffd9a0 100%)}
+.dl .dawn-l{background:linear-gradient(180deg,#202020 0%,#2b2d5c 22%,#7b4a7e 52%,#e0707a 80%,#ffb36b 100%);opacity:var(--p)}
+.dl .stars-l{bottom:50%;background-image:radial-gradient(2px 2px at 12% 38%,#fff,transparent),radial-gradient(2px 2px at 28% 30%,#fff,transparent),radial-gradient(2px 2px at 44% 52%,#fff,transparent),radial-gradient(2px 2px at 63% 34%,#fff,transparent),radial-gradient(2px 2px at 72% 58%,#fff,transparent),radial-gradient(2px 2px at 91% 36%,#fff,transparent),radial-gradient(2px 2px at 84% 48%,#fff,transparent);opacity:calc(var(--p) * .8 - .1)}
 .dl .scene{z-index:-1}
-.dl .sun{animation:none;transform:translateY(calc((1 - var(--p)) * 220px))}
-.dl .cloud{opacity:calc(var(--p) * .9)}
+.dl .sun{transform:translateY(calc((1 - var(--p)) * -170px))}
+.dl .cloud{opacity:calc(.5 + var(--p) * .4)}
+.dl .half,.dl .prop,.dl .stand{filter:brightness(calc(1 - .22 * var(--p)))}
 .dl .stand{animation-play-state:paused}.dl.up .stand{animation-play-state:running}
 .dl .in{position:relative;display:grid;justify-items:center;max-width:1200px;pointer-events:none}
 .dl .in>*{pointer-events:auto}
@@ -540,7 +542,7 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .clock{display:none}.beat{min-height:70vh}.beat .when{display:block}
 .f-boost{padding:28px}.launchers{grid-template-columns:1fr}.launchers div{min-height:0}
 .shots{grid-template-columns:1fr 1fr;grid-template-rows:180px 140px}.shots figure:first-child{grid-column:span 2;grid-row:auto}.shots figure:nth-child(n+4){display:none}
-.f{margin-top:12vh}.join,.faq{margin-top:14vh}.dl{margin-top:10vh;padding-top:16vh;padding-bottom:180px}}
+.f{margin-top:12vh}.join,.faq{margin-top:14vh}.dl{margin-top:10vh;padding-top:12vh;padding-bottom:260px}}
 @media (max-width:520px){.hero h1{font-size:39px}.hero .lead{font-size:18px}.cta .btn{width:100%}.livechat{height:400px}.b{font-size:15px}}
 `;
 
@@ -575,7 +577,7 @@ if(feed){
 }
 // Sayfanın sonu: bölüm göründükçe gece şafağa döner.
 const dl=$("#download");
-if(dl){let raf=0;const up=()=>{raf=0;const r=dl.getBoundingClientRect(),h=innerHeight,p=Math.min(1,Math.max(0,(h-r.top)/(h*.9)));dl.style.setProperty("--p",p.toFixed(3));dl.classList.toggle("up",p>.85);};
+if(dl){let raf=0;const up=()=>{raf=0;const r=dl.getBoundingClientRect(),h=innerHeight,p=Math.min(1,Math.max(0,(h-r.top)/r.height));dl.style.setProperty("--p",p.toFixed(3));dl.classList.toggle("up",p>.85);};
   addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(up);},{passive:true});addEventListener("resize",up);up();}
 const win=$("#win"),clock=$("#clock"),story=$(".story");
 if(win){
@@ -746,7 +748,7 @@ ${joinWidgetHtml(lang)}
 
 <section class="dl" id="download">
 <i class="dawn-l" aria-hidden="true"></i><i class="stars-l" aria-hidden="true"></i>
-${sceneHtml("dawn", lang, true)}
+${sceneHtml("beach", lang, true)}
 <div class="in">
 <h2>${e(t.dlTitle)}</h2>
 <div class="cta"><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a><a class="btn ghost" href="${RELEASES_URL}" rel="noopener">${e(t.notes)}</a></div>
