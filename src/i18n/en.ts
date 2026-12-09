@@ -1152,6 +1152,8 @@ const en: Dict = {
     unreachable: "Closed",
     noProfile: "No profile yet",
     createProfile: "Create profile",
+    collapse: "Collapse sidebar",
+    expand: "Expand sidebar",
   },
   discover: {
     managedHint: "Booster mod · turn it off in Performance",

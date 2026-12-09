@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { useMotionLevel, watchFrames } from "../lib/perf";
 import { useAppStore, type Page } from "../store/appStore";
+import { useSidebar } from "../store/sidebarStore";
 import styles from "./Pages.module.css";
 
 export const PAGES: Page[] = ["play", "discover", "friends", "achievements", "settings"];
@@ -29,6 +30,12 @@ export function Pages(props: Record<Page, ReactNode>) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
+      // Ctrl+B: kenar çubuğunu daralt/genişlet.
+      if (e.key.toLowerCase() === "b") {
+        useSidebar.getState().toggle();
+        e.preventDefault();
+        return;
+      }
       const p = PAGES[Number(e.key) - 1];
       if (!p) return;
       setPage(p);

@@ -1158,6 +1158,8 @@ const tr = {
     unreachable: "Kapalı",
     noProfile: "Profilin yok",
     createProfile: "Profil oluştur",
+    collapse: "Kenar çubuğunu daralt",
+    expand: "Kenar çubuğunu genişlet",
   },
   discover: {
     managedHint: "Hızlandırıcı'nın modu · Performans'tan kapatılır",

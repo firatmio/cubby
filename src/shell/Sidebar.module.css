@@ -12,6 +12,7 @@
   background: color-mix(in srgb, #141414 78%, transparent);
   backdrop-filter: var(--blur);
   border-right: 1px solid var(--line);
+  overflow: hidden;
 }
 
 :root[data-motion="simple"] .side,
@@ -20,6 +21,7 @@
 }
 
 .brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -124,9 +126,10 @@
   text-transform: uppercase;
 }
 
+/* Kapak, avatar ve gezinme simgeleri aynı eksende (dar çubukta ortada) kalsın diye 4px. */
 .world {
   min-height: 48px;
-  padding: 0 var(--sp-2);
+  padding: 0 4px;
   gap: var(--sp-3);
 }
 
@@ -245,5 +248,146 @@
 
 .profile {
   min-height: 48px;
-  padding: 0 var(--sp-2);
+  padding: 0 6px;
+}
+
+/* ---- Daraltma ----
+   Yazılar sönerek ve hafifçe sola kayarak gider; açılırken genişlik önden açılır, yazı ardından
+   gelir. Simgeler iki durumda da aynı yerde: çubuk yalnız sağdan kırpılır. */
+.fade {
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    opacity 140ms ease 120ms,
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms;
+}
+
+.side[data-mini] .fade {
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
+  transition:
+    opacity 100ms ease,
+    transform 160ms ease;
+}
+
+:root[data-motion="simple"] .fade,
+:root[data-motion="off"] .fade {
+  transition: none;
+}
+
+.logo {
+  display: grid;
+  flex-shrink: 0;
+  transition: opacity 120ms;
+}
+
+.toggle {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition:
+    opacity 120ms,
+    background 120ms,
+    color 120ms;
+}
+
+.toggle:hover,
+.toggle:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Dar çubukta düğme logonun yerinde, üzerine gelince belirir. */
+.side[data-mini] .toggle {
+  right: auto;
+  left: 3px;
+  opacity: 0;
+}
+
+.side[data-mini] .brand:hover .toggle,
+.side[data-mini] .toggle:focus-visible {
+  opacity: 1;
+}
+
+.side[data-mini] .brand:hover .logo,
+.side[data-mini] .brand:focus-within .logo {
+  opacity: 0;
+}
+
+.heading {
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: color 120ms ease 120ms;
+}
+
+.heading::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: calc(50% + 4px);
+  height: 1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.side[data-mini] .heading {
+  color: transparent;
+  transition-delay: 0ms;
+}
+
+.side[data-mini] .heading::after {
+  opacity: 1;
+  transition-delay: 120ms;
+}
+
+/* Arkadaş isteği sayısı dar çubukta simgenin köşesinde. */
+.side[data-mini] .badge {
+  position: absolute;
+  left: 22px;
+  top: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.tip {
+  position: fixed;
+  left: calc(64px + 8px);
+  z-index: 60;
+  transform: translateY(-50%);
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: tip-in 120ms ease;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translate(-4px, -50%);
+  }
 }
