@@ -260,7 +260,7 @@ export function Sidebar() {
       </nav>
 
       <div ref={fade} className={styles.worlds}>
-        <div className={styles.heading}>{t.sidebar.worlds}</div>
+        {instances.length > 0 && <div className={styles.heading}>{t.sidebar.worlds}</div>}
         {instances.map((i) => (
           <WorldRow key={i.id} instance={i} />
         ))}
