@@ -79,6 +79,11 @@ export const LOOKUP_RULES: [number, Window][] = [
   [30, "1 m"],
   [300, "1 d"],
 ];
+/** Profil sayfası: adlar gizli değil, yalnız toplu taramayı yavaşlatır; önbellek kaçınca sayılır. */
+export const PROFILE_RULES: [number, Window][] = [
+  [120, "1 m"],
+  [3000, "1 d"],
+];
 export const CREATE_RULES: [number, Window][] = [[20, "1 h"]];
 export const WRITE_RULES: [number, Window][] = [[60, "1 h"]];
 /** Canlı durum: açık her dünya birkaç dakikada bir tazeler; ayrı ve daha geniş kova. */

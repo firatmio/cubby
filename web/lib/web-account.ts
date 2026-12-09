@@ -23,7 +23,7 @@ import {
   type LoginOptions,
 } from "./account-pages.js";
 import { ACCOUNT_TEXT } from "./account-text.js";
-import { accountByHandle, accountById, deleteAccount, listDevices, removeDevice, updateProfile, type Account } from "./accounts.js";
+import { accountById, deleteAccount, listDevices, removeDevice, updateProfile, type Account } from "./accounts.js";
 import { normalizeCode } from "./code.js";
 import { db, type Db } from "./db.js";
 import { checkEmailCode, issueEmailCode, normalizeEmail } from "./email-code.js";
@@ -46,9 +46,7 @@ import {
 import { codeMail, emailLoginAvailable, mailConfigured, sendMail } from "./mail.js";
 import { finishOAuth, isProvider, PROVIDERS, providerEnabled, startOAuth, takeState, type Intent } from "./oauth.js";
 import { burnPasswordTime, hashPassword, passwordProblem, verifyPassword } from "./password.js";
-import { emblemState } from "./emblems-api.js";
-import { loadPreview } from "./preview.js";
-import { listedCodes } from "./profile.js";
+import { forgetProfile, loadProfile } from "./profile-cache.js";
 import {
   acceptRequest,
   cancelRequest,
@@ -63,8 +61,8 @@ import {
   EMAIL_IP_RULES,
   EMAIL_RULES,
   FRIEND_RULES,
-  LOOKUP_RULES,
   PASSWORD_RULES,
+  PROFILE_RULES,
   STATUS_RULES,
   WEB_RULES,
   allowed,
@@ -296,32 +294,31 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
     }
 
     case "user": {
-      if (!(await allowed(c.req, "lookup", LOOKUP_RULES))) return html(messageCard(c, t.profileMissingTitle, t.errors.rate_limited), 429);
       const h = normalizeHandle(url.searchParams.get("h"));
-      const r = h ? await accountByHandle(c.d, h) : null;
-      if (!r) return html(messageCard(c, t.profileMissingTitle, t.profileMissingText), 404);
+      if (!h) return html(messageCard(c, t.profileMissingTitle, t.profileMissingText), 404);
+      const own = c.me?.handle === h;
+      const p = await loadProfile({ db: c.d, kv: c.kv, allow: () => allowed(c.req, "profile", PROFILE_RULES) }, h, own);
+      if (p === "limited") {
+        const res = html(messageCard(c, t.slowDownTitle, t.errors.rate_limited), 429);
+        res.headers.set("retry-after", "60");
+        return res;
+      }
+      if (p.kind === "missing") return html(messageCard(c, t.profileMissingTitle, t.profileMissingText), 404);
       // Ad değişmiş: eski bağlantı yeni ada gider.
-      if ("moved" in r) return new Response(null, { status: 301, headers: { location: `/@${r.moved}` } });
-      const a = r.account;
-      const own = c.me?.id === a.id;
+      if (p.kind === "moved") return new Response(null, { status: 301, headers: { location: `/@${p.to}` } });
+      const a = p.account;
       const rel = c.me ? await relation(c.d, c.me.id, a.id) : null;
       // Arkadaş bağlantısı: girişsizse önce giriş, sonra buraya dönülür.
       if (url.searchParams.get("add") === "1") {
         if (!c.me || !rel) return redirect("/login", [setCookie(NEXT, `/@${a.handle}/add`, 900)]);
         return html(friendAddPage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel }));
       }
-      if (!a.profilePublic && !own) {
-        // Gizli profile de arkadaşlık isteği gönderilebilir (adı bilen biri).
-        const emblems = await emblemState(c.d, a.id);
-        return html(privateProfilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel, emblems }));
+      // Gizli profil (sahibi değil): ad ve yüz, arkadaşlık isteği gönderilebilir.
+      if (p.kind === "private") {
+        return html(privateProfilePage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel, emblems: p.emblems }));
       }
-      const codes = await listedCodes(c.kv, a.id);
-      const [previews, fr, emblems] = await Promise.all([
-        Promise.all(codes.map((code) => loadPreview(code, { kv: c.kv, db: c.d }))),
-        profileFriends(c.d, a.id, c.me?.id ?? null),
-        emblemState(c.d, a.id),
-      ]);
-      const worlds = codes.flatMap((code, i) => (previews[i] ? [{ code, preview: previews[i] }] : []));
+      // Ortak arkadaşlar bakana özel: önbellekte değil, her istekte.
+      const fr = c.me && !own ? await profileFriends(c.d, a.id, c.me.id) : { mutual: [], mutualCount: 0 };
       return html(
         profilePage({
           lang: c.lang,
@@ -329,12 +326,12 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
           me: c.me,
           account: a,
           own,
-          worlds,
+          worlds: p.worlds,
           relation: rel,
-          friendCount: fr.count,
+          friendCount: p.friendCount,
           mutual: fr.mutual,
           mutualCount: fr.mutualCount,
-          emblems,
+          emblems: p.emblems,
         }),
       );
     }
@@ -513,6 +510,7 @@ export async function webPost(req: Request, op: string): Promise<Response> {
 
     case "profile.public": {
       await updateProfile(c.d, c.me.id, { profilePublic: true });
+      await forgetProfile(c.kv, c.me.handle);
       return redirect(`/@${c.me.handle}`);
     }
 
@@ -529,6 +527,7 @@ export async function webPost(req: Request, op: string): Promise<Response> {
         profilePublic: f.get("public") === "1",
       });
       if (typeof r === "string") return flashTo(`error:${r === "no_skin" ? "bad_request" : r}`);
+      await forgetProfile(c.kv, c.me.handle, h);
       return flashTo("saved");
     }
 

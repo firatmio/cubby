@@ -61,6 +61,7 @@ import {
 } from "./friends.js";
 import { emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
 import { attachInvite, listedKey } from "./profile.js";
+import { forgetProfile } from "./profile-cache.js";
 import { isDevice, type SignedBase } from "./signed.js";
 
 /** Eşleme kodu bu kadar geçerli. */
@@ -214,11 +215,13 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
   if (p.action === "invite.attach") {
     const r = await attachInvite(kv, me?.id ?? null, p.code, p.owner, p.listed);
     if (r !== "ok") return fail(r, r === "not_found" ? 404 : r === "forbidden" ? 403 : r === "too_many" ? 409 : 400);
+    // Profilde gösterilen dünyalar değişti.
+    await forgetProfile(kv, me?.handle);
     return ok({ ok: true });
   }
   if (!me) return fail("no_account", 404);
   if (p.action.startsWith("friends.") || p.action.startsWith("presence.")) return friends(p, me, { db: d, kv, limit });
-  if (p.action.startsWith("emblems.")) return emblems(p, me, d);
+  if (p.action.startsWith("emblems.")) return emblems(p, me, d, kv);
 
   switch (p.action) {
     case "account.update": {
@@ -255,6 +258,7 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
       const a = await updateProfile(d, me.id, v);
       if (a === null) return fail("no_account", 404);
       if (typeof a === "string") return fail(a, 409);
+      await forgetProfile(kv, me.handle, a.handle);
       return ok({ account: a });
     }
 
@@ -293,7 +297,7 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-async function emblems(p: Payload, me: Account, d: Db): Promise<Reply> {
+async function emblems(p: Payload, me: Account, d: Db, kv: Kv): Promise<Reply> {
   switch (p.action) {
     case "emblems.report": {
       if ((await report(d, me.id, p.device, p)) !== "ok") return fail("bad_request");
@@ -303,6 +307,7 @@ async function emblems(p: Payload, me: Account, d: Db): Promise<Reply> {
       return ok({ ...(await emblemState(d, me.id)), at: await emblemsAt(d, me.id) });
     case "emblems.shelf": {
       const shelf = await setShelf(d, me.id, p.keys);
+      if (shelf) await forgetProfile(kv, me.handle);
       return shelf ? ok({ shelf }) : fail("bad_request");
     }
   }
