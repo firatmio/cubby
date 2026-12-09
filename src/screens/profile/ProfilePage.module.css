@@ -4,8 +4,12 @@
   position: absolute;
   inset: calc(-1 * var(--titlebar-h)) 0 0 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   mask-image: linear-gradient(to bottom, transparent, #000 var(--titlebar-h));
+}
+
+/* Kaydırma çubuğu diğer sayfalardaki gibi başlık çubuğunun altından başlar. */
+.page::-webkit-scrollbar-track {
+  margin-top: var(--titlebar-h);
 }
 
 .cover {
