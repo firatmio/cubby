@@ -42,7 +42,14 @@ export async function latestRelease(): Promise<LatestRelease | null> {
     const res = await github(`https://api.github.com/repos/${REPO}/releases?per_page=30`);
     if (!res.ok) return null;
     const latest = latestFrom((await res.json()) as GhRelease[]);
-    if (latest) await redis().set(CACHE_KEY, latest, { ex: CACHE_SECONDS }).catch(() => {});
+    if (latest) {
+      // Önbelleğe yazamamak (Redis yok ya da hata) bulunan sürümü düşürmemeli.
+      try {
+        await redis().set(CACHE_KEY, latest, { ex: CACHE_SECONDS });
+      } catch {
+        /* önbelleksiz devam */
+      }
+    }
     return latest;
   } catch {
     return null;
