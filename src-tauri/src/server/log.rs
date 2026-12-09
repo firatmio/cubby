@@ -31,6 +31,8 @@ pub enum EntityReply {
 
 pub fn entity_reply(line: &str) -> Option<EntityReply> {
     let msg = &line[line.find("]: ")? + 3..];
+    // Yeni sürümler konsol yanıtını "System chat: …" diye yazar.
+    let msg = msg.strip_prefix("System chat: ").unwrap_or(msg);
     if msg.trim_end() == "No entity was found" {
         return Some(EntityReply::NotFound);
     }

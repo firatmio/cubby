@@ -446,14 +446,18 @@ async fn poll_dimensions(app: &AppHandle, id: &str) {
     }
     let a = app.state::<Achievements>();
     let mut dims = std::mem::take(&mut lock(&a.runs).entry(id.to_string()).or_default().dims);
+    let mut entered = false;
     update_meta(app, id, |meta| {
-        let mut changed = false;
         for (name, dim) in &replies {
-            changed |= meta.on_dimension(&mut dims, name, dim);
+            entered |= meta.on_dimension(&mut dims, name, dim);
         }
-        changed
+        entered
     });
     lock(&a.runs).entry(id.to_string()).or_default().dims = dims;
+    // Nether'e giriş seyrek: beklemeden raporlanır.
+    if entered {
+        report(app, id).await;
+    }
 }
 
 fn start_polling(app: &AppHandle, id: &str) {
@@ -651,6 +655,19 @@ mod tests {
         );
         assert_eq!(
             entity_reply("[12:00:01] [Server thread/INFO]: No entity was found"),
+            Some(EntityReply::NotFound)
+        );
+        // 26.x: konsol yanıtı sistem sohbeti olarak yazılır.
+        let new = "[17:51:44] [Server thread/INFO]: System chat: firatmio has the following entity data: \"minecraft:the_nether\"";
+        assert_eq!(
+            entity_reply(new),
+            Some(EntityReply::Dimension {
+                name: "firatmio".into(),
+                dim: NETHER.into()
+            })
+        );
+        assert_eq!(
+            entity_reply("[17:51:44] [Server thread/INFO]: System chat: No entity was found"),
             Some(EntityReply::NotFound)
         );
         assert_eq!(

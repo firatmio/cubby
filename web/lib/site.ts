@@ -485,7 +485,7 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .jform .btn{height:72px;padding:0 28px}
 .cells{display:none}
 .jform.js{display:block}.jform.js .btn{display:none}
-.jform.js .cells{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;cursor:text}
+.jform.js .cells{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start;gap:10px;cursor:text}
 .jform.js .cells input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .cells span{display:grid;place-items:center;aspect-ratio:4/5;border-radius:18px;background:var(--surface);font-size:clamp(30px,3vw,46px);font-weight:700}
 .cells span.f{background:var(--surface-2)}.cells span.c{box-shadow:inset 0 0 0 2px var(--accent)}
