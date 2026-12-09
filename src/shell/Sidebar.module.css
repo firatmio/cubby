@@ -13,6 +13,9 @@
   backdrop-filter: var(--blur);
   border-right: 1px solid var(--line);
   overflow: hidden;
+  /* Simgelerin ortak ekseni: satırın solundan uzaklık. Dar çubukta görünen alanın tam ortası
+     (64px − 1px çizgi − 2×12px boşluk = 39px satır). Her simge sol boşluğunu buna göre alır. */
+  --axis: 19.5px;
 }
 
 :root[data-motion="simple"] .side,
@@ -26,7 +29,7 @@
   align-items: center;
   gap: var(--sp-2);
   height: calc(var(--titlebar-h) + var(--sp-4));
-  padding: var(--sp-2) var(--sp-2) 0;
+  padding: var(--sp-2) var(--sp-2) 0 calc(var(--axis) - 11px);
   font-size: var(--fs-md);
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -52,7 +55,7 @@
   gap: var(--sp-3);
   width: 100%;
   min-height: 38px;
-  padding: 0 var(--sp-3);
+  padding: 0 var(--sp-3) 0 calc(var(--axis) - 8.5px);
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -134,10 +137,10 @@
   text-transform: uppercase;
 }
 
-/* Kapak, avatar ve gezinme simgeleri aynı eksende (dar çubukta ortada) kalsın diye 4px. */
+/* Kapak da gezinme simgeleriyle aynı eksende (--axis). */
 .world {
   min-height: 48px;
-  padding: 0 4px;
+  padding: 0 4px 0 calc(var(--axis) - 17px);
   gap: var(--sp-3);
 }
 
@@ -230,7 +233,7 @@
   align-items: center;
   gap: var(--sp-3);
   height: 34px;
-  padding: 0 var(--sp-3);
+  padding: 0 var(--sp-3) 0 calc(var(--axis) - 7.5px);
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -258,7 +261,7 @@
 
 .profile {
   min-height: 48px;
-  padding: 0 6px;
+  padding: 0 6px 0 calc(var(--axis) - 15px);
 }
 
 /* ---- Daraltma ----
@@ -320,7 +323,7 @@
 /* Dar çubukta düğme logonun yerinde, üzerine gelince belirir. */
 .side[data-mini] .toggle {
   right: auto;
-  left: 3px;
+  left: calc(var(--axis) - 14px);
   opacity: 0;
 }
 
