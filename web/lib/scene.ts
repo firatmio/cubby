@@ -1,5 +1,5 @@
 /**
- * Giriş (gece) ve indirme (şafak) sayfalarının arka plan sahnesi: gökyüzü, bloklu zemin ve kafalar.
+ * Giriş (gece), indirme (şafak) ve katıl (maden) sayfalarının arka plan sahnesi: gökyüzü, bloklu zemin ve kafalar.
  *
  * Bazı kafalar geliştiricilere küçük birer selam: üzerine gelince Minecraft'taki gibi ad etiketi
  * çıkar, tıklayınca o adın oyundaki şakası olur (Dinnerbone ters döner, jeb_ renk değiştirir…).
@@ -11,11 +11,11 @@ import { presetUrl } from "./avatar.js";
 import type { Lang } from "./i18n.js";
 import { esc as e, REPO_URL, skinFace } from "./theme.js";
 
-export type SceneKind = "night" | "dawn";
+export type SceneKind = "night" | "dawn" | "mine";
 
 /** Kafaların selam verdiği adlar. `firat` Cubby'yi yapan; diğerleri Minecraft geliştiricileri. */
 type Egg = "notch" | "jeb" | "dinnerbone" | "grumm" | "c418" | "firat";
-const TAG: Record<Egg, string> = { notch: "Notch", jeb: "jeb_", dinnerbone: "Dinnerbone", grumm: "Grumm", c418: "C418", firat: "Fırat" };
+const TAG: Record<Egg, string> = { notch: "Notch", jeb: "jeb_", dinnerbone: "Dinnerbone", grumm: "Grumm", c418: "C418", firat: "firatmio" };
 
 const HI: Record<Lang, { hi: string; made: string }> = {
   tr: { hi: "Selam! Cubby'yi ben yaptım.", made: "GitHub'da kaynak kodu" },
@@ -58,9 +58,9 @@ function egg(cls: string, style: string, n: number, size: number, who: Egg | nul
   return `<label class="${cls} egg egg-${who}" style="${style}"><input type="checkbox" tabindex="-1"><span class="tag">${e(TAG[who])}</span>${face}<i class="fx"></i>${who === "firat" ? bubble(lang) : ""}</label>`;
 }
 
-const GROUND =
+const ground = (kind: SceneKind) =>
   [88, 104, 92, 80, 96, 112, 90]
-    .map((h, i) => `<b style="height:${h}px">${i === 1 || i === 5 ? `<em class="flower f${i}"></em>` : ""}</b>`)
+    .map((h, i) => `<b style="height:${h}px">${kind !== "mine" && (i === 1 || i === 5) ? `<em class="flower f${i}"></em>` : ""}</b>`)
     .join("");
 
 /** `bare`: sahnenin kendi göğü çizilmez (ana sayfada gök, kaydırmaya bağlı katmanlarla verilir). */
@@ -68,7 +68,9 @@ export function sceneHtml(kind: SceneKind, lang: Lang, bare = false): string {
   const sky =
     kind === "night"
       ? `<i class="stars"></i><i class="stars s2"></i><i class="moon"></i><i class="cloud c1"></i><i class="cloud c2"></i>`
-      : `<i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i>`;
+      : kind === "mine"
+        ? `<i class="ceil">${[64, 40, 84, 52, 30, 72, 46, 60].map((h) => `<b style="height:${h}px"></b>`).join("")}</i><i class="ore o1"></i><i class="ore o2"></i><i class="ore o3"></i><i class="ore o4"></i><i class="ore o5"></i><i class="torch t1"></i><i class="torch t2"></i>`
+        : `<i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i>`;
   const heads =
     kind === "night"
       ? NIGHT_FLOAT.map(([n, l, t, s, d, w]) => egg("float", `left:${l};top:${t};animation-delay:-${d}s`, n, s, w, lang)).join("")
@@ -77,7 +79,7 @@ export function sceneHtml(kind: SceneKind, lang: Lang, bare = false): string {
   return `<div class="scene ${kind}${bare ? " bare" : ""}">
 <div class="ssky" aria-hidden="true">${sky}</div>
 ${heads}
-<div class="ground">${GROUND}${peeks}</div>
+<div class="ground">${ground(kind)}${peeks}</div>
 </div>`;
 }
 
@@ -87,6 +89,20 @@ export const SCENE_CSS = `
 .auth>.page>*{pointer-events:auto}
 .scene{position:absolute;inset:0;z-index:0}
 .scene.night{background:linear-gradient(180deg,#1b1d33 0%,#2e2b4f 38%,#5a4467 66%,#b8737a 86%,#e3a27f 100%)}
+/* Maden: taş duvar (48 px bloklar), tavan, parlayan cevherler, sıcak meşale ışığı. */
+.scene.mine{background:radial-gradient(38% 46% at 27% 44%,rgba(255,150,60,.22),transparent 70%),radial-gradient(38% 46% at 73% 38%,rgba(255,150,60,.18),transparent 70%),linear-gradient(90deg,rgba(0,0,0,.22) 2px,transparent 2px) 0 0/48px 48px,linear-gradient(rgba(0,0,0,.22) 2px,transparent 2px) 0 0/48px 48px,radial-gradient(rgba(0,0,0,.18) 25%,transparent 27%) 12px 18px/24px 24px,linear-gradient(180deg,#3a3633,#46413d 55%,#2c2927)}
+.ceil{inset:0 0 auto 0;display:flex;align-items:flex-start}
+.ceil b{flex:1;background:radial-gradient(#4b4743 30%,transparent 32%) 0 0/22px 22px,#5f5a55;box-shadow:inset 0 -10px 0 rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.35)}
+.ore{width:48px;height:48px;background:radial-gradient(rgba(0,0,0,.15) 30%,transparent 32%) 0 0/16px 16px,#6d6863;box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
+.ore::before{content:"";position:absolute;left:10px;top:12px;width:8px;height:8px;background:var(--c);box-shadow:16px 6px 0 var(--c),6px 20px 0 var(--c),22px 24px 0 var(--c),26px -2px 0 var(--c),0 0 14px var(--c);animation:glint 3.2s ease-in-out infinite}
+@keyframes glint{50%{filter:brightness(1.7)}}
+.ore.o1{--c:#5fe3dc;left:8%;top:34%}.ore.o2{--c:#f2c94c;right:9%;top:24%}.ore.o3{--c:#e5484d;left:20%;top:64%;transform:scale(.8)}.ore.o4{--c:#3fd46b;right:22%;top:60%;transform:scale(.75)}.ore.o5{--c:#5fe3dc;left:46%;top:14%;transform:scale(.6)}
+.ore.o2::before{animation-delay:-1.1s}.ore.o3::before{animation-delay:-2s}.ore.o4::before{animation-delay:-.6s}
+.torch{width:8px;height:28px;background:linear-gradient(#ffcf5a 0 8px,#8a5a2e 8px)}
+.torch::before{content:"";position:absolute;left:-1px;top:-9px;width:10px;height:10px;background:#ffd25a;box-shadow:0 0 24px 10px rgba(255,180,70,.55),0 0 120px 70px rgba(255,150,50,.16);animation:flick 1.6s steps(3) infinite}
+@keyframes flick{50%{background:#ffb13b;box-shadow:0 0 20px 8px rgba(255,170,60,.5),0 0 110px 64px rgba(255,150,50,.13)}}
+.torch.t1{left:27%;top:42%}.torch.t2{right:27%;top:36%}
+.mine .ground b{background:linear-gradient(#7a756f 0 6px,transparent 6px),radial-gradient(#4d4946 30%,transparent 32%) 0 0/22px 22px,#615c58;box-shadow:inset 0 -60px 60px -40px rgba(0,0,0,.55)}
 .scene.dawn{background:linear-gradient(180deg,#3f6fb0 0%,#79a6d8 34%,#e9b9a4 68%,#ffd29a 88%,#ffe3a8 100%)}
 .ssky{position:absolute;inset:0;pointer-events:none}
 .ssky i{position:absolute;display:block}

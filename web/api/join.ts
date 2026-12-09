@@ -1,10 +1,11 @@
 /**
- * Davet sayfası: `/join/:code` ve `/join?code=` (vercel.json → /api/join). Kodsuz `/join` sitedeki
- * Katıl sayfasına gider (kod orada yazılır).
+ * Davet sayfası: `/join/:code` ve `/join?code=` (vercel.json → /api/join). Kodsuz `/join` kodun
+ * yazıldığı Katıl sayfası (`lib/join-page.ts`).
  */
 
 import { normalizeCode } from "../lib/code.js";
 import { invitePage, messagePage } from "../lib/html.js";
+import { joinPage } from "../lib/join-page.js";
 import { hasSession, html, newNonce, originOf } from "../lib/http.js";
 import { langOf, rememberLang, TEXT } from "../lib/i18n.js";
 import { loadPreview } from "../lib/preview.js";
@@ -17,7 +18,10 @@ export async function GET(req: Request): Promise<Response> {
   const origin = originOf(req);
   const user = hasSession(req) ? "session" : null;
   const raw = new URL(req.url).searchParams.get("code");
-  if (!raw?.trim()) return new Response(null, { status: 302, headers: { location: "/#join", "cache-control": "no-store" } });
+  if (!raw?.trim()) {
+    const nonce = newNonce();
+    return rememberLang(req, html(joinPage(lang, origin, nonce, user), 200, nonce));
+  }
   const code = normalizeCode(raw);
   if (!code) return html(messagePage(lang, origin, t.notFoundTitle, t.badCodeText, true, user), 404);
   if (!(await allowed(req, "lookup", LOOKUP_RULES))) {

@@ -13,6 +13,8 @@ export const REPO_URL = "https://github.com/firatmio/cubby";
 export const RELEASES_URL = `${REPO_URL}/releases`;
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 export const DOWNLOAD_PATH = "/download";
+/** Davet koduyla katılma sayfası. */
+export const JOIN_PATH = "/join";
 /** Kurulum dosyasının kendisi (son sürüme yönlendirir). */
 export const DOWNLOAD_FILE = "/download/windows";
 /** Sitedeki tek iletişim adresi. */
@@ -149,7 +151,7 @@ export function skinFace(url: string, size: number, cls = ""): string {
 export function siteHeader(o: HeaderOptions): string {
   const t = TEXT[o.lang];
   const links = NAV.map(
-    (s) => `<a href="${sectionHref(s, o.onHome)}" data-s="${s}"${o.active === s ? ` aria-current="true"` : ""}>${esc(t.nav[s])}</a>`,
+    (s) => `<a href="${s === "join" ? JOIN_PATH : sectionHref(s, o.onHome)}" data-s="${s}"${o.active === s ? ` aria-current="true"` : ""}>${esc(t.nav[s])}</a>`,
   ).join("");
   const u = o.user;
   const who =
@@ -172,7 +174,7 @@ export function siteFooter(lang: Lang, path: string): string {
   return `<footer class="foot">
 <div class="fcols">
 <div class="fbrand"><a class="mark" href="/">${LOGO}<span>Cubby</span></a><p>${esc(t.tagline)}</p></div>
-${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a("/#join", t.nav.join), a(RELEASES_URL, t.releaseNotes, true)])}
+${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a(JOIN_PATH, t.nav.join), a(RELEASES_URL, t.releaseNotes, true)])}
 ${col(t.account, [a("/login", t.signIn), a("/login", t.signUp), a("/account", t.myAccount)])}
 ${col(t.legal, [a("/privacy", t.privacy), a("/terms", t.terms), a(LICENSE_URL, t.license, true)])}
 ${col(t.contact, [a(`mailto:${CONTACT}`, CONTACT), a(REPO_URL, "GitHub", true)])}

@@ -26,6 +26,6 @@ describe("downloadPage", () => {
 
   test("kafalarda geliştirici selamları var", () => {
     const h = downloadPage("tr", "https://cubby.test", rel);
-    for (const n of ["Notch", "jeb_", "Dinnerbone", "Grumm", "C418", "Fırat"]) expect(h).toContain(`<span class="tag">${n}</span>`);
+    for (const n of ["Notch", "jeb_", "Dinnerbone", "Grumm", "C418", "firatmio"]) expect(h).toContain(`<span class="tag">${n}</span>`);
   });
 });

@@ -242,7 +242,7 @@ export function messagePage(lang: Lang, origin: string, title: string, text: str
 <p class="lede">${e(text)}</p>
 <div class="actions">${
       retry
-        ? `<a class="btn primary" href="/#join">${e(t.tryAnother)}</a><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a>`
+        ? `<a class="btn primary" href="/join">${e(t.tryAnother)}</a><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a>`
         : `<a class="btn primary" href="${DOWNLOAD_PATH}">${e(t.download)}</a><a class="btn" href="/">${e(t.backHome)}</a>`
     }</div>
 </section>

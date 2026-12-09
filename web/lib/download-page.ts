@@ -7,7 +7,7 @@
 import type { Lang } from "./i18n.js";
 import { formatSize, type LatestRelease } from "./release.js";
 import { SCENE_CSS, sceneHtml } from "./scene.js";
-import { DOWNLOAD_FILE, documentHtml, esc as e, LOGO, RELEASES_URL, type HeaderUser } from "./theme.js";
+import { DOWNLOAD_FILE, documentHtml, JOIN_PATH, esc as e, LOGO, RELEASES_URL, type HeaderUser } from "./theme.js";
 
 const TEXT = {
   tr: {
@@ -87,7 +87,7 @@ export function downloadPage(lang: Lang, origin: string, release: LatestRelease 
 <div class="dlside">
 <h2>${e(t.stepsTitle)}</h2>
 <ol>${t.steps.map(([b, s]) => `<li><b>${e(b)}</b><span>${e(s)}</span></li>`).join("")}</ol>
-<div class="links"><a class="btn sm ghost" href="${RELEASES_URL}" rel="noopener">${e(t.releases)}</a><a class="btn sm ghost" href="/#join">${e(t.haveCode)}</a></div>
+<div class="links"><a class="btn sm ghost" href="${RELEASES_URL}" rel="noopener">${e(t.releases)}</a><a class="btn sm ghost" href="${JOIN_PATH}">${e(t.haveCode)}</a></div>
 </div>
 </section>
 </main></div>`;
