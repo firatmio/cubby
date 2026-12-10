@@ -408,6 +408,16 @@ impl ServerManager {
             h.set_status(app, ServerStatus::Stopped);
             return Ok(());
         }
+        // Dünya başka bir sunucuda açıksa Minecraft kilidi alamayıp hemen kapanır; nedenini söyle.
+        if world_in_use(&spec.cwd) {
+            let e = AppError::msg(tx!(
+                "Bu dünya zaten başka bir sunucuda açık (önceki bir Cubby'den kalmış olabilir). O sunucuyu kapatıp tekrar dene; bulamazsan bilgisayarı yeniden başlatmak da olur.",
+                "This world is already open in another server (maybe left over from an earlier Cubby). Close that server and try again; restarting your computer also works."
+            ));
+            h.push_log(app, LogStream::System, e.to_string());
+            h.set_status(app, ServerStatus::Stopped);
+            return Err(e);
+        }
         process::spawn(app, &h, spec).await
     }
 
@@ -541,4 +551,36 @@ async fn wait_line(
     })
     .await
     .map_err(|_| timeout())?
+}
+
+/// Dünyanın kilidi (`session.lock`) başka bir süreçte mi. Minecraft açtığı dünyayı kilitler; kilit
+/// tutuluyorsa aynı dünyayla ikinci bir sunucu açılamaz.
+fn world_in_use(server_dir: &std::path::Path) -> bool {
+    let lock = crate::content::level_dir(server_dir).join("session.lock");
+    match std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&lock)
+    {
+        Ok(f) => matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)),
+        // Windows: dosyayı başka süreç paylaşımsız tutuyor.
+        Err(e) => e.raw_os_error() == Some(32),
+    }
+}
+
+#[cfg(test)]
+mod lock_tests {
+    #[test]
+    fn notices_a_locked_world() {
+        let d = std::env::temp_dir().join(format!("mcsm-lock-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(d.join("world")).unwrap();
+        assert!(!super::world_in_use(&d), "kilit dosyası yokken");
+        let f = std::fs::File::create(d.join("world").join("session.lock")).unwrap();
+        assert!(!super::world_in_use(&d), "kimse tutmuyorken");
+        f.lock().unwrap();
+        assert!(super::world_in_use(&d), "başka tutamak kilitliyken");
+        drop(f);
+        assert!(!super::world_in_use(&d), "kilit bırakılınca");
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

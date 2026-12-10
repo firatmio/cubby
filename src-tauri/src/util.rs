@@ -50,6 +50,57 @@ pub fn hide_console_with(cmd: &mut tokio::process::Command, extra: u32) {
     let _ = (cmd, extra);
 }
 
+/// Süreci Cubby'ye bağlar: Cubby nasıl kapanırsa kapansın (çökme, Görev Yöneticisi, geliştirmede
+/// yeniden başlatma) süreç de kapanır. Yoksa sahipsiz kalan sunucu portu ve dünyanın kilidini tutar,
+/// aynı dünya bir daha açılamaz. Normal kapanışta sunucu zaten önce düzgünce durdurulur.
+pub fn tie_to_app(child: &tokio::process::Child) {
+    #[cfg(windows)]
+    {
+        if let (Some(job), Some(handle)) = (app_job(), child.raw_handle()) {
+            use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
+            // SAFETY: iş ve süreç tutamaçları geçerli; süreç henüz `child`'ın elinde.
+            if unsafe { AssignProcessToJobObject(job as _, handle as _) } == 0 {
+                eprintln!(
+                    "süreç Cubby'ye bağlanamadı: {}",
+                    std::io::Error::last_os_error()
+                );
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = child;
+}
+
+/// Cubby kapanınca içindeki süreçleri de kapatan Windows iş nesnesi (bir kez oluşturulur, hiç
+/// kapatılmaz: tutamaç Cubby'nin ömrü boyunca açık kalır).
+#[cfg(windows)]
+fn app_job() -> Option<isize> {
+    use std::sync::OnceLock;
+    use windows_sys::Win32::System::JobObjects::{
+        CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JobObjectExtendedLimitInformation, SetInformationJobObject,
+    };
+    static JOB: OnceLock<Option<isize>> = OnceLock::new();
+    *JOB.get_or_init(|| {
+        // SAFETY: adsız iş nesnesi; bilgi yapısı sıfırla başlatılıp yalnız bayrağı ayarlanır.
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                return None;
+            }
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let ok = SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                (&raw const info).cast(),
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            (ok != 0).then_some(job as isize)
+        }
+    })
+}
+
 /// Dosya/klasör adı olarak güvenli sürüm adı: harf, rakam, `.`, `-`, `_`, `+`; nokta ile başlamaz.
 pub fn is_safe_name(s: &str) -> bool {
     !s.is_empty()

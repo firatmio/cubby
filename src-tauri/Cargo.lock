@@ -1065,6 +1065,7 @@ dependencies = [
  "tokio-util",
  "trash",
  "uuid",
+ "windows-sys 0.61.2",
  "winreg",
  "zip 9.0.1",
 ]

@@ -51,6 +51,8 @@ pub(super) async fn spawn(
         }
     };
 
+    // Cubby zorla kapanırsa sunucu sahipsiz kalıp dünyayı kilitlemesin.
+    crate::util::tie_to_app(&child);
     *h.stdin.lock().await = child.stdin.take();
     let (kill_tx, kill_rx) = oneshot::channel::<()>();
     let (exit_tx, exit_rx) = watch::channel(false);
