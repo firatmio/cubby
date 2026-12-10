@@ -250,10 +250,34 @@ pub struct LinkView {
 
 /// Kategori sayılmayan altyapı ve biçim etiketleri.
 const NOT_CATEGORIES: &[&str] = &[
-    "fabric", "forge", "neoforge", "quilt", "liteloader", "rift", "babric", "bta-babric", "java-agent",
-    "legacy-fabric", "modloader", "nilloader", "ornithe", "bukkit", "spigot", "paper", "purpur", "folia",
-    "sponge", "bungeecord", "velocity", "waterfall", "minecraft", "datapack", "iris", "optifine",
-    "canvas", "vanilla",
+    "fabric",
+    "forge",
+    "neoforge",
+    "quilt",
+    "liteloader",
+    "rift",
+    "babric",
+    "bta-babric",
+    "java-agent",
+    "legacy-fabric",
+    "modloader",
+    "nilloader",
+    "ornithe",
+    "bukkit",
+    "spigot",
+    "paper",
+    "purpur",
+    "folia",
+    "sponge",
+    "bungeecord",
+    "velocity",
+    "waterfall",
+    "minecraft",
+    "datapack",
+    "iris",
+    "optifine",
+    "canvas",
+    "vanilla",
 ];
 
 /// Önizleme panelinin yavaş parçası: sürüm ve bağımlılık çözümü (birkaç istek).
@@ -338,7 +362,11 @@ pub(crate) async fn project_info(
             continue;
         };
         let raw = g.raw_url.as_ref().unwrap_or(&g.url);
-        gallery_full.push(images.remember(&format!("{}_{n}f", p.id), Some(raw)).unwrap_or_else(|| small.clone()));
+        gallery_full.push(
+            images
+                .remember(&format!("{}_{n}f", p.id), Some(raw))
+                .unwrap_or_else(|| small.clone()),
+        );
         gallery.push(small);
         captions.push(g.title.clone().unwrap_or_default());
     }
@@ -351,7 +379,10 @@ pub(crate) async fn project_info(
     .into_iter()
     .filter_map(|(kind, url)| {
         let url = url.as_ref()?.trim();
-        url.starts_with("https://").then(|| LinkView { kind, url: url.to_string() })
+        url.starts_with("https://").then(|| LinkView {
+            kind,
+            url: url.to_string(),
+        })
     })
     .collect();
     let categories = p
@@ -905,7 +936,10 @@ pub async fn gallery_response(app: &AppHandle, project_id: &str) -> Response<Vec
     }
     let out = file.clone();
     // Galeri resimleri panelde büyük gösterilir; kart görselleri küçük.
-    let max = if project_id.rsplit_once('_').is_some_and(|(_, n)| n.ends_with('f')) {
+    let max = if project_id
+        .rsplit_once('_')
+        .is_some_and(|(_, n)| n.ends_with('f'))
+    {
         GALLERY_FULL
     } else if project_id.contains('_') {
         GALLERY_PREVIEW
@@ -945,9 +979,15 @@ mod tests {
     #[test]
     fn libraries_show_no_card_image() {
         let (icons, images) = (ModIcons::default(), ModImages::default());
-        assert!(hit_view(hit(r#"["fabric","library"]"#), false, &icons, &images).image.is_none());
+        assert!(
+            hit_view(hit(r#"["fabric","library"]"#), false, &icons, &images)
+                .image
+                .is_none()
+        );
         assert_eq!(
-            hit_view(hit(r#"["fabric","adventure"]"#), false, &icons, &images).image.as_deref(),
+            hit_view(hit(r#"["fabric","adventure"]"#), false, &icons, &images)
+                .image
+                .as_deref(),
             Some("modimg/AANobbMI")
         );
     }

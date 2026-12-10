@@ -573,8 +573,12 @@ mod tests {
 
     #[test]
     fn several_categories_are_one_or_group() {
-        let f: Vec<Vec<String>> =
-            serde_json::from_str(&facets(LoaderKind::Fabric, "26.3", Some("adventure, worldgen,!library"))).unwrap();
+        let f: Vec<Vec<String>> = serde_json::from_str(&facets(
+            LoaderKind::Fabric,
+            "26.3",
+            Some("adventure, worldgen,!library"),
+        ))
+        .unwrap();
         assert_eq!(f[3], vec!["categories:adventure", "categories:worldgen"]);
         assert_eq!(f[4], vec!["categories!=library"]);
     }
