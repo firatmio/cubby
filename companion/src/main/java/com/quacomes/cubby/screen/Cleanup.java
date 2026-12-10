@@ -170,7 +170,10 @@ public final class Cleanup {
 			top = Math.min(top, w.getY());
 			full = Math.max(full, w.getWidth());
 			String key = key(w);
-			if (w instanceof SpriteIconButton || key != null && PAUSE.contains(key)) {
+			// Yalnız simgeli küçük düğmeler (arkadaşlar, oyuncu bildirimi, hata/geri bildirim). "Bağlantıyı
+			// Kes" de bir SpriteIconButton (DraftIconButton) ama geniş; o kalır.
+			boolean icon = w instanceof SpriteIconButton && w.getWidth() <= 24;
+			if (icon || key != null && PAUSE.contains(key)) {
 				widgets.remove(w);
 				continue;
 			}
