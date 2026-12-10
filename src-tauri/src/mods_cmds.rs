@@ -142,8 +142,8 @@ pub(crate) fn hit_view(
     icons: &ModIcons,
     images: &ModImages,
 ) -> HitView {
-    // Kütüphanelerin galerisi çoğunlukla ayar ekranı: kartta ikon ve renkli zemin daha iyi durur.
-    let library = h.categories.iter().any(|c| c == "library");
+    // Kütüphanelerin ve dil paketlerinin galerisi çoğunlukla ayar ekranı: kartta ikon ve renkli zemin daha iyi durur.
+    let library = h.categories.iter().any(|c| c == "library" || c == "locale");
     HitView {
         icon: icons.remember(&h.project_id, h.icon_url.as_ref()),
         image: if library {

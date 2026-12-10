@@ -21,11 +21,11 @@ const PLUGIN_SHELVES = ["management", "economy", "social", "minigame", "utility"
 const FEATURED = 5;
 /**
  * Öne çıkanların geldiği kategoriler: görselleri çoğunlukla gerçek oyun görüntüsü olanlar.
- * Kütüphaneler ve ayar araçları (galerileri ayar ekranı) banda girmez.
+ * `!` ile başlayanlar dışlanır: kütüphaneler, optimizasyon, araç/dil/arayüz paketleri (galerileri ayar ekranı ya da logo).
  */
 const FEATURED_CATEGORIES: Record<ContentKind, string[]> = {
-  mod: ["adventure", "worldgen", "decoration", "mobs", "magic", "equipment", "transportation"],
-  resourcePack: ["realistic", "themed", "decoration", "vanilla-like"],
+  mod: ["adventure", "worldgen", "decoration", "mobs", "magic", "equipment", "transportation", "!library", "!optimization"],
+  resourcePack: ["realistic", "themed", "decoration", "vanilla-like", "!utility", "!locale", "!gui"],
   shader: ["realistic", "semi-realistic", "fantasy", "cartoon", "vanilla-like"],
   dataPack: ["adventure", "worldgen", "mobs", "magic"],
   modpack: ["adventure", "magic", "technology", "quests"],
@@ -39,8 +39,21 @@ const MONDAY = 4 * 24 * 3_600_000;
  * Görseli olanlardan `n` tanesi; seçim haftaya ve türe göre karışır: hafta içinde sabit, her hafta farklı.
  * Sıra yine indirme sırasına yakın kalsın diye önce seçilir, sonra asıl sıraya dizilir.
  */
-function weeklyPick<T extends { image: string | null }>(hits: T[], seed: string, n: number, now = Date.now()): T[] {
-  const pool = hits.filter((h) => h.image);
+function weeklyPick<T extends { image: string | null; author: string | null }>(
+  hits: T[],
+  seed: string,
+  n: number,
+  now = Date.now(),
+): T[] {
+  // Yazar başına bir proje (en çok indirileni): aynı serinin üç parçası bandı doldurmasın.
+  const authors = new Set<string>();
+  const pool = hits.filter((h) => {
+    if (!h.image) return false;
+    if (!h.author) return true;
+    if (authors.has(h.author)) return false;
+    authors.add(h.author);
+    return true;
+  });
   let s = Math.floor((now - MONDAY) / WEEK);
   for (const c of seed) s = (Math.imul(s, 31) + c.charCodeAt(0)) | 0;
   const rand = () => {

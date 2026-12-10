@@ -120,13 +120,21 @@ impl ContentKind {
     }
 }
 
-/// Kategori filtresi: `adventure,worldgen` tek bir VEYA grubu olur (biri yeterli).
-fn category_group(c: &str) -> Vec<String> {
-    c.split(',')
-        .map(str::trim)
-        .filter(|c| !c.is_empty())
-        .map(|c| format!("categories:{c}"))
-        .collect()
+/// Kategori filtresi: `adventure,worldgen` tek bir VEYA grubu olur (biri yeterli);
+/// `!library` gibi ünlemliler ayrı gruplarda dışlanır (`categories!=library`).
+fn category_groups(c: &str) -> Vec<Vec<String>> {
+    let mut any = Vec::new();
+    let mut groups = Vec::new();
+    for c in c.split(',').map(str::trim).filter(|c| !c.is_empty()) {
+        match c.strip_prefix('!') {
+            Some(not) => groups.push(vec![format!("categories!={not}")]),
+            None => any.push(format!("categories:{c}")),
+        }
+    }
+    if !any.is_empty() {
+        groups.insert(0, any);
+    }
+    groups
 }
 
 /// Paketlerin arama filtresi: türü ve sürümü uyan projeler (+ kategori).
@@ -149,7 +157,7 @@ pub fn content_facets(
     };
     groups.push(vec![format!("versions:{mc}")]);
     if let Some(c) = category {
-        groups.push(category_group(c));
+        groups.extend(category_groups(c));
     }
     serde_json::to_string(&groups).expect("facet serileştirilemedi")
 }
@@ -167,7 +175,7 @@ fn modpack_facets(category: Option<&str>) -> String {
             .collect(),
     ];
     if let Some(c) = category {
-        groups.push(category_group(c));
+        groups.extend(category_groups(c));
     }
     serde_json::to_string(&groups).expect("facet serileştirilemedi")
 }
@@ -183,7 +191,7 @@ pub fn facets(kind: LoaderKind, mc: &str, category: Option<&str>) -> String {
         vec!["server_side:required".into(), "server_side:optional".into()],
     ];
     if let Some(c) = category {
-        groups.push(category_group(c));
+        groups.extend(category_groups(c));
     }
     // Mod paketleri de aynı loader kategorilerini taşır; yalnız tek tek modlar/eklentiler gelsin.
     groups.push(vec![
@@ -566,8 +574,9 @@ mod tests {
     #[test]
     fn several_categories_are_one_or_group() {
         let f: Vec<Vec<String>> =
-            serde_json::from_str(&facets(LoaderKind::Fabric, "26.3", Some("adventure, worldgen"))).unwrap();
+            serde_json::from_str(&facets(LoaderKind::Fabric, "26.3", Some("adventure, worldgen,!library"))).unwrap();
         assert_eq!(f[3], vec!["categories:adventure", "categories:worldgen"]);
+        assert_eq!(f[4], vec!["categories!=library"]);
     }
 
     #[test]
