@@ -288,6 +288,7 @@ export function documentHtml(o: DocOptions, body: string): string {
 <meta property="og:image:height" content="630">` : ""}
 <meta name="twitter:card" content="${h.large ? "summary_large_image" : "summary"}">
 <meta name="theme-color" content="#202020">
+<meta name="google-site-verification" content="_SWnHvL0z-OmWgljLSoeTIq5RWKto4QbdHutFBGsve8">
 <link rel="icon" href="/icon.png">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-wght-normal.woff2" crossorigin>${o.headExtra ?? ""}
