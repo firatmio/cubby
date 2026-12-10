@@ -1,0 +1,506 @@
+//! Oyun içi Cubby: eşlikçi modun bağlandığı yerel kapı.
+//!
+//! - Cubby bir dünyayı açarken oyun klasörüne `config/cubby/session.json` yazar (kapı, anahtar,
+//!   oturum, dünyanın adresi). Mod bunu okur ve bağlandığı sunucu o adresse kendini tanıtır.
+//! - Oyunda gösterilecek her şeyi (arkadaşlar, kupalar, kozmetikler; çevrilmiş metinler ve
+//!   çizilmiş görseller) arayüz hazırlar ve `companion_publish` / `companion_asset` ile buraya
+//!   bırakır; mod yalnız gösterir. Böylece çeviri ve çizimler tek yerde kalır.
+//! - Mod olayları uzun yoklamayla alır (`GET /v1/events?since=`), işlemleri (`davet`, `giy`,
+//!   `Cubby'yi aç`) `POST /v1/action` ile ister.
+//!
+//! Kapı yalnız `127.0.0.1`'i dinler, her açılışta yeni bir anahtar ister ve tarayıcıdan gelen
+//! (`Origin`'li) istekleri reddeder.
+
+mod server;
+
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU16, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use base64::Engine;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::error::{AppError, AppResult};
+
+/// Arayüze: oyunda Cubby'ye bağlı bir oturum açıldı ya da kapandı (`CompanionState`).
+pub const EVENT_STATE: &str = "companion://state";
+/// Arayüze: oyundan "Cubby'yi aç" istendi (`{ tab }`).
+pub const EVENT_OPEN: &str = "companion://open";
+
+const SESSION_FILE: &str = "session.json";
+/// Bu kadar süre istek gelmeyen oturum kapanmış sayılır (mod olayları sürekli yoklar).
+const SESSION_IDLE: Duration = Duration::from_secs(90);
+/// Kuyrukta en çok bu kadar olay tutulur.
+const MAX_EVENTS: usize = 200;
+/// Uzun yoklamanın en uzun bekleyişi.
+pub(crate) const POLL_WAIT: Duration = Duration::from_secs(25);
+const MAX_ASSET: usize = 2 * 1024 * 1024;
+const MAX_ASSETS: usize = 400;
+
+/// Oturumun dünyası: kendi dünyan ya da katıldığın arkadaş dünyası.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorldRef {
+    /// `own` ya da `joined`.
+    pub kind: String,
+    /// Kendi dünyanda örnek kimliği, katıldığında katılım anahtarı.
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+struct Session {
+    world: WorldRef,
+    /// Modun bağlanması beklenen sunucu (`localhost:25565`, `127.0.0.1:25601`).
+    address: String,
+    game_dir: PathBuf,
+    player: Option<String>,
+    /// Mod kendini tanıttı ve adres tuttu.
+    active: bool,
+    last_seen: Instant,
+}
+
+/// Arayüze giden özet.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompanionState {
+    /// Oyunda Cubby'ye bağlı en az bir oturum var.
+    pub active: bool,
+    pub world: Option<WorldRef>,
+    pub player: Option<String>,
+}
+
+#[derive(Default)]
+struct Inner {
+    sessions: HashMap<String, Session>,
+    view: Option<Value>,
+    assets: HashMap<String, Arc<Vec<u8>>>,
+    events: VecDeque<(u64, Value)>,
+    seq: u64,
+}
+
+pub struct Companion {
+    token: String,
+    port: AtomicU16,
+    inner: Mutex<Inner>,
+    wake: tokio::sync::Notify,
+}
+
+fn lock(m: &Mutex<Inner>) -> std::sync::MutexGuard<'_, Inner> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// 64 haneli rastgele anahtar (iki v4 UUID'nin rastgele baytları).
+fn new_token() -> String {
+    format!(
+        "{}{}",
+        uuid::Uuid::new_v4().simple(),
+        uuid::Uuid::new_v4().simple()
+    )
+}
+
+/// `localhost:25565` ≡ `127.0.0.1:25565` ≡ `localhost` (varsayılan kapı); büyük-küçük harf önemsiz.
+pub fn same_address(a: &str, b: &str) -> bool {
+    fn norm(s: &str) -> Option<(String, u16)> {
+        let s = s.trim().to_ascii_lowercase();
+        let (host, port) = match s.rsplit_once(':') {
+            Some((h, p)) => (h.to_string(), p.parse().ok()?),
+            None => (s.clone(), 25565),
+        };
+        let host = match host.as_str() {
+            "localhost" | "127.0.0.1" | "::1" | "[::1]" => "loopback".to_string(),
+            _ => host,
+        };
+        Some((host, port))
+    }
+    matches!((norm(a), norm(b)), (Some(x), Some(y)) if x == y)
+}
+
+/// Görsel anahtarı: küçük harf, rakam, `.`, `_`, `-`; en çok 80 karakter.
+pub fn valid_asset_key(k: &str) -> bool {
+    !k.is_empty()
+        && k.len() <= 80
+        && k.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+        })
+}
+
+/// Sabit sürede karşılaştırma (anahtar tahmini zamanlamadan sızmasın).
+pub(crate) fn token_eq(a: &str, b: &str) -> bool {
+    a.len() == b.len()
+        && a.bytes()
+            .zip(b.bytes())
+            .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+            == 0
+}
+
+impl Companion {
+    fn new() -> Self {
+        Self {
+            token: new_token(),
+            port: AtomicU16::new(0),
+            inner: Mutex::new(Inner::default()),
+            wake: tokio::sync::Notify::new(),
+        }
+    }
+
+    pub(crate) fn token(&self) -> &str {
+        &self.token
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port.load(Ordering::Relaxed)
+    }
+
+    fn state(&self) -> CompanionState {
+        let inner = lock(&self.inner);
+        let live = inner
+            .sessions
+            .values()
+            .filter(|s| s.active)
+            .max_by_key(|s| s.last_seen);
+        CompanionState {
+            active: live.is_some(),
+            world: live.map(|s| s.world.clone()),
+            player: live.and_then(|s| s.player.clone()),
+        }
+    }
+
+    /// Oturumdan gelen her istek onu canlı tutar; bilinmeyen oturum `None`.
+    pub(crate) fn touch(&self, session: &str) -> Option<WorldRef> {
+        let mut inner = lock(&self.inner);
+        let s = inner.sessions.get_mut(session)?;
+        s.last_seen = Instant::now();
+        s.active.then(|| s.world.clone())
+    }
+
+    /// Mod kendini tanıttı. Sunucu adresi oturumunkiyle tutmazsa (başka bir sunucu) pasif kalır.
+    pub(crate) fn hello(
+        &self,
+        session: &str,
+        server: &str,
+        player: Option<String>,
+    ) -> Option<WorldRef> {
+        let mut inner = lock(&self.inner);
+        let s = inner.sessions.get_mut(session)?;
+        s.last_seen = Instant::now();
+        s.active = same_address(&s.address, server);
+        s.player = player.filter(|p| valid_player(p));
+        s.active.then(|| s.world.clone())
+    }
+
+    pub(crate) fn bye(&self, session: &str) {
+        if let Some(s) = lock(&self.inner).sessions.get_mut(session) {
+            s.active = false;
+        }
+    }
+
+    /// Süresi geçen oturumları kapatır; değişiklik olduysa true.
+    fn expire(&self) -> bool {
+        let mut inner = lock(&self.inner);
+        let mut changed = false;
+        for s in inner.sessions.values_mut() {
+            if s.active && s.last_seen.elapsed() > SESSION_IDLE {
+                s.active = false;
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    pub(crate) fn view(&self) -> Option<Value> {
+        lock(&self.inner).view.clone()
+    }
+
+    pub(crate) fn asset(&self, key: &str) -> Option<Arc<Vec<u8>>> {
+        lock(&self.inner).assets.get(key).cloned()
+    }
+
+    pub fn push_event(&self, event: Value) {
+        {
+            let mut inner = lock(&self.inner);
+            inner.seq += 1;
+            let seq = inner.seq;
+            inner.events.push_back((seq, event));
+            while inner.events.len() > MAX_EVENTS {
+                inner.events.pop_front();
+            }
+        }
+        self.wake.notify_waiters();
+    }
+
+    /// `since`'ten sonraki olaylar ve son sıra numarası. Cubby yeniden açıldıysa (mod daha büyük
+    /// bir numara bilir) baştan alınır.
+    pub(crate) fn events_since(&self, since: u64) -> (u64, Vec<Value>) {
+        let inner = lock(&self.inner);
+        let since = if since > inner.seq { 0 } else { since };
+        let list = inner
+            .events
+            .iter()
+            .filter(|(n, _)| *n > since)
+            .map(|(n, e)| {
+                let mut e = e.clone();
+                if let Value::Object(o) = &mut e {
+                    o.insert("seq".into(), json!(n));
+                }
+                e
+            })
+            .collect();
+        (inner.seq, list)
+    }
+
+    pub(crate) async fn wait(&self) {
+        let _ = tokio::time::timeout(POLL_WAIT, self.wake.notified()).await;
+    }
+}
+
+/// Minecraft adı: 1–16 harf, rakam ya da `_`.
+pub fn valid_player(p: &str) -> bool {
+    (1..=16).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Oyun klasöründe mod için oturum dosyası (`config/cubby/session.json`).
+pub fn session_path(game_dir: &Path) -> PathBuf {
+    game_dir.join("config").join("cubby").join(SESSION_FILE)
+}
+
+/// Bu dünya Cubby'den açılıyor: oturum açar ve modun okuyacağı dosyayı yazar. Aynı oyun
+/// klasöründeki eski oturum kapanır (tek oyun bir klasörü kullanır).
+pub fn open_session(
+    app: &AppHandle,
+    game_dir: &Path,
+    world: WorldRef,
+    address: &str,
+) -> AppResult<()> {
+    let c = app.state::<Companion>();
+    if c.port() == 0 {
+        return Err(AppError::msg("companion: kapı açık değil"));
+    }
+    let id = uuid::Uuid::new_v4().simple().to_string();
+    let body = json!({
+        "v": 1,
+        "port": c.port(),
+        "token": c.token(),
+        "session": id,
+        "address": address,
+        "world": world.name,
+    });
+    let path = session_path(game_dir);
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    crate::client::write_atomic(&path, serde_json::to_string_pretty(&body)?.as_bytes())?;
+    let mut inner = lock(&c.inner);
+    inner.sessions.retain(|_, s| s.game_dir != game_dir);
+    inner.sessions.insert(
+        id,
+        Session {
+            world,
+            address: address.to_string(),
+            game_dir: game_dir.to_path_buf(),
+            player: None,
+            active: false,
+            last_seen: Instant::now(),
+        },
+    );
+    Ok(())
+}
+
+/// Oyundaki Minecraft adı (bağlı bir oturum varsa): arkadaşlara giden varlık bilgisine eklenir.
+pub fn player(app: &AppHandle) -> Option<String> {
+    app.try_state::<Companion>()?.state().player
+}
+
+/// Kapanırken oturum dosyaları silinir; Cubby kapalıyken mod hiçbir şey yapmaz.
+pub fn shutdown(app: &AppHandle) {
+    let Some(c) = app.try_state::<Companion>() else {
+        return;
+    };
+    let dirs: Vec<PathBuf> = lock(&c.inner)
+        .sessions
+        .values()
+        .map(|s| s.game_dir.clone())
+        .collect();
+    for d in dirs {
+        let _ = std::fs::remove_file(session_path(&d));
+    }
+}
+
+fn emit_state(app: &AppHandle) {
+    let state = app.state::<Companion>().state();
+    let _ = app.emit(EVENT_STATE, &state);
+    // Oyun adı varlık bilgisine girsin/çıksın.
+    app.state::<crate::friends::Friends>().nudge();
+}
+
+pub(crate) fn on_sessions_changed(app: &AppHandle) {
+    emit_state(app);
+}
+
+pub fn install(app: &AppHandle) {
+    app.manage(Companion::new());
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = server::serve(handle).await {
+            eprintln!("companion: kapı açılamadı: {e}");
+        }
+    });
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(30)).await;
+            if handle.state::<Companion>().expire() {
+                emit_state(&handle);
+            }
+        }
+    });
+}
+
+// ---- Komutlar (arayüz) ----
+
+/// Oyunda bağlı bir oturum var mı, hangi dünyada.
+#[tauri::command]
+pub fn companion_state(app: AppHandle) -> CompanionState {
+    app.state::<Companion>().state()
+}
+
+/// Oyunda gösterilecek görünüm (arayüz hazırlar: çevrilmiş metinler, görsel anahtarları).
+#[tauri::command]
+pub fn companion_publish(app: AppHandle, view: Value) -> AppResult<()> {
+    let c = app.state::<Companion>();
+    let changed = {
+        let mut inner = lock(&c.inner);
+        let changed = inner.view.as_ref() != Some(&view);
+        inner.view = Some(view);
+        changed
+    };
+    if changed {
+        c.push_event(json!({ "type": "view" }));
+    }
+    Ok(())
+}
+
+/// Bir görseli (PNG, base64) bırakır. Aynı anahtar yeniden gelirse yenisi geçer.
+#[tauri::command]
+pub fn companion_asset(app: AppHandle, key: String, png: String) -> AppResult<()> {
+    if !valid_asset_key(&key) {
+        return Err(AppError::msg("companion: geçersiz görsel anahtarı"));
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(png.as_bytes())
+        .map_err(|_| AppError::msg("companion: görsel çözülemedi"))?;
+    if bytes.len() > MAX_ASSET || !bytes.starts_with(b"\x89PNG") {
+        return Err(AppError::msg("companion: görsel PNG değil ya da çok büyük"));
+    }
+    let c = app.state::<Companion>();
+    let mut inner = lock(&c.inner);
+    if inner.assets.len() >= MAX_ASSETS && !inner.assets.contains_key(&key) {
+        inner.assets.clear();
+    }
+    inner.assets.insert(key, Arc::new(bytes));
+    Ok(())
+}
+
+/// Oyunda duyurulacak bir olay (başarım, arkadaş geldi, dünya kapanıyor…); `type` alanı şart.
+#[tauri::command]
+pub fn companion_event(app: AppHandle, event: Value) -> AppResult<()> {
+    if !event.get("type").is_some_and(Value::is_string) {
+        return Err(AppError::msg("companion: olayın türü yok"));
+    }
+    app.state::<Companion>().push_event(event);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses() {
+        assert!(same_address("localhost:25565", "127.0.0.1:25565"));
+        assert!(same_address("LOCALHOST", "127.0.0.1:25565"));
+        assert!(same_address("127.0.0.1:25601", "localhost:25601"));
+        assert!(!same_address("127.0.0.1:25601", "127.0.0.1:25602"));
+        assert!(!same_address("play.example.com:25565", "localhost:25565"));
+        assert!(!same_address("localhost:abc", "localhost:abc"));
+    }
+
+    #[test]
+    fn asset_keys_and_players() {
+        assert!(valid_asset_key("trophy.miner-2"));
+        assert!(!valid_asset_key("../x"));
+        assert!(!valid_asset_key("A"));
+        assert!(!valid_asset_key(""));
+        assert!(valid_player("Selin_42"));
+        assert!(!valid_player("a b"));
+        assert!(!valid_player(&"x".repeat(17)));
+    }
+
+    #[test]
+    fn tokens_compare() {
+        assert!(token_eq("abc", "abc"));
+        assert!(!token_eq("abc", "abd"));
+        assert!(!token_eq("abc", "abcd"));
+        assert_eq!(new_token().len(), 64);
+    }
+
+    fn with_session(c: &Companion, id: &str, address: &str) {
+        lock(&c.inner).sessions.insert(
+            id.into(),
+            Session {
+                world: WorldRef {
+                    kind: "own".into(),
+                    id: "w1".into(),
+                    name: "Ada".into(),
+                },
+                address: address.into(),
+                game_dir: PathBuf::from("x"),
+                player: None,
+                active: false,
+                last_seen: Instant::now(),
+            },
+        );
+    }
+
+    #[test]
+    fn hello_needs_the_right_server() {
+        let c = Companion::new();
+        with_session(&c, "s", "localhost:25565");
+        assert!(c.hello("nope", "localhost:25565", None).is_none());
+        assert!(
+            c.hello("s", "play.example.com", Some("Selin".into()))
+                .is_none()
+        );
+        assert!(!c.state().active);
+        let w = c
+            .hello("s", "127.0.0.1:25565", Some("Selin".into()))
+            .unwrap();
+        assert_eq!(w.name, "Ada");
+        let st = c.state();
+        assert!(st.active);
+        assert_eq!(st.player.as_deref(), Some("Selin"));
+        c.bye("s");
+        assert!(!c.state().active);
+    }
+
+    #[test]
+    fn events_are_numbered_and_capped() {
+        let c = Companion::new();
+        for i in 0..(MAX_EVENTS + 5) {
+            c.push_event(json!({ "type": "t", "i": i }));
+        }
+        let (seq, all) = c.events_since(0);
+        assert_eq!(seq, (MAX_EVENTS + 5) as u64);
+        assert_eq!(all.len(), MAX_EVENTS);
+        let (_, last) = c.events_since(seq - 1);
+        assert_eq!(last.len(), 1);
+        assert_eq!(last[0]["seq"], json!(seq));
+        // Cubby yeniden açıldı: mod daha büyük bir numara biliyor, baştan alır.
+        let (_, again) = c.events_since(seq + 50);
+        assert_eq!(again.len(), MAX_EVENTS);
+    }
+}

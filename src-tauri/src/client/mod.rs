@@ -403,7 +403,7 @@ pub fn edit_profiles(mc_dir: &Path, f: impl FnOnce(&mut Value)) -> AppResult<()>
     write_atomic(&path, &serde_json::to_vec_pretty(&root)?)
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> AppResult<()> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> AppResult<()> {
     let tmp = path.with_extension("mcsm-tmp");
     std::fs::write(&tmp, bytes)?;
     std::fs::rename(tmp, path)?;

@@ -57,6 +57,8 @@ tauri-plugin-updater = "2"
 tauri-plugin-notification = "2"
 # Gece kuşu kupası için yerel saat
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# Oyun içi Cubby: eşlikçi modun bağlandığı yerel kapı (yalnız 127.0.0.1)
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "json", "query"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

@@ -8,6 +8,7 @@ mod boost;
 mod client;
 mod client_cmds;
 mod commands;
+mod companion;
 mod consts;
 mod content;
 mod content_cmds;
@@ -105,6 +106,8 @@ pub(crate) fn shutdown(app: &AppHandle, restart_for_update: bool) {
     let _ = app.emit(EVENT_SHUTTING_DOWN, ());
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        // Oyundaki eşlikçi mod Cubby kapalıyken bir şey yapmasın.
+        companion::shutdown(&app);
         let servers = app.state::<AppState>().servers.clone();
         servers.stop_all(&app).await;
         // Modemde açılan portlar kapansın, doğrudan bağlantılar düzgünce kapansın.
@@ -260,6 +263,7 @@ pub fn run() {
                 app.manage(mods_cmds::ModImages::default());
                 app.manage(client_cmds::ClientStates::default());
                 client_cmds::install(app.handle());
+                companion::install(app.handle());
                 // Kurulumda NSIS kaydeder; geliştirirken ve taşınabilir kullanımda burada kaydedilir.
                 #[cfg(any(windows, target_os = "linux"))]
                 if let Err(e) = app.deep_link().register_all() {
@@ -326,6 +330,10 @@ pub fn run() {
             credits::credits_get,
             credits::cosmetics_buy,
             credits::cosmetics_equip,
+            companion::companion_state,
+            companion::companion_publish,
+            companion::companion_asset,
+            companion::companion_event,
             identity_cmds::profile_view,
             identity_cmds::profile_prompt_seen,
             identity_cmds::handle_check,

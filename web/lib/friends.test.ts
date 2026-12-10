@@ -134,6 +134,10 @@ describe("arkadaşlar (PGlite)", () => {
 
   test("durum doğrulaması", () => {
     expect(parsePresence("online", undefined, T)).toEqual({ state: "online", at: T });
+    expect(parsePresence("online", undefined, T, "Selin_42")).toEqual({ state: "online", player: "Selin_42", at: T });
+    // Geçersiz ad yok sayılır.
+    expect(parsePresence("online", undefined, T, "a b<script>")).toEqual({ state: "online", at: T });
+    expect(parsePresence("playing", { name: "Ada", players: 1, max: 5 }, T, "x".repeat(17))?.player).toBeUndefined();
     expect(parsePresence("playing", { name: "Ada", players: 1, max: 5 }, T)?.world).toEqual({ name: "Ada", players: 1, max: 5 });
     expect(parsePresence("hosting", null, T)).toBeNull();
     expect(parsePresence("hosting", { name: "", players: 1, max: 5 }, T)).toBeNull();

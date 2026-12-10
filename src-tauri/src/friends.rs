@@ -185,6 +185,9 @@ pub struct Beat {
     /// doğrular (ev sahibinin raporu ile misafirin kendi cihazı aynı dünyayı söylemeli).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub play: Option<String>,
+    /// Oyundaki Minecraft adı (eşlikçi mod bildirdiyse): arkadaşlar kozmetiği doğru oyuncuya koyar.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub player: Option<String>,
 }
 
 /// Açık ve kısa kodu olan bir dünya.
@@ -209,6 +212,7 @@ pub fn compute(hosted: &[Hosted], playing: Option<Playing>) -> Beat {
     if let Some(h) = hosted.iter().max_by_key(|h| h.players) {
         return Beat {
             play,
+            player: None,
             state: "hosting",
             world: Some(PresenceWorld {
                 name: h.name.clone(),
@@ -221,6 +225,7 @@ pub fn compute(hosted: &[Hosted], playing: Option<Playing>) -> Beat {
     if let Some(p) = playing {
         return Beat {
             play,
+            player: None,
             state: "playing",
             world: Some(PresenceWorld {
                 name: p.name,
@@ -234,6 +239,7 @@ pub fn compute(hosted: &[Hosted], playing: Option<Playing>) -> Beat {
         state: "online",
         world: None,
         play: None,
+        player: None,
     }
 }
 
@@ -550,7 +556,9 @@ async fn current_beat(app: &AppHandle) -> Beat {
         }),
         None => None,
     };
-    compute(&hosted, playing)
+    let mut beat = compute(&hosted, playing);
+    beat.player = crate::companion::player(app);
+    beat
 }
 
 async fn presence(app: &AppHandle) {

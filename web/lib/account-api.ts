@@ -402,7 +402,7 @@ async function friends(p: Payload, me: Account, { db: d, kv, limit }: Deps): Pro
       return list ? ok({ suggestions: list }) : fail("bad_request");
     }
     case "presence.beat": {
-      const presence = parsePresence(p.state, p.world, now);
+      const presence = parsePresence(p.state, p.world, now, p.player);
       if (!presence) return fail("bad_request");
       await setPresence(kv, me.id, presence);
       await setPlaying(kv, me.id, p.play);

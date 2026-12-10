@@ -639,6 +639,33 @@ async fn sync_host_with(app: &AppHandle, id: &str, force: bool) -> ClientStatus 
 
 /// Host'un kendi dünyasına girmesi için profil: modluda eşitleme, modsuzda düz profil.
 async fn prepare_play(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, String)> {
+    let r = prepare_play_inner(app, inst).await;
+    if r.is_ok() {
+        open_companion(app, inst);
+    }
+    r
+}
+
+/// Oyun içi Cubby: dünyanın oyun klasörüne oturum dosyası (mod oradan bağlanır).
+fn open_companion(app: &AppHandle, inst: &Instance) {
+    let (Ok(t), Ok(server_dir)) = (target(app), paths::server_dir(app, &inst.id)) else {
+        return;
+    };
+    let (game_dir, _) = t.dirs(&dir_name(&inst.name, &inst.id), inst.loader.is_modded());
+    let port = server_port(&server_dir, inst.port);
+    let world = crate::companion::WorldRef {
+        kind: "own".into(),
+        id: inst.id.clone(),
+        name: inst.name.clone(),
+    };
+    if let Err(e) =
+        crate::companion::open_session(app, &game_dir, world, &format!("localhost:{port}"))
+    {
+        eprintln!("companion: oturum yazılamadı: {e}");
+    }
+}
+
+async fn prepare_play_inner(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, String)> {
     if inst.loader.is_modded() {
         let s = sync_host_with(app, &inst.id, true).await;
         return match (s.state, s.launcher, s.pick) {

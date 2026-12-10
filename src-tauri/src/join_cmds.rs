@@ -920,6 +920,21 @@ pub async fn play_joined(
     let key = join_key(&w.host, &w.world);
     let profile_key = format!("mcsm-join-{key}");
     let dir = dir_name(&w.name, &key);
+    // Oyun içi Cubby: oyun klasörüne oturum dosyası (mod oradan bağlanır).
+    let game_dir = match crate::client_cmds::target(&app)? {
+        crate::client_cmds::Target::Prism(p) => Some(crate::client::prism::game_dir(&p, &dir)),
+        _ => entry_dir(&app, &w),
+    };
+    if let Some(gd) = game_dir {
+        let world = crate::companion::WorldRef {
+            kind: "joined".into(),
+            id: w.id.clone(),
+            name: w.name.clone(),
+        };
+        if let Err(e) = crate::companion::open_session(&app, &gd, world, &w.address()) {
+            eprintln!("companion: oturum yazılamadı: {e}");
+        }
+    }
     if let crate::client_cmds::Target::Prism(p) = crate::client_cmds::target(&app)? {
         return play_in_prism(&app, w, &p, &dir).await;
     }

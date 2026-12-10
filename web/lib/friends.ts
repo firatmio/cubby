@@ -35,9 +35,14 @@ export type PresenceState = "online" | "hosting" | "playing";
 export interface Presence {
   state: PresenceState;
   world?: { name: string; code?: string; players: number; max: number };
+  /** Oyundaki Minecraft adı (eşlikçi mod bildirdiyse): arkadaşlar kozmetiği doğru oyuncuya koyar. */
+  player?: string;
   /** Unix saniye. */
   at: number;
 }
+
+/** Minecraft oyuncu adı: 1–16 harf, rakam ya da `_`. */
+const PLAYER_NAME = /^[A-Za-z0-9_]{1,16}$/;
 
 export interface FriendInvite {
   id: string;
@@ -196,8 +201,10 @@ const cleanText = (v: unknown, max: number): string | null => {
 const smallInt = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 10000 ? v : null);
 
 /** `presence.beat` alanları; geçersizse null. */
-export function parsePresence(state: unknown, world: unknown, now: number): Presence | null {
-  if (state === "online") return { state, at: now };
+export function parsePresence(state: unknown, world: unknown, now: number, player?: unknown): Presence | null {
+  // Ad geçersizse yok sayılır; varlığın kendisi yine yazılır.
+  const named = typeof player === "string" && PLAYER_NAME.test(player) ? { player } : {};
+  if (state === "online") return { state, ...named, at: now };
   if (state !== "hosting" && state !== "playing") return null;
   if (!world || typeof world !== "object") return null;
   const w = world as Record<string, unknown>;
@@ -207,7 +214,7 @@ export function parsePresence(state: unknown, world: unknown, now: number): Pres
   if (!name || players === null || max === null) return null;
   const code = w.code === undefined || w.code === null ? undefined : normalizeCode(typeof w.code === "string" ? w.code : null);
   if (code === null) return null;
-  return { state, world: { name, ...(code ? { code } : {}), players, max }, at: now };
+  return { state, world: { name, ...(code ? { code } : {}), players, max }, ...named, at: now };
 }
 
 export const setPresence = (kv: Kv, me: string, p: Presence) => kv.set(presenceKey(me), p, { ex: PRESENCE_TTL });
