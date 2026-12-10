@@ -13,8 +13,8 @@ import type {
   ServerStatus,
 } from "./api";
 import { COSMETICS, cosmeticById } from "../../web/lib/cosmetics-data";
-import { meets } from "../../web/lib/cosmetics";
-import { DAILY, weekOf, weeklyQuests } from "../../web/lib/credits-data";
+import { freeOwned, meets, onSale } from "../../web/lib/cosmetics";
+import { DAILY, activeEvents, weekOf, weeklyQuests } from "../../web/lib/credits-data";
 
 type Handler = (e: { payload: unknown }) => void;
 const listeners = new Map<string, Set<Handler>>();
@@ -693,9 +693,18 @@ const mockCredits = {
   ],
 };
 let mockCreditsUpSent = false;
+/** Mağazanın saati: localStorage.mockNow = "2026-12-20" gibi bir gün verilirse o günün öğleni. */
+function mockNow(): number {
+  const d = localStorage.getItem("mockNow");
+  const t = d ? Date.parse(`${d}T12:00:00+03:00`) : NaN;
+  return Number.isFinite(t) ? t : Date.now();
+}
+
 function mockCreditsView() {
-  const now = Date.now();
-  const owned = new Set([...mockCredits.bought, ...COSMETICS.filter((c) => c.price === 0 && meets(c.requires, mockEmblems)).map((c) => c.id)]);
+  const now = mockNow();
+  const owned = new Set([...mockCredits.bought, ...freeOwned(mockEmblems)]);
+  // Etkinlik görevi bitmişse ödülü de sende.
+  for (const e of mockEventView(now)) if (e.quest?.done) owned.add(e.quest.reward);
   const progress: Record<string, number> = { daily: mockCredits.minutes, partners3: 2, hours2: 75, host1: 1, tier1: 0, days3: 2, host2: 1 };
   const quests = [DAILY, ...weeklyQuests(weekOf(now))].map((q, i) => {
     const p = Math.min(q.goal, progress[q.id] ?? 0);
@@ -709,7 +718,20 @@ function mockCreditsView() {
     week: weekOf(now),
     quests,
     recent: mockCredits.recent,
+    // Etkinlik: localStorage.mockEvent = "off" kapatır, "done" görevi bitmiş gösterir.
+    events: mockEventView(now),
+    now,
   };
+}
+
+/** Süren etkinlikler; localStorage.mockEvent = "done" görevi bitmiş gösterir. */
+function mockEventView(now: number) {
+  const done = localStorage.getItem("mockEvent") === "done";
+  return activeEvents(now).map((e) => {
+    if (!e.quest) return { id: e.id, to: e.to, quest: null };
+    const progress = done ? e.quest.goal : Math.min(e.quest.goal, 170);
+    return { id: e.id, to: e.to, quest: { goal: e.quest.goal, progress, reward: e.quest.reward, done: progress >= e.quest.goal } };
+  });
 }
 
 // Arkadaşlar. localStorage.mockFriends: "empty" (hiç arkadaş yok) ya da boş (dolu liste).
@@ -1531,6 +1553,8 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       if (!c) throw new Error("[unknown] Bilinmeyen eşya.");
       if (mockCreditsView().owned.includes(c.id)) throw new Error("[owned] Bu zaten sende.");
       if (!meets(c.requires, mockEmblems)) throw new Error("[locked] Bunu açmak için önce koşulunu sağla.");
+      if (c.price === 0 && c.event) throw new Error("[locked] Bunu açmak için önce koşulunu sağla.");
+      if (c.sale && !onSale(c, mockNow())) throw new Error("[closed] Bunun satış süresi bitti.");
       if (mockCredits.balance < c.price) throw new Error("[poor] Yeterli CC'n yok.");
       mockCredits.balance -= c.price;
       mockCredits.bought.push(c.id);

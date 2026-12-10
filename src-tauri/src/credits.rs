@@ -23,8 +23,9 @@ use crate::p2p::P2p;
 
 pub const EVENT_CHANGED: &str = "credits://changed";
 const SEEN_FILE: &str = "credits_seen.json";
-/// Bildirilen kazanç türleri (oynama süresi gün boyu artar, tek tek duyurulmaz).
-const ANNOUNCED: [&str; 3] = ["tier", "special", "quest"];
+/// Bildirilen kazanç türleri (oynama süresi gün boyu artar, tek tek duyurulmaz). `grant`: etkinlik
+/// görevinin ödülü olan eşya (tutarı 0).
+const ANNOUNCED: [&str; 4] = ["tier", "special", "quest", "grant"];
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Seen {
@@ -80,7 +81,8 @@ pub fn fresh_rows(before: Option<u64>, state: &Value) -> Vec<Value> {
             rows.iter()
                 .filter(|r| {
                     r.get("id").and_then(Value::as_u64).unwrap_or(0) > before
-                        && r.get("amount").and_then(Value::as_i64).unwrap_or(0) > 0
+                        && (r.get("amount").and_then(Value::as_i64).unwrap_or(0) > 0
+                            || r.get("reason").and_then(Value::as_str) == Some("grant"))
                         && r.get("at").and_then(Value::as_u64).unwrap_or(0) > 0
                         && r.get("reason")
                             .and_then(Value::as_str)
@@ -215,5 +217,18 @@ mod tests {
         assert_eq!(refs, ["miner:3", "2026-W50:host1"]);
         assert!(fresh_rows(Some(9), &state).is_empty());
         assert_eq!(last_id(&state), 9);
+    }
+
+    #[test]
+    fn announces_event_rewards_with_zero_amount() {
+        let state = json!({ "recent": [
+            { "id": 3, "amount": 0, "reason": "grant", "ref": "cape.snow", "at": 5 },
+            { "id": 2, "amount": 0, "reason": "test", "ref": "x", "at": 4 },
+        ]});
+        let refs: Vec<_> = fresh_rows(Some(1), &state)
+            .iter()
+            .map(|r| r["ref"].as_str().unwrap().to_string())
+            .collect();
+        assert_eq!(refs, ["cape.snow"]);
     }
 }

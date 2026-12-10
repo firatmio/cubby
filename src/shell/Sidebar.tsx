@@ -8,6 +8,7 @@ import {
   PanelLeftOpen,
   Plus,
   Settings,
+  ShoppingBag,
   Trophy,
   Users,
   type LucideIcon,
@@ -266,6 +267,7 @@ export function Sidebar() {
         <NavItem page="discover" icon={Compass} label={t.pages.discover} />
         <NavItem page="friends" icon={Users} label={t.friends.title} badge={badge} />
         <NavItem page="achievements" icon={Trophy} label={t.achievements.title} />
+        <NavItem page="store" icon={ShoppingBag} label={t.store.title} />
       </nav>
 
       <div ref={fade} className={styles.worlds}>

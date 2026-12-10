@@ -138,3 +138,8 @@
 .note:empty {
   min-height: 0;
 }
+
+.emptyOwned {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

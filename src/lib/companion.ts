@@ -19,6 +19,7 @@ import { COSMETICS, type ColorDef, type Equipped, type FrameDef } from "../../we
 import { cosmeticOf, frameSvg } from "../../web/lib/cosmetics";
 import { TIERS, TROPHIES } from "../../web/lib/emblems-data";
 import { tierOf, tiersAll, tiersGot, trophyArt } from "../../web/lib/emblems";
+import { artUrl } from "./cosmeticArt";
 import { creditLabel } from "./credits";
 import { LOADER_LABELS } from "./format";
 import { formatCode } from "./inviteCode";
@@ -126,6 +127,25 @@ function frameAsset(equipped: Equipped | undefined): string | undefined {
   const k = key(def.id);
   void svgAsset(k, frameSvg(def, `c${def.id.replace(/[^a-z0-9]/gi, "")}`), 96);
   return k;
+}
+
+/** Mağazadaki skin ya da pelerin PNG'si (uygulamanın içinden, ölçeklenmeden). */
+function artAsset(art: string): string | undefined {
+  const url = artUrl(art);
+  if (!url) return undefined;
+  const k = key("art", art);
+  void ensure(k, async () => api.companionAsset(k, await toPng(url, 64, false)));
+  return k;
+}
+
+/** Bir kişinin giydiği Cubby skin'i ve pelerini (ikisi de yoksa null). */
+function lookOf(equipped: Equipped | undefined) {
+  const skin = cosmeticOf(equipped?.skin);
+  const cape = cosmeticOf(equipped?.cape);
+  const s = skin?.slot === "skin" ? skin : undefined;
+  const c = cape?.slot === "cape" ? cape : undefined;
+  if (!s && !c) return null;
+  return { skin: s && artAsset(s.art), cape: c && artAsset(c.art), slim: s?.model === "slim" };
 }
 
 /** İsim renginin oyundaki karşılığı (geçişse ilk renk). */
@@ -300,6 +320,15 @@ function build(s: CompanionState): unknown {
     })),
   }));
 
+  // Oyundaki skin ve pelerinler: sen ve bu dünyadaki arkadaşların (Minecraft adlarıyla).
+  const skins: unknown[] = [];
+  const mine = lookOf(equipped);
+  if (mine) skins.push({ self: true, ...mine });
+  for (const f of here) {
+    const look = f.presence?.player ? lookOf(f.equipped) : null;
+    if (look) skins.push({ player: f.presence!.player, ...look });
+  }
+
   const herePlayers = world?.players?.length ?? null;
   return {
     v: 1,
@@ -318,6 +347,7 @@ function build(s: CompanionState): unknown {
     friends: { badge, sections },
     trophies: { summary: state ? tc.tiers(tiersGot(state), tiersAll) : "", items: trophies },
     cosmetics: { slots },
+    skins,
   };
 }
 
@@ -365,7 +395,10 @@ export function companionTierUps(ups: TierUp[]) {
 export function companionCredits(rows: CreditRow[]) {
   const lang = useLang.getState().lang;
   const t = getT().credits;
-  for (const r of rows) if (r.amount > 0) event({ type: "notice", text: t.toast(r.amount, creditLabel(r, lang)) });
+  for (const r of rows) {
+    if (r.reason === "grant") event({ type: "notice", text: t.got(creditLabel(r, lang)) });
+    else if (r.amount > 0) event({ type: "notice", text: t.toast(r.amount, creditLabel(r, lang)) });
+  }
 }
 
 /** Yeni arkadaşlık isteği ya da davet. */

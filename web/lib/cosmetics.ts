@@ -9,7 +9,7 @@ import type { EmblemState } from "./emblems.js";
 import { tierOf } from "./emblems.js";
 import { TROPHIES } from "./emblems-data.js";
 
-const SLOTS: Slot[] = ["frame", "color", "title"];
+export const SLOTS: Slot[] = ["frame", "color", "title", "skin", "cape"];
 
 /** Bilinen ve yuvasına uyan kimlikler kalır (kaldırılmış eşya sessizce düşer). */
 export function cleanEquipped(v: unknown): Equipped {
@@ -30,8 +30,16 @@ export function meets(req: Requires | undefined, s: EmblemState): boolean {
   return !!t && tierOf(t, s.progress[t.id] ?? 0) >= req.tier;
 }
 
-/** Bedava ve koşulu sağlanan eşyalar satın almadan sahip olunur. */
-export const freeOwned = (s: EmblemState): string[] => COSMETICS.filter((c) => c.price === 0 && c.requires && meets(c.requires, s)).map((c) => c.id);
+/** Bedava ve koşulu sağlanan eşyalar satın almadan sahip olunur (etkinlik ödülleri yalnız görevle gelir). */
+export const freeOwned = (s: EmblemState): string[] =>
+  COSMETICS.filter((c) => c.price === 0 && !c.event && c.requires && meets(c.requires, s)).map((c) => c.id);
+
+/** Şu an satılıyor mu: satış süresi yoksa her zaman; varsa Türkiye saatiyle o günler arasında. */
+export function onSale(def: CosmeticDef, now: number): boolean {
+  if (!def.sale) return true;
+  const day = new Date(now + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return day >= def.sale.from && day <= def.sale.to;
+}
 
 /** Çerçeve: kare SVG; ortadaki %84'lük kare (8…92) avatarın yeri. `uid` sayfadaki çizimleri ayırır. */
 export function frameSvg(def: FrameDef, uid: string): string {

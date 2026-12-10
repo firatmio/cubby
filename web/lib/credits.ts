@@ -7,14 +7,15 @@
  * Bakiye `accounts.credits` (tetikleyiciyle defterin toplamı, eksiye düşemez).
  */
 
-import { COSMETICS, cosmeticById, type Equipped } from "./cosmetics-data.js";
-import { cleanEquipped, freeOwned, meets } from "./cosmetics.js";
+import { COSMETICS, cosmeticById, type Equipped, type Slot } from "./cosmetics-data.js";
+import { SLOTS, cleanEquipped, freeOwned, meets, onSale } from "./cosmetics.js";
 import {
   DAILY,
   PLAY_DAY_CAP,
   PLAY_MINUTES_PER_CC,
   SPECIAL_CC,
   TIER_CC,
+  activeEvents,
   dayOf,
   weekDays,
   weekOf,
@@ -43,6 +44,13 @@ export interface LedgerRow {
   at: number;
 }
 
+export interface EventView {
+  id: string;
+  /** Son gün (Türkiye saatiyle, dahil). */
+  to: string;
+  quest: { goal: number; progress: number; reward: string; done: boolean } | null;
+}
+
 export interface CreditState {
   balance: number;
   /** Sahip olunan eşyalar: alınanlar ve koşulu sağlanan bedava olanlar. */
@@ -52,8 +60,13 @@ export interface CreditState {
   today: { minutes: number; cc: number };
   week: string;
   quests: QuestView[];
-  /** Son hareketler (yeniden eskiye); uygulama yeni kazançları bundan bildirir. */
+  /** Son hareketler (yeniden eskiye); uygulama yeni kazançları bundan bildirir. Hediye eşyalar
+   * (`grant`, tutarı 0) da burada. */
   recent: LedgerRow[];
+  /** Süren etkinlikler ve görevleri. */
+  events: EventView[];
+  /** Sunucunun saati (ms): süreli satışlar ve etkinlikler buna göre (cihazın saati yanlış olabilir). */
+  now: number;
 }
 
 /** Türkiye saatiyle günün başlangıcı (ms). */
@@ -91,6 +104,19 @@ export async function questsOf(d: Db, me: string, now: number): Promise<{ week: 
   return { week, quests: [view(DAILY, "daily", daily), ...weeklyQuests(week).map((q) => view(q, "weekly", weekly))] };
 }
 
+/** Süren etkinliklerin görev ilerlemesi (etkinliğin ilk gününden bugüne). */
+export async function eventsOf(d: Db, me: string, now: number): Promise<EventView[]> {
+  const today = dayOf(now);
+  return Promise.all(
+    activeEvents(now).map(async (e): Promise<EventView> => {
+      if (!e.quest) return { id: e.id, to: e.to, quest: null };
+      const p = await progressOf(d, me, e.from, today < e.to ? today : e.to);
+      const n = p[e.quest.kind];
+      return { id: e.id, to: e.to, quest: { goal: e.quest.goal, progress: Math.min(e.quest.goal, n), reward: e.quest.reward, done: n >= e.quest.goal } };
+    }),
+  );
+}
+
 /**
  * Hak edilen ödülleri yazar (kupa dereceleri, özel rozetler, tamamlanan görevler). Hesabın ilk
  * uzlaştırmasında eski dereceler geçmişe yazılır: "bu hafta derece atla" görevini doldurmaz ve
@@ -114,6 +140,16 @@ export async function reconcile(d: Db, me: string, emblems: EmblemState, now: nu
       [me, rows.map((r) => r[0]), rows.map((r) => r[1]), rows.map((r) => r[2])],
     );
   }
+  // Etkinlik görevleri: ödül eşya (tutarı 0) bir kez; etkinlik bitince artık verilmez.
+  const won = (await eventsOf(d, me, now)).flatMap((e) => (e.quest?.done ? [e.quest.reward] : []));
+  if (won.length) {
+    await d.query(
+      `insert into credit_ledger (account_id, amount, reason, ref)
+       select $1::uuid, 0, 'grant', x from unnest($2::text[]) as x
+       on conflict (account_id, reason, ref) do nothing`,
+      [me, won],
+    );
+  }
   // Görevler: derece kazançları yazıldıktan sonra ("derece atla" onları sayar).
   const { week, quests } = await questsOf(d, me, now);
   const done = quests.filter((q) => q.done);
@@ -128,24 +164,28 @@ export async function reconcile(d: Db, me: string, emblems: EmblemState, now: nu
   }
 }
 
-/** Alınan eşyalar. */
+/** Alınan ve hediye edilen (etkinlik ödülü) eşyalar. */
 async function bought(d: Db, me: string): Promise<string[]> {
-  const rows = await d.query<{ ref: string }>("select ref from credit_ledger where account_id = $1::uuid and reason = 'buy'", [me]);
+  const rows = await d.query<{ ref: string }>(
+    "select ref from credit_ledger where account_id = $1::uuid and reason in ('buy', 'grant')",
+    [me],
+  );
   return rows.map((r) => r.ref);
 }
 
 export async function creditState(d: Db, me: string, emblems: EmblemState, now: number): Promise<CreditState> {
   const today = dayOf(now);
-  const [acc, owned, recent, play, q] = await Promise.all([
+  const [acc, owned, recent, play, q, events] = await Promise.all([
     d.query<{ credits: number; equipped: unknown }>("select credits, equipped from accounts where id = $1::uuid", [me]),
     bought(d, me),
     d.query<{ id: string | number; amount: number; reason: string; ref: string; at: number }>(
       `select id, amount, reason, ref, extract(epoch from created_at)::float8 * 1000 as at
-       from credit_ledger where account_id = $1::uuid and amount <> 0 order by id desc limit 20`,
+       from credit_ledger where account_id = $1::uuid and (amount <> 0 or reason = 'grant') order by id desc limit 20`,
       [me],
     ),
     d.query<{ minutes: number }>("select minutes from play_days where account_id = $1::uuid and day = $2::date", [me, today]),
     questsOf(d, me, now),
+    eventsOf(d, me, now),
   ]);
   const minutes = play[0]?.minutes ?? 0;
   const all = new Set([...owned, ...freeOwned(emblems)]);
@@ -157,19 +197,24 @@ export async function creditState(d: Db, me: string, emblems: EmblemState, now: 
     week: q.week,
     quests: q.quests,
     recent: recent.map((r) => ({ id: Number(r.id), amount: r.amount, reason: r.reason, ref: r.ref, at: Math.floor(r.at) })),
+    events,
+    now,
   };
 }
 
-export type BuyResult = "ok" | "unknown" | "locked" | "owned" | "poor";
+export type BuyResult = "ok" | "unknown" | "locked" | "owned" | "poor" | "closed";
 
 /**
  * Eşyayı alır: koşul, sahiplik ve bakiye denetlenir. Bakiye satırı kilitlenir; iki alım yarışırsa
  * ikincisi ilkinin bitmesini bekler ve güncel bakiyeyle yeniden denetlenir. Aynı eşya iki kez yazılamaz.
  */
-export async function buy(d: Db, me: string, id: unknown, emblems: EmblemState): Promise<BuyResult> {
+export async function buy(d: Db, me: string, id: unknown, emblems: EmblemState, now = Date.now()): Promise<BuyResult> {
   const def = typeof id === "string" ? cosmeticById(id) : undefined;
   if (!def) return "unknown";
   if (!meets(def.requires, emblems)) return "locked";
+  // Etkinlik ödülü satılmaz, yalnız görevle gelir.
+  if (def.price === 0 && def.event) return (await bought(d, me)).includes(def.id) ? "owned" : "locked";
+  if (!onSale(def, now)) return (await bought(d, me)).includes(def.id) ? "owned" : "closed";
   if (def.price === 0) return "owned"; // bedava olanlar koşulu sağlayınca zaten sahip olunur
   try {
     const rows = await d.query<{ id: string }>(
@@ -190,11 +235,11 @@ export async function buy(d: Db, me: string, id: unknown, emblems: EmblemState):
 
 /** Giyer ya da çıkarır (`null`): yalnız sahip olunan, yuvasına uyan eşya. */
 export async function equip(d: Db, me: string, slot: unknown, id: unknown, emblems: EmblemState): Promise<Equipped | null> {
-  if (slot !== "frame" && slot !== "color" && slot !== "title") return null;
+  if (typeof slot !== "string" || !SLOTS.includes(slot as Slot)) return null;
   if (id !== null) {
     const def = typeof id === "string" ? cosmeticById(id) : undefined;
     if (!def || def.slot !== slot) return null;
-    const free = def.price === 0 && meets(def.requires, emblems);
+    const free = def.price === 0 && !def.event && meets(def.requires, emblems);
     if (!free && !(await bought(d, me)).includes(def.id)) return null;
   }
   const rows = await d.query<{ equipped: unknown }>(

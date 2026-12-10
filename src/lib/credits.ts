@@ -1,6 +1,7 @@
 import type { Lang } from "../i18n";
 import type { CreditRow } from "./api";
 import { DAILY, WEEKLY } from "../../web/lib/credits-data";
+import { cosmeticById } from "../../web/lib/cosmetics-data";
 import { SPECIALS, TIERS, TROPHIES } from "../../web/lib/emblems-data";
 
 /** Defter satırının kısa adı (bildirim): "Madenci Elmas", "Kurucu", görevin adı. */
@@ -19,6 +20,10 @@ export function creditLabel(row: CreditRow, lang: Lang): string {
     const id = row.ref.split(":").pop();
     const q = [DAILY, ...WEEKLY].find((x) => x.id === id);
     if (q) return q.name[lang];
+  }
+  if (row.reason === "grant") {
+    const c = cosmeticById(row.ref);
+    if (c) return c.name[lang];
   }
   return row.ref;
 }

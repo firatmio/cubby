@@ -328,7 +328,7 @@ async function credits(p: Payload, me: Account, { db: d, kv, limit }: Deps): Pro
       return ok(await creditState(d, me.id, emblems, now));
     case "cosmetics.buy": {
       if (limit && !(await limit("cosmetics", me.id))) return fail("rate_limited", 429);
-      const r = await buy(d, me.id, p.id, emblems);
+      const r = await buy(d, me.id, p.id, emblems, now);
       if (r !== "ok") return fail(r, r === "unknown" ? 404 : r === "locked" ? 403 : 409);
       return ok(await creditState(d, me.id, emblems, now));
     }

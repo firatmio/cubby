@@ -33,7 +33,7 @@ const MAX_LOG_LINES = 5000;
 export type View = "home" | "setup";
 
 /** Kenar çubuğundaki sayfalar: seçili dünya (Oyna), içerik (Keşfet), Arkadaşlar, Başarımlar, Ayarlar ve profil. */
-export type Page = "play" | "discover" | "friends" | "achievements" | "settings" | "profile";
+export type Page = "play" | "discover" | "friends" | "achievements" | "store" | "settings" | "profile";
 
 /** Ayarlar sayfasının bölümleri. */
 export type SettingsSection = "account" | "friends" | "minecraft" | "appearance" | "updates" | "about";

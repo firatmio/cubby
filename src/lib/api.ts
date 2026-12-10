@@ -128,7 +128,7 @@ export interface CubbyProfile {
 }
 
 /** Giyilen kozmetikler: yuva → eşya kimliği (`web/lib/cosmetics-data.ts`). */
-export type Equipped = Partial<Record<"frame" | "color" | "title", string>>;
+export type Equipped = Partial<Record<"frame" | "color" | "title" | "skin" | "cape", string>>;
 
 export interface ProfileDevice {
   key: string;
@@ -258,6 +258,16 @@ export interface CreditsView {
   week: string;
   quests: QuestView[];
   recent: CreditRow[];
+  /** Süren etkinlikler (`web/lib/credits.ts` `EventView`). */
+  events?: EventView[];
+  /** Sunucunun saati (ms). */
+  now?: number;
+}
+
+export interface EventView {
+  id: string;
+  to: string;
+  quest: { goal: number; progress: number; reward: string; done: boolean } | null;
 }
 
 export interface FriendsView {

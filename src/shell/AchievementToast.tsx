@@ -59,7 +59,9 @@ export function AchievementToast() {
     ) : cc ? (
       <>
         <Coins size={18} aria-hidden className={styles.coin} />
-        <span className={styles.text}>{tc.toast(cc.amount, creditLabel(cc, lang))}</span>
+        <span className={styles.text}>
+          {cc.reason === "grant" ? tc.got(creditLabel(cc, lang)) : tc.toast(cc.amount, creditLabel(cc, lang))}
+        </span>
       </>
     ) : null;
 

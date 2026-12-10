@@ -3,8 +3,8 @@ import { createAccount, type Account } from "./accounts.js";
 import { runAction, type Payload } from "./account-api.js";
 import { DAILY, PLAY_DAY_CAP, SPECIAL_CC, TIER_CC, dayOf, weekOf, weeklyQuests, WEEKLY_COUNT } from "./credits-data.js";
 import { buy, creditState, equip, playingKey, reconcile, reportPlay } from "./credits.js";
-import { cleanEquipped, frameSvg } from "./cosmetics.js";
-import { FRAMES } from "./cosmetics-data.js";
+import { cleanEquipped, frameSvg, onSale } from "./cosmetics.js";
+import { FRAMES, SKINS } from "./cosmetics-data.js";
 import type { Db } from "./db.js";
 import type { EmblemState } from "./emblems.js";
 import { report } from "./emblems-api.js";
@@ -159,6 +159,53 @@ describe("Cubby Kredisi (PGlite)", () => {
     const meRes = await call("account.me");
     expect((meRes.body as { account: Account }).account.equipped).toEqual({ frame: "frame.gold" });
   });
+
+  test("süreli satış: süre dışında alınamaz, alanlarda kalır", async () => {
+    const me = await make("me");
+    await give(me.id, 1000, "a");
+    const before = Date.parse("2026-12-14T23:59:00+03:00");
+    const first = Date.parse("2026-12-15T00:00:00+03:00");
+    const last = Date.parse("2027-01-15T23:59:00+03:00");
+    const after = Date.parse("2027-01-16T00:00:00+03:00");
+    expect(await buy(d, me.id, "skin.frost", none, before)).toBe("closed");
+    expect(await buy(d, me.id, "skin.frost", none, after)).toBe("closed");
+    expect(await buy(d, me.id, "skin.frost", none, first)).toBe("ok");
+    expect(await buy(d, me.id, "skin.frost", none, last)).toBe("owned");
+    expect(await buy(d, me.id, "skin.frost", none, after)).toBe("owned");
+    expect(await equip(d, me.id, "skin", "skin.frost", none)).toEqual({ skin: "skin.frost" });
+  });
+
+  test("etkinlik görevi: ödül bir kez, yalnız etkinlik süresince; satılmaz", async () => {
+    const me = await make("me");
+    const friend = await make("friend");
+    await give(me.id, 1000, "a");
+    const inEvent = Date.parse("2026-12-20T12:00:00+03:00");
+    expect(await buy(d, me.id, "cape.snow", none, inEvent)).toBe("locked");
+    expect(await equip(d, me.id, "cape", "cape.snow", none)).toBeNull();
+    // Etkinlikten önce oynanan sayılmaz.
+    await d.query("insert into play_days (account_id, day, minutes) values ($1, '2026-12-10', 600)", [me.id]);
+    await reconcile(d, me.id, none, inEvent);
+    let st = await creditState(d, me.id, none, inEvent);
+    expect(st.events[0]).toMatchObject({ id: "winter-2026", quest: { progress: 0, done: false } });
+    expect(st.owned).not.toContain("cape.snow");
+    for (const day of ["2026-12-16", "2026-12-18"]) {
+      await d.query("insert into play_days (account_id, day, minutes) values ($1, $2, 150)", [me.id, day]);
+      await d.query("insert into play_partners (account_id, partner_id, day, host) values ($1, $2, $3, false)", [me.id, friend.id, day]);
+    }
+    await reconcile(d, me.id, none, inEvent);
+    await reconcile(d, me.id, none, inEvent);
+    st = await creditState(d, me.id, none, inEvent);
+    expect(st.owned).toContain("cape.snow");
+    const grants = st.recent.filter((r) => r.reason === "grant" && r.ref === "cape.snow");
+    expect(grants).toHaveLength(1);
+    expect(grants[0].amount).toBe(0);
+    expect(await equip(d, me.id, "cape", "cape.snow", none)).toEqual({ cape: "cape.snow" });
+    // Etkinlik bitince başkasına verilmez.
+    const late = await make("late");
+    await d.query("insert into play_days (account_id, day, minutes) values ($1, '2027-01-10', 400)", [late.id]);
+    await reconcile(d, late.id, none, Date.parse("2027-01-20T12:00:00+03:00"));
+    expect((await creditState(d, late.id, none, Date.parse("2027-01-20T12:00:00+03:00"))).owned).not.toContain("cape.snow");
+  });
 });
 
 describe("görevler ve çizim", () => {
@@ -174,6 +221,14 @@ describe("görevler ve çizim", () => {
   test("hafta ve gün Türkiye saatiyle", () => {
     expect(dayOf(Date.parse("2026-12-10T22:30:00Z"))).toBe("2026-12-11");
     expect(weekOf(Date.parse("2027-01-01T12:00:00Z"))).toBe("2026-W53");
+  });
+
+  test("skin ve pelerin yuvaları tanınır; satış günleri iki uç dahil", () => {
+    expect(cleanEquipped({ skin: "skin.sprout", cape: "cape.cubby", frame: "cape.cubby" })).toEqual({ skin: "skin.sprout", cape: "cape.cubby" });
+    const frost = SKINS.find((s) => s.id === "skin.frost")!;
+    expect(onSale(frost, Date.parse("2026-12-15T00:00:00+03:00"))).toBe(true);
+    expect(onSale(frost, Date.parse("2026-12-14T23:59:59+03:00"))).toBe(false);
+    expect(onSale(SKINS[0], 0)).toBe(true);
   });
 
   test("giyilenler temizlenir; çerçeve SVG'si kimlikleri ayırır", () => {

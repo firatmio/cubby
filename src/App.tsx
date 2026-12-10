@@ -33,6 +33,7 @@ const FriendsPage = lazy(() => import("./screens/friends/FriendsPage").then((m) 
 const AchievementsPage = lazy(() =>
   import("./screens/achievements/AchievementsPage").then((m) => ({ default: m.AchievementsPage })),
 );
+const StorePage = lazy(() => import("./screens/store/StorePage").then((m) => ({ default: m.StorePage })));
 const SettingsPage = lazy(() => import("./screens/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const ProfilePage = lazy(() => import("./screens/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const SetupFlow = lazy(() => import("./screens/setup/SetupFlow").then((m) => ({ default: m.SetupFlow })));
@@ -138,6 +139,11 @@ export default function App() {
                 achievements={
                   <Later>
                     <AchievementsPage />
+                  </Later>
+                }
+                store={
+                  <Later>
+                    <StorePage />
                   </Later>
                 }
                 settings={

@@ -99,3 +99,37 @@ export function weeklyQuests(week: string): QuestDef[] {
   }
   return out;
 }
+
+/**
+ * Etkinlikler: süreli satışlar (eşyanın `sale` alanı) ve isteğe bağlı bir görev. Görev etkinlik
+ * süresince (Türkiye saatiyle `from`…`to`, iki uç dahil) arkadaşla oynanan süreden ölçülür; bitince
+ * ödül eşya bedava verilir. Süre bitince ödül artık verilmez, kazananlarda kalır.
+ */
+export interface EventDef {
+  id: string;
+  name: T;
+  from: string;
+  to: string;
+  quest?: { kind: QuestKind; goal: number; reward: string; name: T };
+}
+
+export const EVENTS: EventDef[] = [
+  {
+    id: "winter-2026",
+    name: { tr: "Kış 2026", en: "Winter 2026" },
+    from: "2026-12-15",
+    to: "2027-01-15",
+    quest: {
+      kind: "minutes",
+      goal: 300,
+      reward: "cape.snow",
+      name: { tr: "Etkinlik boyunca arkadaşlarınla 5 saat oyna", en: "Play with friends for 5 hours during the event" },
+    },
+  },
+];
+
+/** Şu an süren etkinlikler. */
+export const activeEvents = (ms: number): EventDef[] => {
+  const day = dayOf(ms);
+  return EVENTS.filter((e) => day >= e.from && day <= e.to);
+};

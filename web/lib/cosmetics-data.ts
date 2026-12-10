@@ -5,6 +5,13 @@
  * Kimlikler kalıcıdır (defterde ve `accounts.equipped`'te durur): bir eşya kaldırılırsa sahipleri
  * onu artık giyemez ama harcanan CC geri yazılmaz; kimliği yeniden başka bir eşyaya verme.
  *
+ * Skin ve pelerin: PNG'yi `public/skins/` ya da `public/capes/` altına koy (skin 64×64, pelerin 64×32,
+ * Minecraft'ın düzeninde) ve tanımın `art` alanına yaz. Oyunda yalnız Cubby dünyalarında, eşlikçi modla
+ * görünür. Asıl çizim gelince aynı adla dosyayı değiştirmek yeter.
+ *
+ * Süreli satış: `sale` (Türkiye saatiyle günler, iki uç dahil). Süre bitince satıştan kalkar; alanlarda
+ * kalır. Etkinlik görevinin ödülü olan eşya `price: 0` ve `event` ile işaretlenir; yalnız görevle gelir.
+ *
  * Elle çizilmiş çerçeve: SVG'yi `public/frames/` altına koy ve tanımın `art` alanına yaz. Oranı kare
  * olmalı; ortadaki yüzde 84'lük kare avatarın yeridir (kendi çizimimizle aynı).
  */
@@ -13,7 +20,7 @@ import type { Lang } from "./i18n.js";
 
 type T = Record<Lang, string>;
 
-export type Slot = "frame" | "color" | "title";
+export type Slot = "frame" | "color" | "title" | "skin" | "cape";
 
 /** Eşyayı alabilmek için gereken: bir kupada en az bu derece (0 Taş … 4 Netherite) ya da bir özel rozet. */
 export type Requires = { trophy: string; tier: number } | { special: string };
@@ -25,6 +32,10 @@ interface Base {
   /** CC; 0 ise koşulu sağlayana ücretsiz. */
   price: number;
   requires?: Requires;
+  /** Yalnız bu günler arasında satılır (`2026-12-15`, iki uç dahil). */
+  sale?: { from: string; to: string };
+  /** Ait olduğu etkinlik (`credits-data.ts` `EVENTS`). */
+  event?: string;
 }
 
 export interface FrameDef extends Base {
@@ -49,7 +60,21 @@ export interface TitleDef extends Base {
   slot: "title";
 }
 
-export type CosmeticDef = FrameDef | ColorDef | TitleDef;
+export interface SkinDef extends Base {
+  slot: "skin";
+  /** Kol kalınlığı: geniş (Steve) ya da ince (Alex). */
+  model: "wide" | "slim";
+  /** 64×64 PNG, sitenin kökünden (`/skins/…`). */
+  art: string;
+}
+
+export interface CapeDef extends Base {
+  slot: "cape";
+  /** 64×32 PNG, sitenin kökünden (`/capes/…`). */
+  art: string;
+}
+
+export type CosmeticDef = FrameDef | ColorDef | TitleDef | SkinDef | CapeDef;
 
 const STONE: [string, string, string] = ["#c4c4c4", "#858585", "#575757"];
 const IRON: [string, string, string] = ["#ffffff", "#d3d9de", "#8d969e"];
@@ -121,7 +146,23 @@ export const TITLES: TitleDef[] = [
   { id: "title.crowd", slot: "title", name: { tr: "Kalabalık sever", en: "Crowd pleaser" }, price: 50, requires: { trophy: "crowd", tier: 2 } },
 ];
 
-export const COSMETICS: CosmeticDef[] = [...FRAMES, ...COLORS, ...TITLES];
+export const SKINS: SkinDef[] = [
+  { id: "skin.sprout", slot: "skin", name: { tr: "Filiz", en: "Sprout" }, price: 80, model: "wide", art: "/skins/sprout.png" },
+  { id: "skin.wanderer", slot: "skin", name: { tr: "Gezgin", en: "Wanderer" }, price: 120, model: "slim", art: "/skins/wanderer.png" },
+  { id: "skin.delver", slot: "skin", name: { tr: "Derin madenci", en: "Deep delver" }, price: 200, requires: { trophy: "miner", tier: 2 }, model: "wide", art: "/skins/delver.png" },
+  // Kış 2026: yalnız etkinlik süresince satılır.
+  { id: "skin.frost", slot: "skin", name: { tr: "Ayaz", en: "Frost" }, price: 150, sale: { from: "2026-12-15", to: "2027-01-15" }, event: "winter-2026", model: "slim", art: "/skins/frost.png" },
+];
+
+export const CAPES: CapeDef[] = [
+  { id: "cape.cubby", slot: "cape", name: { tr: "Cubby pelerini", en: "Cubby cape" }, price: 100, art: "/capes/cubby.png" },
+  { id: "cape.night", slot: "cape", name: { tr: "Gece pelerini", en: "Night cape" }, price: 150, art: "/capes/night.png" },
+  { id: "cape.gold", slot: "cape", name: { tr: "Altın pelerin", en: "Gold cape" }, price: 400, requires: { trophy: "host", tier: 3 }, art: "/capes/gold.png" },
+  // Kış 2026 görevinin ödülü: satılmaz.
+  { id: "cape.snow", slot: "cape", name: { tr: "Kar pelerini", en: "Snow cape" }, price: 0, event: "winter-2026", art: "/capes/snow.png" },
+];
+
+export const COSMETICS: CosmeticDef[] = [...FRAMES, ...COLORS, ...TITLES, ...SKINS, ...CAPES];
 
 export const cosmeticById = (id: string): CosmeticDef | undefined => COSMETICS.find((c) => c.id === id);
 
