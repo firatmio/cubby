@@ -48,6 +48,18 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
           "Webden girmek için eklediğin yöntemler: e-posta adresin, parolanın özeti (parolanın kendisi değil) ve Discord ya da Google hesabının kimliği ile adı. Discord'dan yalnız kullanıcı adını, Google'dan yalnız e-posta adresini alırız.",
           "Web oturumların: 30 gün geçerlidir; hangi tarayıcıdan girildiği oturumla birlikte tutulur.",
           "Profilinde göstermeyi seçtiğin dünyaların davet kodları.",
+          "Arkadaşların ve arkadaşlık isteklerin.",
+          "Kupaların ve rozetlerin: oynadığın dünyalardaki oyun istatistiklerinden (kazılan elmas, yürünen yol gibi) hesaplanan değerler.",
+          "Cubby Kredisi (CC) defterin, aldığın ve giydiğin kozmetikler, arkadaşlarınla oynadığın gün başına dakika ve o gün kiminle oynadığın. Oyunda ne yazdığın ya da ne yaptığın tutulmaz.",
+        ],
+      },
+      {
+        title: "Google ile giriş",
+        items: [
+          "Google ile girdiğinde Google'dan yalnız iki şey alırız: Google hesabının kimliği ve e-posta adresin (openid ve email izinleri). Kişilerine, Drive'ına, takvimine ya da başka bir Google verisine erişmeyiz.",
+          "Bunları yalnız seni Cubby hesabına tanıyıp giriş yaptırmak için kullanırız. Reklam, profil çıkarma ya da yapay zekâ eğitimi için kullanmayız, kimseye satmaz ya da vermeyiz.",
+          "Hesabınla birlikte Neon (Postgres) üzerinde, şifreli bağlantıyla tutulur. Google girişini hesabından kaldırdığında ya da hesabını sildiğinde hemen silinir. Google hesabından Cubby'nin erişimini myaccount.google.com/permissions adresinden de kaldırabilirsin.",
+          "Google API'lerinden gelen verilerin kullanımı, Sınırlı Kullanım koşulları dahil Google API Hizmetleri Kullanıcı Verileri Politikası'na uyar.",
         ],
       },
       {
@@ -67,7 +79,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
       },
       {
         title: "Silme ve hakların",
-        text: "Hesabını istediğin an cubby.quacomes.com/account sayfasındaki \"Hesabı sil\" ile silebilirsin: hesabın, avatarın, cihaz bağlantıların, giriş yöntemlerin ve oturumların hemen silinir. Tek tek giriş yöntemlerini ve bilgisayarları da aynı sayfadan kaldırabilirsin. KVKK ve GDPR kapsamındaki bilgi alma, düzeltme ve silme isteklerin için bize yazabilirsin.",
+        text: "Hesabını istediğin an cubby.quacomes.com/account sayfasındaki \"Hesabı sil\" ile silebilirsin: hesabın, avatarın, cihaz bağlantıların, giriş yöntemlerin, oturumların, kupaların, CC defterin ve kozmetiklerin hemen silinir. Tek tek giriş yöntemlerini ve bilgisayarları da aynı sayfadan kaldırabilirsin. KVKK ve GDPR kapsamındaki bilgi alma, düzeltme ve silme isteklerin için bize yazabilirsin.",
       },
     ],
     contact: "Sorular ve istekler için:",
@@ -89,6 +101,18 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
           "The web sign-in methods you added: your email address, a hash of your password (never the password itself), and your Discord or Google account ID and name. From Discord we only get your username; from Google only your email address.",
           "Your web sessions: valid for 30 days; the browser you signed in from is kept with the session.",
           "The invite codes of worlds you chose to show on your profile.",
+          "Your friends and friend requests.",
+          "Your trophies and badges: values worked out from your in-game statistics in the worlds you play (diamonds mined, distance walked and so on).",
+          "Your Cubby Credits (CC) ledger, the cosmetics you got and wear, the minutes per day you played with friends and who you played with that day. Nothing you type or do in the game is kept.",
+        ],
+      },
+      {
+        title: "Signing in with Google",
+        items: [
+          "When you sign in with Google we get only two things from Google: your Google account ID and your email address (the openid and email scopes). We don't access your contacts, Drive, calendar or any other Google data.",
+          "We use them only to recognise you and sign you in to your Cubby account. We don't use them for ads, profiling or training AI, and we never sell or hand them to anyone.",
+          "They're stored with your account in Neon (Postgres) over an encrypted connection. They're deleted right away when you remove Google sign-in from your account or delete your account. You can also revoke Cubby's access from your Google account at myaccount.google.com/permissions.",
+          "Cubby's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
         ],
       },
       {
@@ -108,7 +132,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
       },
       {
         title: "Deletion and your rights",
-        text: "You can delete your account at any time with \"Delete account\" on cubby.quacomes.com/account: your account, avatar, linked computers, sign-in methods and sessions are deleted right away. You can also remove single sign-in methods and computers there. For access, correction or deletion requests under GDPR or KVKK, write to us.",
+        text: "You can delete your account at any time with \"Delete account\" on cubby.quacomes.com/account: your account, avatar, linked computers, sign-in methods, sessions, trophies, CC ledger and cosmetics are deleted right away. You can also remove single sign-in methods and computers there. For access, correction or deletion requests under GDPR or KVKK, write to us.",
       },
     ],
     contact: "Questions and requests:",
