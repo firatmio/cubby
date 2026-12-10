@@ -225,7 +225,9 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
   useEffect(() => {
     if (!selectedId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (!discoverVisible() || sheet || (e.target as HTMLElement | null)?.closest?.("input, textarea")) return;
+      // Galeri ve tam ekran görüntüleyici okları kendileri kullanınca (preventDefault) karışılmaz.
+      if (e.defaultPrevented || !discoverVisible() || sheet || (e.target as HTMLElement | null)?.closest?.("input, textarea"))
+        return;
       if (e.key === "Escape") {
         close();
         return;

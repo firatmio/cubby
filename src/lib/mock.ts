@@ -1225,6 +1225,16 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
         url: `https://modrinth.com/project/${p.projectId.toLowerCase()}`,
         icon: `modicon/${p.projectId}`,
         gallery: [0, 1, 2].map((n) => `modimg/${p.projectId}_${n}`),
+        galleryFull: [0, 1, 2].map((n) => `modimg/${p.projectId}_${n}`),
+        captions: [0, 1, 2].map((n) => (n === 0 ? "" : ["", "Köy gece", "Nether kalesi", "Ormanda yürüyüş"][n])),
+        categories: ["decoration", "vanilla-like"],
+        updated: new Date(Date.now() - 3 * 24 * 3_600_000).toISOString(),
+        links: [
+          { kind: "source", url: "https://github.com/example/project" },
+          { kind: "wiki", url: "https://example.com/wiki" },
+          { kind: "discord", url: "https://discord.gg/example" },
+          { kind: "issues", url: "https://github.com/example/project/issues" },
+        ],
         clientNeed: "unknown",
         installed: have,
       };
@@ -1311,6 +1321,16 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
         url: `https://modrinth.com/project/${m.slug}`,
         icon: `modicon/${m.projectId}`,
         gallery: [0, 1, 2, 3].map((n) => `modimg/${m.projectId}_${n}`),
+        galleryFull: [0, 1, 2, 3].map((n) => `modimg/${m.projectId}_${n}`),
+        captions: [0, 1, 2, 3].map((n) => (n === 0 ? "" : ["", "Köy gece", "Nether kalesi", "Ormanda yürüyüş"][n])),
+        categories: ["adventure", "worldgen"],
+        updated: new Date(Date.now() - 3 * 24 * 3_600_000).toISOString(),
+        links: [
+          { kind: "source", url: "https://github.com/example/project" },
+          { kind: "wiki", url: "https://example.com/wiki" },
+          { kind: "discord", url: "https://discord.gg/example" },
+          { kind: "issues", url: "https://github.com/example/project/issues" },
+        ],
         clientNeed: m.clientNeed,
         installed: have.has(m.projectId),
       };

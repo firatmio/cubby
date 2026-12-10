@@ -27,6 +27,8 @@ const IMAGE_PREVIEW: u32 = 640;
 const BODY_MAX: usize = 60_000;
 /// Galerinin büyük görseli (önizleme panelinde) bu genişliğe küçültülür.
 const GALLERY_PREVIEW: u32 = 1280;
+/// Tam ekran görüntüleyicideki görsel (asıl dosyadan, `<kimlik>_<n>f`).
+const GALLERY_FULL: u32 = 1920;
 
 /// Aynı anda tek kurulum/güncelleme (dosya yarışlarını önler).
 pub(crate) static OPS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -140,9 +142,15 @@ pub(crate) fn hit_view(
     icons: &ModIcons,
     images: &ModImages,
 ) -> HitView {
+    // Kütüphanelerin galerisi çoğunlukla ayar ekranı: kartta ikon ve renkli zemin daha iyi durur.
+    let library = h.categories.iter().any(|c| c == "library");
     HitView {
         icon: icons.remember(&h.project_id, h.icon_url.as_ref()),
-        image: images.remember(&h.project_id, h.featured_gallery.as_ref()),
+        image: if library {
+            None
+        } else {
+            images.remember(&h.project_id, h.featured_gallery.as_ref())
+        },
         author: h.author,
         color: h.color.map(|c| format!("#{c:06x}")),
         client_need: client_need(&h.environment, h.client_side),
@@ -220,9 +228,33 @@ pub struct InfoView {
     icon: Option<String>,
     /// Galeri resimleri (`media` yolları), öne çıkan önce.
     gallery: Vec<String>,
+    /// Aynı resimlerin tam boyu (tam ekran görüntüleyici); `gallery` ile aynı sırada.
+    gallery_full: Vec<String>,
+    /// Resimlerin Modrinth'teki başlıkları (yoksa boş).
+    captions: Vec<String>,
+    /// Altyapı adları çıkarılmış kategoriler.
+    categories: Vec<String>,
+    /// Son güncelleme (ISO 8601).
+    updated: Option<String>,
+    links: Vec<LinkView>,
     client_need: ClientNeed,
     installed: bool,
 }
+
+/// Projenin dış bağlantısı: `source`, `wiki`, `discord`, `issues`.
+#[derive(Serialize)]
+pub struct LinkView {
+    kind: &'static str,
+    url: String,
+}
+
+/// Kategori sayılmayan altyapı ve biçim etiketleri.
+const NOT_CATEGORIES: &[&str] = &[
+    "fabric", "forge", "neoforge", "quilt", "liteloader", "rift", "babric", "bta-babric", "java-agent",
+    "legacy-fabric", "modloader", "nilloader", "ornithe", "bukkit", "spigot", "paper", "purpur", "folia",
+    "sponge", "bungeecord", "velocity", "waterfall", "minecraft", "datapack", "iris", "optifine",
+    "canvas", "vanilla",
+];
 
 /// Önizleme panelinin yavaş parçası: sürüm ve bağımlılık çözümü (birkaç istek).
 #[derive(Serialize)]
@@ -298,11 +330,35 @@ pub(crate) async fn project_info(
     let mut shots = p.gallery.clone();
     // Öne çıkan önce, sonra Modrinth'teki sıra.
     shots.sort_by_key(|g| (!g.featured, g.ordering));
-    let gallery = shots
+    let mut gallery = Vec::new();
+    let mut gallery_full = Vec::new();
+    let mut captions = Vec::new();
+    for (n, g) in shots.iter().take(8).enumerate() {
+        let Some(small) = images.remember(&format!("{}_{n}", p.id), Some(&g.url)) else {
+            continue;
+        };
+        let raw = g.raw_url.as_ref().unwrap_or(&g.url);
+        gallery_full.push(images.remember(&format!("{}_{n}f", p.id), Some(raw)).unwrap_or_else(|| small.clone()));
+        gallery.push(small);
+        captions.push(g.title.clone().unwrap_or_default());
+    }
+    let links = [
+        ("source", &p.source_url),
+        ("wiki", &p.wiki_url),
+        ("discord", &p.discord_url),
+        ("issues", &p.issues_url),
+    ]
+    .into_iter()
+    .filter_map(|(kind, url)| {
+        let url = url.as_ref()?.trim();
+        url.starts_with("https://").then(|| LinkView { kind, url: url.to_string() })
+    })
+    .collect();
+    let categories = p
+        .categories
         .iter()
-        .take(8)
-        .enumerate()
-        .filter_map(|(n, g)| images.remember(&format!("{}_{n}", p.id), Some(&g.url)))
+        .filter(|c| !NOT_CATEGORIES.contains(&c.as_str()))
+        .cloned()
         .collect();
     Ok(InfoView {
         icon: icons.remember(&p.id, p.icon_url.as_ref()),
@@ -317,6 +373,11 @@ pub(crate) async fn project_info(
         description: p.description,
         downloads: p.downloads,
         gallery,
+        gallery_full,
+        captions,
+        categories,
+        updated: p.updated,
+        links,
         installed,
     })
 }
@@ -844,7 +905,9 @@ pub async fn gallery_response(app: &AppHandle, project_id: &str) -> Response<Vec
     }
     let out = file.clone();
     // Galeri resimleri panelde büyük gösterilir; kart görselleri küçük.
-    let max = if project_id.contains('_') {
+    let max = if project_id.rsplit_once('_').is_some_and(|(_, n)| n.ends_with('f')) {
+        GALLERY_FULL
+    } else if project_id.contains('_') {
         GALLERY_PREVIEW
     } else {
         IMAGE_PREVIEW
@@ -870,6 +933,24 @@ fn image_response_bytes(bytes: Vec<u8>) -> Response<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn hit(categories: &str) -> SearchHit {
+        serde_json::from_str(&format!(
+            r#"{{"project_id":"AANobbMI","slug":"x","title":"X","description":"","downloads":1,"icon_url":null,
+            "client_side":"optional","featured_gallery":"https://cdn.modrinth.com/data/x.webp","categories":{categories}}}"#
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn libraries_show_no_card_image() {
+        let (icons, images) = (ModIcons::default(), ModImages::default());
+        assert!(hit_view(hit(r#"["fabric","library"]"#), false, &icons, &images).image.is_none());
+        assert_eq!(
+            hit_view(hit(r#"["fabric","adventure"]"#), false, &icons, &images).image.as_deref(),
+            Some("modimg/AANobbMI")
+        );
+    }
 
     #[test]
     fn image_paths() {

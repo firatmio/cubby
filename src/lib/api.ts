@@ -475,6 +475,15 @@ export interface ModInfo {
   icon: string | null;
   /** Galeri resimleri (`media` yolları: modimg/<id>_<n>), öne çıkan önce */
   gallery: string[];
+  /** Aynı resimlerin tam boyu (tam ekran görüntüleyici), `gallery` ile aynı sırada */
+  galleryFull: string[];
+  /** Resimlerin Modrinth'teki başlıkları (yoksa boş) */
+  captions: string[];
+  /** Modrinth kategori anahtarları (altyapılar çıkarılmış) */
+  categories: string[];
+  /** Son güncelleme (ISO 8601) */
+  updated: string | null;
+  links: { kind: "source" | "wiki" | "discord" | "issues"; url: string }[];
   clientNeed: ClientNeed;
   installed: boolean;
 }
@@ -1005,6 +1014,9 @@ function mockMediaUrl(path: string): string {
     const map = JSON.parse(real) as Record<string, string | string[]>;
     const key = path.replace(/^(joined)?(cover|thumb)\//, "");
     if (typeof map[key] === "string") return map[key];
+    // Tam boy galeri görseli (`_<n>f`) yoksa küçüğü.
+    const small = key.replace(/(_\d+)f$/, "$1");
+    if (typeof map[small] === "string") return map[small];
     const shots = map.shot;
     if (path.startsWith("shot/") && Array.isArray(shots)) {
       let n = 0;

@@ -120,6 +120,15 @@ impl ContentKind {
     }
 }
 
+/// Kategori filtresi: `adventure,worldgen` tek bir VEYA grubu olur (biri yeterli).
+fn category_group(c: &str) -> Vec<String> {
+    c.split(',')
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .map(|c| format!("categories:{c}"))
+        .collect()
+}
+
 /// Paketlerin arama filtresi: türü ve sürümü uyan projeler (+ kategori).
 pub fn content_facets(
     content: ContentKind,
@@ -140,7 +149,7 @@ pub fn content_facets(
     };
     groups.push(vec![format!("versions:{mc}")]);
     if let Some(c) = category {
-        groups.push(vec![format!("categories:{c}")]);
+        groups.push(category_group(c));
     }
     serde_json::to_string(&groups).expect("facet serileştirilemedi")
 }
@@ -158,7 +167,7 @@ fn modpack_facets(category: Option<&str>) -> String {
             .collect(),
     ];
     if let Some(c) = category {
-        groups.push(vec![format!("categories:{c}")]);
+        groups.push(category_group(c));
     }
     serde_json::to_string(&groups).expect("facet serileştirilemedi")
 }
@@ -174,7 +183,7 @@ pub fn facets(kind: LoaderKind, mc: &str, category: Option<&str>) -> String {
         vec!["server_side:required".into(), "server_side:optional".into()],
     ];
     if let Some(c) = category {
-        groups.push(vec![format!("categories:{c}")]);
+        groups.push(category_group(c));
     }
     // Mod paketleri de aynı loader kategorilerini taşır; yalnız tek tek modlar/eklentiler gelsin.
     groups.push(vec![
@@ -202,6 +211,9 @@ pub struct SearchHit {
     /// Öne çıkan galeri görseli (kartın büyük resmi).
     #[serde(default)]
     pub featured_gallery: Option<String>,
+    /// Modrinth kategorileri (altyapılar dahil); `library` kütüphaneleri ayırır.
+    #[serde(default)]
+    pub categories: Vec<String>,
     /// İkondan çıkarılan baskın renk (RGB tamsayı).
     #[serde(default)]
     pub color: Option<u32>,
@@ -212,6 +224,11 @@ pub struct SearchHit {
 #[derive(Debug, Clone, Deserialize)]
 pub struct GalleryItem {
     pub url: String,
+    /// Sıkıştırılmamış asıl görsel (tam ekran görüntüleyici için).
+    #[serde(default)]
+    pub raw_url: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
     #[serde(default)]
     pub featured: bool,
     #[serde(default)]
@@ -246,6 +263,19 @@ pub struct Project {
     pub license: Option<License>,
     #[serde(default)]
     pub gallery: Vec<GalleryItem>,
+    #[serde(default)]
+    pub categories: Vec<String>,
+    /// Son güncelleme (ISO 8601).
+    #[serde(default)]
+    pub updated: Option<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
+    #[serde(default)]
+    pub wiki_url: Option<String>,
+    #[serde(default)]
+    pub discord_url: Option<String>,
+    #[serde(default)]
+    pub issues_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -531,6 +561,23 @@ mod tests {
         assert_eq!(f.len(), 4);
         assert_eq!(f[0], vec!["categories:fabric"]);
         assert_eq!(f[3], vec!["project_type:mod"]);
+    }
+
+    #[test]
+    fn several_categories_are_one_or_group() {
+        let f: Vec<Vec<String>> =
+            serde_json::from_str(&facets(LoaderKind::Fabric, "26.3", Some("adventure, worldgen"))).unwrap();
+        assert_eq!(f[3], vec!["categories:adventure", "categories:worldgen"]);
+    }
+
+    #[test]
+    fn gallery_raw_url_is_read() {
+        let g: GalleryItem = serde_json::from_str(
+            r#"{"url":"https://cdn.modrinth.com/a.webp","raw_url":"https://cdn.modrinth.com/a.png","title":"Köy","featured":true,"ordering":0}"#,
+        )
+        .unwrap();
+        assert_eq!(g.raw_url.as_deref(), Some("https://cdn.modrinth.com/a.png"));
+        assert_eq!(g.title.as_deref(), Some("Köy"));
     }
 
     #[test]

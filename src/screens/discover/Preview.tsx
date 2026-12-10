@@ -1,8 +1,26 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Download, ExternalLink, Info, Plus, Users, X } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  AlertTriangle,
+  BookOpen,
+  Bug,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  Download,
+  ExternalLink,
+  Info,
+  Maximize2,
+  MessageCircle,
+  Plus,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { mediaUrl, openExternal, type ContentKind, type ModHit, type ModInfo, type PackPlan } from "../../lib/api";
 import { useT } from "../../i18n";
-import { LOADER_LABELS, compactCount, formatBytesMb } from "../../lib/format";
+import { LOADER_LABELS, categoryLabels, compactCount, formatBytesMb, relativeTime } from "../../lib/format";
 import { useAppStore } from "../../store/appStore";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
@@ -10,6 +28,7 @@ import { IconButton } from "../../ui/IconButton";
 import { Markdown } from "../../ui/Markdown";
 import { SelectList } from "../../ui/SelectList";
 import { Toggle } from "../../ui/Toggle";
+import { Lightbox } from "./Lightbox";
 import { ModIcon } from "./parts";
 import { TileArt } from "./ProjectTile";
 import type { ContentActions, PreviewState } from "./useBrowse";
@@ -33,59 +52,35 @@ export function Preview({ preview, kind, plugin, own, actions }: Props) {
   const tt = useT();
   const t = tt.mods;
   const d = tt.discover;
-  const [shot, setShot] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setShot(0), [hit?.projectId]);
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+    setScrolled(false);
+  }, [hit?.projectId]);
   if (!hit) return null;
 
-  const gallery = info?.gallery.length ? info.gallery : hit.image ? [hit.image] : [];
-  const current = gallery[Math.min(shot, gallery.length - 1)];
   const installed = actions.isInstalled(hit);
   const blocked = !!plan?.error || (plan?.conflicts.length ?? 0) > 0;
   const mine = actions.installed?.find((m) => m.projectId === hit.projectId);
 
   return (
     <aside className={styles.preview} aria-label={hit.title}>
-      <div className={styles.previewScroll}>
-        <div className={styles.previewTop}>
-          <IconButton icon={X} label={tt.common.close} size="sm" variant="ghost" onClick={close} />
+      <header className={[styles.previewBar, scrolled && styles.previewBarScrolled].filter(Boolean).join(" ")}>
+        <ModIcon icon={info?.icon ?? hit.icon} plugin={plugin} size={44} />
+        <div className={styles.previewName}>
+          <h2>{hit.title}</h2>
+          <span className={styles.tileMeta}>
+            {hit.author && d.by(hit.author)}
+            {hit.author && " · "}
+            {t.downloads(compactCount(info?.downloads ?? hit.downloads))}
+          </span>
         </div>
-
-        <div className={styles.previewArt} style={{ "--tint": hit.color ?? "#3d3d3d" } as React.CSSProperties}>
-          {current ? (
-            <img key={current} src={mediaUrl(current)} alt="" draggable={false} decoding="async" />
-          ) : (
-            <TileArt hit={hit} plugin={plugin} iconSize={84} />
-          )}
-        </div>
-        {gallery.length > 1 && (
-          <div className={styles.thumbs}>
-            {gallery.slice(0, 6).map((g, n) => (
-              <button
-                key={g}
-                type="button"
-                className={n === shot ? styles.thumbOn : undefined}
-                aria-label={d.galleryImage(n + 1)}
-                onClick={() => setShot(n)}
-              >
-                <img src={mediaUrl(g)} alt="" draggable={false} loading="lazy" decoding="async" />
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className={styles.previewHead}>
-          <ModIcon icon={info?.icon ?? hit.icon} plugin={plugin} size={52} />
-          <div className={styles.previewName}>
-            <h2>{hit.title}</h2>
-            <span className={styles.tileMeta}>
-              {hit.author && d.by(hit.author)}
-              {hit.author && " · "}
-              {t.downloads(compactCount(info?.downloads ?? hit.downloads))}
-              {info?.license ? ` · ${info.license}` : ""}
-            </span>
-          </div>
-        </div>
+        <IconButton icon={X} label={tt.common.close} size="sm" variant="ghost" onClick={close} />
+      </header>
+      <div className={styles.previewScroll} ref={scrollRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}>
+        <Gallery key={hit.projectId} hit={hit} info={info} plugin={plugin} />
 
         {kind === "modpack" ? (
           <PackFacts hit={hit} info={info} pack={pack} onPickVersion={preview.pickVersion} />
@@ -198,6 +193,8 @@ export function Preview({ preview, kind, plugin, own, actions }: Props) {
         </>
         )}
 
+        {info && <About info={info} kind={kind} />}
+
         {info ? (
           info.body ? <Markdown source={info.body} /> : <p className={styles.previewDesc}>{info.description}</p>
         ) : (
@@ -212,6 +209,137 @@ export function Preview({ preview, kind, plugin, own, actions }: Props) {
         )}
       </div>
     </aside>
+  );
+}
+
+/** Galeri: büyük görsel, oklar, sayaç ve kayan küçük resim şeridi; görsele tıklayınca tam ekran. */
+function Gallery({ hit, info, plugin }: { hit: ModHit; info: ModInfo | null; plugin: boolean }) {
+  const d = useT().discover;
+  const [shot, setShot] = useState(0);
+  const [full, setFull] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
+  const gallery = info?.gallery.length ? info.gallery : hit.image ? [hit.image] : [];
+  const total = gallery.length;
+  const n = Math.min(shot, Math.max(0, total - 1));
+  const current = gallery[n];
+
+  const show = (i: number) => {
+    const next = (i + total) % total;
+    setShot(next);
+    strip.current
+      ?.querySelectorAll("button")
+      [next]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (total < 2) return;
+    if (e.key === "ArrowLeft") show(n - 1);
+    else if (e.key === "ArrowRight") show(n + 1);
+    else return;
+    e.preventDefault();
+  };
+
+  return (
+    <div className={styles.gallery} onKeyDown={onKey}>
+      <div className={styles.previewArt} style={{ "--tint": hit.color ?? "#3d3d3d" } as React.CSSProperties}>
+        {current ? (
+          <button type="button" className={styles.artButton} aria-label={d.fullscreen} onClick={() => setFull(true)}>
+            <img key={current} src={mediaUrl(current)} alt="" draggable={false} decoding="async" />
+            <span className={styles.artZoom} aria-hidden>
+              <Maximize2 size={15} />
+            </span>
+          </button>
+        ) : (
+          <TileArt hit={hit} plugin={plugin} iconSize={84} />
+        )}
+        {total > 1 && (
+          <>
+            <IconButton className={styles.artPrev} icon={ChevronLeft} label={d.previous} size="sm" onClick={() => show(n - 1)} />
+            <IconButton className={styles.artNext} icon={ChevronRight} label={d.next} size="sm" onClick={() => show(n + 1)} />
+            <span className={styles.artCount}>{d.galleryCount(n + 1, total)}</span>
+          </>
+        )}
+      </div>
+      {total > 1 && (
+        <div className={styles.thumbs} ref={strip}>
+          {gallery.map((g, i) => (
+            <button
+              key={g}
+              type="button"
+              className={i === n ? styles.thumbOn : undefined}
+              aria-label={d.galleryImage(i + 1)}
+              aria-current={i === n}
+              onClick={() => show(i)}
+            >
+              <img src={mediaUrl(g)} alt="" draggable={false} loading="lazy" decoding="async" />
+            </button>
+          ))}
+        </div>
+      )}
+      {full && current && (
+        <Lightbox
+          images={info?.galleryFull.length === total ? info.galleryFull : gallery}
+          captions={info?.captions ?? []}
+          index={n}
+          title={hit.title}
+          onIndex={show}
+          onClose={() => setFull(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+const LINK_ICONS: Record<ModInfo["links"][number]["kind"], LucideIcon> = {
+  source: Code2,
+  wiki: BookOpen,
+  discord: MessageCircle,
+  issues: Bug,
+};
+
+/** Lisans, son güncelleme, kategoriler ve projenin dış bağlantıları. */
+function About({ info, kind }: { info: ModInfo; kind: ContentKind }) {
+  const tt = useT();
+  const d = tt.discover;
+  const labels = categoryLabels(kind);
+  const updated = info.updated ? Date.parse(info.updated) : NaN;
+  const cats = info.categories.map((c) => labels[c] ?? tt.categories[c] ?? c);
+  const linkLabel = { source: d.linkSource, wiki: d.linkWiki, discord: d.linkDiscord, issues: d.linkIssues };
+  return (
+    <section className={styles.about} aria-label={d.infoTitle}>
+      <dl className={styles.aboutList}>
+        {!Number.isNaN(updated) && (
+          <div>
+            <dt>{d.updated}</dt>
+            <dd>{relativeTime(updated)}</dd>
+          </div>
+        )}
+        {info.license && (
+          <div>
+            <dt>{d.license}</dt>
+            <dd>{info.license}</dd>
+          </div>
+        )}
+        {cats.length > 0 && (
+          <div>
+            <dt>{d.categoriesTitle}</dt>
+            <dd className={styles.chips}>
+              {cats.map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </dd>
+          </div>
+        )}
+      </dl>
+      {info.links.length > 0 && (
+        <div className={styles.links}>
+          {info.links.map((l) => (
+            <Button key={l.kind} size="sm" variant="ghost" icon={LINK_ICONS[l.kind]} onClick={() => openExternal(l.url)}>
+              {linkLabel[l.kind]}
+            </Button>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

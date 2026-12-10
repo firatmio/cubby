@@ -5,7 +5,7 @@
 
 /* Önizleme genişliği: pencereye göre, en az 420, en çok 600 px. */
 .browser {
-  --preview-w: clamp(420px, 38vw, 600px);
+  --preview-w: clamp(440px, 36vw, 560px);
   position: absolute;
   inset: 0;
 }
@@ -901,6 +901,8 @@
 
 .preview {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -909,22 +911,36 @@
   box-shadow: var(--shadow-pop);
 }
 
-.previewScroll {
+/* Üst satır: kaydırınca da görünür; içerik altından geçerken çizgi belirir. */
+.previewBar {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  height: 100%;
-  padding: var(--sp-4) var(--sp-5) var(--sp-8);
-  overflow-y: auto;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-3) var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid transparent;
+  transition:
+    border-color 160ms,
+    background 160ms;
 }
 
-.previewTop {
-  position: absolute;
-  top: calc(var(--sp-4) + 8px);
-  right: calc(var(--sp-5) + 8px);
-  z-index: 2;
-  border-radius: 50%;
-  background: rgba(18, 18, 18, 0.6);
+.previewBarScrolled {
+  border-bottom-color: var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.previewBar .previewName {
+  flex: 1;
+}
+
+.previewScroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: 0;
+  padding: var(--sp-1) var(--sp-4) var(--sp-8);
+  overflow-y: auto;
 }
 
 .previewArt {
@@ -936,10 +952,85 @@
   background: color-mix(in srgb, var(--tint, #3d3d3d) 38%, #141414);
 }
 
-.previewArt > img {
+.gallery {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--sp-2);
+}
+
+.artButton {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.artButton img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.artZoom,
+.artCount {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(12, 12, 12, 0.62);
+  color: var(--text);
+  backdrop-filter: blur(6px);
+}
+
+.artZoom {
+  top: var(--sp-3);
+  right: var(--sp-3);
+  width: 30px;
+  height: 30px;
+  opacity: 0;
+  transition: opacity 140ms;
+}
+
+.artButton:hover .artZoom,
+.artButton:focus-visible .artZoom {
+  opacity: 1;
+}
+
+.artCount {
+  right: var(--sp-3);
+  bottom: var(--sp-3);
+  padding: 3px 10px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.artPrev,
+.artNext {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  opacity: 0;
+  transition: opacity 140ms;
+}
+
+.artPrev {
+  left: var(--sp-2);
+}
+
+.artNext {
+  right: var(--sp-2);
+}
+
+.previewArt:hover .artPrev,
+.previewArt:hover .artNext,
+.artPrev:focus-visible,
+.artNext:focus-visible {
+  opacity: 1;
 }
 
 .previewArt .art {
@@ -952,12 +1043,15 @@
   display: flex;
   flex-shrink: 0;
   gap: var(--sp-2);
-  margin-top: calc(-1 * var(--sp-2));
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .thumbs button {
-  width: 64px;
-  height: 40px;
+  flex-shrink: 0;
+  width: 72px;
+  height: 44px;
   padding: 0;
   overflow: hidden;
   border: 2px solid transparent;
@@ -985,12 +1079,6 @@
   object-fit: cover;
 }
 
-.previewHead {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
 .previewName {
   display: flex;
   flex-direction: column;
@@ -999,7 +1087,10 @@
 }
 
 .previewName h2 {
-  font-size: var(--fs-xl);
+  overflow: hidden;
+  font-size: var(--fs-lg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -1026,7 +1117,7 @@
   flex-direction: column;
   gap: var(--sp-2);
   margin: 0;
-  padding: var(--sp-4) var(--sp-5);
+  padding: var(--sp-4);
   border-radius: var(--radius-card);
   background: rgba(255, 255, 255, 0.04);
   list-style: none;
@@ -1084,6 +1175,60 @@
 
 .warn {
   color: var(--warning) !important;
+}
+
+/* Bilgiler: son güncelleme, lisans, kategoriler + dış bağlantılar. */
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--radius-card);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: var(--fs-sm);
+}
+
+.aboutList {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.aboutList > div {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: var(--sp-3);
+  align-items: baseline;
+}
+
+.aboutList dt {
+  color: var(--text-3);
+}
+
+.aboutList dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips span {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: 0 calc(-1 * var(--sp-2)) calc(-1 * var(--sp-1));
 }
 
 /* ---- Kurulu listesi ---- */

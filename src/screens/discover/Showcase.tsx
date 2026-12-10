@@ -19,6 +19,42 @@ const SHELVES: Record<ContentKind, string[]> = {
 const PLUGIN_SHELVES = ["management", "economy", "social", "minigame", "utility", "game-mechanics", "optimization"];
 /** Öne çıkan bandında en fazla kaç proje. */
 const FEATURED = 5;
+/**
+ * Öne çıkanların geldiği kategoriler: görselleri çoğunlukla gerçek oyun görüntüsü olanlar.
+ * Kütüphaneler ve ayar araçları (galerileri ayar ekranı) banda girmez.
+ */
+const FEATURED_CATEGORIES: Record<ContentKind, string[]> = {
+  mod: ["adventure", "worldgen", "decoration", "mobs", "magic", "equipment", "transportation"],
+  resourcePack: ["realistic", "themed", "decoration", "vanilla-like"],
+  shader: ["realistic", "semi-realistic", "fantasy", "cartoon", "vanilla-like"],
+  dataPack: ["adventure", "worldgen", "mobs", "magic"],
+  modpack: ["adventure", "magic", "technology", "quests"],
+};
+const PLUGIN_FEATURED = ["minigame", "game-mechanics", "social"];
+const WEEK = 7 * 24 * 3_600_000;
+/** 1970-01-05 bir pazartesi: haftalar pazartesi başlar. */
+const MONDAY = 4 * 24 * 3_600_000;
+
+/**
+ * Görseli olanlardan `n` tanesi; seçim haftaya ve türe göre karışır: hafta içinde sabit, her hafta farklı.
+ * Sıra yine indirme sırasına yakın kalsın diye önce seçilir, sonra asıl sıraya dizilir.
+ */
+function weeklyPick<T extends { image: string | null }>(hits: T[], seed: string, n: number, now = Date.now()): T[] {
+  const pool = hits.filter((h) => h.image);
+  let s = Math.floor((now - MONDAY) / WEEK);
+  for (const c of seed) s = (Math.imul(s, 31) + c.charCodeAt(0)) | 0;
+  const rand = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const order = pool.map((_, i) => ({ i, r: rand() })).sort((a, b) => a.r - b.r);
+  return order
+    .slice(0, n)
+    .sort((a, b) => a.i - b.i)
+    .map((o) => pool[o.i]);
+}
 
 type Props = {
   world: string;
@@ -38,19 +74,20 @@ export function Showcase({ world, kind, plugin, scrollRoot, selectedId, actions,
   const t = useT().discover;
   const labels = categoryLabels(kind);
   const all = useT().categories;
-  const [popular, setPopular] = useState<ModHit[]>(
-    () => peek<ModSearch>(searchKey(world, kind, "", null, "downloads", 0))?.hits ?? [],
+  const featuredCats = (plugin ? PLUGIN_FEATURED : FEATURED_CATEGORIES[kind]).join(",");
+  const [featured, setFeatured] = useState<ModHit[]>(
+    () => peek<ModSearch>(searchKey(world, kind, "", featuredCats, "downloads", 0))?.hits ?? [],
   );
 
   useEffect(() => {
     let live = true;
-    searchItems(world, kind, "", null, "downloads", 0)
-      .then((r) => live && setPopular(r.hits))
+    searchItems(world, kind, "", featuredCats, "downloads", 0)
+      .then((r) => live && setFeatured(r.hits))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [world, kind]);
+  }, [world, kind, featuredCats]);
 
   const defs: ShelfDef[] = [
     { key: "popular", title: t.shelfPopular, category: null, sort: "downloads" },
@@ -67,7 +104,7 @@ export function Showcase({ world, kind, plugin, scrollRoot, selectedId, actions,
   return (
     <div className={styles.showcase}>
       <Featured
-        hits={popular.filter((h) => h.image).slice(0, FEATURED)}
+        hits={weeklyPick(featured, `${kind}${plugin ? ":plugin" : ""}`, FEATURED)}
         plugin={plugin}
         showNeed={kind === "mod"}
         isInstalled={actions.isInstalled}
