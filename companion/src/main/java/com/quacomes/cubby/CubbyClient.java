@@ -61,7 +61,7 @@ public final class CubbyClient implements ClientModInitializer {
 	private static boolean devOpened;
 
 	/**
-	 * Yalnız geliştirme ortamında: {@code CUBBY_DEV_OPEN=friends|trophies|cosmetics|options} ile panel, görünüm
+	 * Yalnız geliştirme ortamında: {@code CUBBY_DEV_OPEN=friends|trophies|cosmetics|options|disconnect|serverlist} ile panel, görünüm
 	 * gelince kendiliğinden açılır (ekranları tıklamadan denemek için).
 	 */
 	private static void devOpen(Minecraft mc) {
@@ -79,6 +79,20 @@ public final class CubbyClient implements ClientModInitializer {
 		devOpened = true;
 		if (want.equals("options")) {
 			mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(title, mc.options));
+			return;
+		}
+		if (want.equals("serverlist")) {
+			// Sunucudan çıkınca oyunun açtığı ekran: Cubby oturumunda ana menüye döner.
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+			return;
+		}
+		if (want.equals("disconnect")) {
+			// Sunucu kapandığında oyunun gösterdiği ekran: "geri" sunucu listesine gider.
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.DisconnectedScreen(
+				new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new net.minecraft.client.gui.screens.TitleScreen()),
+				net.minecraft.network.chat.Component.translatable("disconnect.lost"),
+				net.minecraft.network.chat.Component.translatable("disconnect.closed"),
+				net.minecraft.network.chat.Component.translatable("gui.toMenu")));
 			return;
 		}
 		CubbyPanel.Tab tab = switch (want) {

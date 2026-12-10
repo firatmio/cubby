@@ -9,7 +9,9 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -41,6 +43,13 @@ public final class Cleanup {
 			options(screen);
 		} else if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
 			pause(screen);
+		} else if (screen instanceof DisconnectedScreen) {
+			// "Sunucu listesine dön" artık ana menüye götürür (GuiMixin).
+			for (AbstractWidget w : Screens.getWidgets(screen)) {
+				if ("gui.toMenu".equals(key(w))) {
+					w.setMessage(Component.translatable("gui.toTitle"));
+				}
+			}
 		}
 	}
 
