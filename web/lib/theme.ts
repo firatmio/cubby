@@ -66,7 +66,7 @@ export const COLORS = {
 } as const;
 
 /** Cubby'nin küpü (`public/logo.svg` ile aynı); sayfaya gömülü, ayrı istek yok. */
-export const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,14 83,33 50,52 17,33" fill="#FFCF85"/><polygon points="17,33 50,52 50,90 17,71" fill="#F0A040"/><polygon points="50,52 83,33 83,71 50,90" fill="#B8681C"/><path d="M59.5 84.5 L59.5 72.5 C59.5 64 73.5 56 73.5 64.5 L73.5 76.5 Z" fill="#FFF0D2"/></svg>`;
+export const LOGO = `<svg viewBox="12 12 76 76" aria-hidden="true"><path d="M72 28H44A16 16 0 0 0 28 44V56A16 16 0 0 0 44 72H72" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round"/><rect x="66" y="43" width="14" height="14" rx="5" fill="#6CC04A"/></svg>`;
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
