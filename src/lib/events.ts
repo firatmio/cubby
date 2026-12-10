@@ -1,5 +1,6 @@
 import { listen as tauriListen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store/appStore";
+import { useCredits } from "../store/creditsStore";
 import { tierUps, useEmblems } from "../store/emblemsStore";
 import { useFriends } from "../store/friendsStore";
 import {
@@ -12,6 +13,8 @@ import {
   type ServerStatus,
   type ConnectionView,
   type EmblemsView,
+  type CreditRow,
+  type CreditsView,
   type JoinStatus,
   type ModProgress,
   type ClientStatus,
@@ -66,6 +69,8 @@ const EVENT_FRIENDS_NEW = "friends://new";
 const EVENT_FRIENDS_OPEN = "friends://open";
 /** Hesabın kupaları değişti (achievements.rs): `before` önceki bilinen değerler ya da null. */
 const EVENT_EMBLEMS = "emblems://changed";
+/** CC durumu değişti (credits.rs): `fresh` duyurulacak yeni kazançlar. */
+const EVENT_CREDITS = "credits://changed";
 /** Kısa davet kodu kendiliğinden yenilendi (join_cmds.rs). */
 export const EVENT_INVITE_SHORT = "invite://short";
 
@@ -167,6 +172,11 @@ export async function bindBackendEvents(): Promise<() => void> {
       const em = useEmblems.getState();
       em.setView(payload.state);
       if (payload.before) em.push(tierUps(payload.before, payload.state.progress));
+    }),
+    listen<{ fresh: CreditRow[]; state: CreditsView }>(EVENT_CREDITS, ({ payload }) => {
+      const cr = useCredits.getState();
+      cr.setView(payload.state);
+      if (payload.fresh.length) cr.push(payload.fresh);
     }),
     // Davet linkine tıklandı: bekleyen daveti al, Katıl penceresini aç.
     listen(EVENT_INVITE, () => {

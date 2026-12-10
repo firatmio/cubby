@@ -25,6 +25,10 @@
   outline: none;
 }
 
+.dialog[data-wide] {
+  width: min(720px, 100%);
+}
+
 .title {
   flex: none;
   font-size: var(--fs-xl);

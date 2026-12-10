@@ -64,7 +64,7 @@ describe("hesap uçları", () => {
     expect(u.body).toMatchObject({ account: { profileCover: "K7M2QX" } });
     // Başka alan değişince kapak kalır; "" otomatiğe döner.
     expect((await call(a, { action: "account.update", name: "G" })).body).toMatchObject({ account: { profileCover: "K7M2QX" } });
-    expect((await call(a, { action: "account.update", cover: "" })).body).toMatchObject({ account: { profileCover: null } });
+    expect((await call(a, { action: "account.update", cover: "" })).body).toMatchObject({ account: { profileCover: null, equipped: {} } });
   });
 
   test("skin yükleme: özet tutmalı, PNG 64×64 olmalı", async () => {

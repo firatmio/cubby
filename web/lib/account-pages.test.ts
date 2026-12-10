@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { accountPage, privateProfilePage, profilePage } from "./account-pages.js";
 
 const now = 1_800_000_000;
-const acc = { id: "u1", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: true, createdAt: now, hasLogin: true, profileCover: null };
+const acc = { id: "u1", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: true, createdAt: now, hasLogin: true, profileCover: null, equipped: {} };
 const viewer = { ...acc, id: "u2", handle: "ali", displayName: "Ali" };
 
 describe("profil ve hesap sayfaları", () => {

@@ -9,7 +9,7 @@
 //! - Yeni gelen istek ve davetler (görülenler `app_data/friends_seen.json`'da) uygulama içinde
 //!   kısa bir bildirimle, pencere önde değilse Windows bildirimiyle de duyurulur.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -85,6 +85,9 @@ pub struct Person {
     /// İsteklerde: ne zaman gönderildi.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<u64>,
+    /// Giyilen kozmetikler (`frame`, `color`, `title` → eşya kimliği).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub equipped: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -98,6 +101,9 @@ pub struct Friend {
     pub avatar: String,
     #[serde(default)]
     pub presence: Option<Presence>,
+    /// Giyilen kozmetikler (`frame`, `color`, `title` → eşya kimliği).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub equipped: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -175,6 +181,10 @@ pub struct Beat {
     pub state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub world: Option<PresenceWorld>,
+    /// İçinde oynanan dünyanın kodu: arkadaşlara gösterilmez, sunucu oynama süresini bununla
+    /// doğrular (ev sahibinin raporu ile misafirin kendi cihazı aynı dünyayı söylemeli).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub play: Option<String>,
 }
 
 /// Açık ve kısa kodu olan bir dünya.
@@ -195,8 +205,10 @@ pub struct Playing {
 
 /// Önce kendi açık dünyan (en kalabalığı), sonra oynadığın arkadaş dünyası, yoksa yalnız çevrimiçi.
 pub fn compute(hosted: &[Hosted], playing: Option<Playing>) -> Beat {
+    let play = playing.as_ref().and_then(|p| p.code.clone());
     if let Some(h) = hosted.iter().max_by_key(|h| h.players) {
         return Beat {
+            play,
             state: "hosting",
             world: Some(PresenceWorld {
                 name: h.name.clone(),
@@ -208,6 +220,7 @@ pub fn compute(hosted: &[Hosted], playing: Option<Playing>) -> Beat {
     }
     if let Some(p) = playing {
         return Beat {
+            play,
             state: "playing",
             world: Some(PresenceWorld {
                 name: p.name,
@@ -220,6 +233,7 @@ pub fn compute(hosted: &[Hosted], playing: Option<Playing>) -> Beat {
     Beat {
         state: "online",
         world: None,
+        play: None,
     }
 }
 
@@ -227,7 +241,8 @@ pub fn compute(hosted: &[Hosted], playing: Option<Playing>) -> Beat {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Sent {
     Beat(Beat),
-    Hidden,
+    /// Görünmez; içindeki: oynanan dünyanın kodu (varsa kalp atışıyla yenilenir).
+    Hidden(Option<String>),
 }
 
 /// Bir önceki gönderimden sonra yenisi gerekiyor mu: değiştiyse ya da kalp atışı zamanı geldiyse
@@ -236,7 +251,9 @@ fn beat_due(last: Option<&(Sent, Instant)>, want: &Sent) -> bool {
     match last {
         None => true,
         Some((sent, at)) => {
-            sent != want || (matches!(want, Sent::Beat(_)) && at.elapsed() >= BEAT_EVERY)
+            sent != want
+                || (matches!(want, Sent::Beat(_) | Sent::Hidden(Some(_)))
+                    && at.elapsed() >= BEAT_EVERY)
         }
     }
 }
@@ -371,6 +388,9 @@ pub async fn poll(app: &AppHandle) -> AppResult<FriendsView> {
         Ok(v) => {
             if let Some(at) = v.get("emblemsAt").and_then(Value::as_u64) {
                 crate::achievements::on_friends_at(app, at);
+            }
+            if let Some(at) = v.get("creditsAt").and_then(Value::as_u64) {
+                crate::credits::on_friends_at(app, at);
             }
             let list: FriendsList = serde_json::from_value(v)?;
             let (fresh, seen) = diff(&load_seen(&fr.seen_file), &list);
@@ -536,7 +556,7 @@ async fn current_beat(app: &AppHandle) -> Beat {
 async fn presence(app: &AppHandle) {
     let fr = app.state::<Friends>();
     let want = if app.state::<SettingsStore>().get().invisible {
-        Sent::Hidden
+        Sent::Hidden(current_beat(app).await.play)
     } else {
         Sent::Beat(current_beat(app).await)
     };
@@ -552,7 +572,7 @@ async fn presence(app: &AppHandle) {
             )
             .await
         }
-        Sent::Hidden => call(app, "presence.hide", json!({})).await,
+        Sent::Hidden(play) => call(app, "presence.hide", json!({ "play": play })).await,
     };
     match result {
         Ok(_) => *lock(&fr.sent) = Some((want, Instant::now())),
@@ -614,6 +634,7 @@ mod tests {
             name: format!("N{id}"),
             avatar: "/heads/preset-1.png".into(),
             at: Some(at),
+            equipped: Default::default(),
         }
     }
 
@@ -676,13 +697,23 @@ mod tests {
         assert!(beat_due(None, &online));
         let fresh = (online.clone(), Instant::now());
         assert!(!beat_due(Some(&fresh), &online));
-        assert!(beat_due(Some(&fresh), &Sent::Hidden));
+        assert!(beat_due(Some(&fresh), &Sent::Hidden(None)));
         let old = (online.clone(), Instant::now() - BEAT_EVERY);
         assert!(beat_due(Some(&old), &online));
         // Gizlilik bir kez gider.
-        let hidden = (Sent::Hidden, Instant::now() - BEAT_EVERY * 3);
-        assert!(!beat_due(Some(&hidden), &Sent::Hidden));
+        let hidden = (Sent::Hidden(None), Instant::now() - BEAT_EVERY * 3);
+        assert!(!beat_due(Some(&hidden), &Sent::Hidden(None)));
         assert!(beat_due(Some(&hidden), &online));
+        // Görünmezken oynanan dünya: kod süresi dolmasın diye yenilenir.
+        let playing = Sent::Hidden(Some("AAAAAA".into()));
+        assert!(beat_due(
+            Some(&(playing.clone(), Instant::now() - BEAT_EVERY)),
+            &playing
+        ));
+        assert!(!beat_due(
+            Some(&(playing.clone(), Instant::now())),
+            &playing
+        ));
     }
 
     #[test]

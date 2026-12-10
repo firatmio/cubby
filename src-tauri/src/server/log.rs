@@ -20,11 +20,13 @@ pub fn is_player_name(s: &str) -> bool {
     (1..=16).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// `data get entity <ad> Dimension` yanıtı.
+/// `data get entity <ad> Dimension` ve `… Rotation` yanıtı.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EntityReply {
     /// Oyuncu ve boyutu (`minecraft:the_nether`; eski sürümlerde -1/0/1 sayıları da çevrilir).
     Dimension { name: String, dim: String },
+    /// Oyuncunun bakış yönü, derecenin onda biri (`[12.5f, -3.0f]` → 125, -30).
+    Rotation { name: String, yaw: i32, pitch: i32 },
     /// Oyuncu artık oyunda değil.
     NotFound,
 }
@@ -41,6 +43,23 @@ pub fn entity_reply(line: &str) -> Option<EntityReply> {
         return None;
     }
     let raw = rest.trim().trim_matches('"');
+    if let Some(list) = raw.strip_prefix('[').and_then(|r| r.strip_suffix(']')) {
+        let mut it = list.split(',').map(|v| {
+            v.trim()
+                .trim_end_matches(['f', 'F', 'd', 'D'])
+                .parse::<f32>()
+                .ok()
+                .filter(|x| x.is_finite())
+        });
+        let (Some(Some(yaw)), Some(Some(pitch)), None) = (it.next(), it.next(), it.next()) else {
+            return None;
+        };
+        return Some(EntityReply::Rotation {
+            name: name.to_string(),
+            yaw: (yaw * 10.0).round() as i32,
+            pitch: (pitch * 10.0).round() as i32,
+        });
+    }
     let dim = match raw {
         "-1" | "-1i" => "minecraft:the_nether",
         "0" | "0i" => "minecraft:overworld",

@@ -6,6 +6,8 @@
 import type { Kv } from "./account-api.js";
 import { avatarUrl } from "./avatar.js";
 import { hashOwner, normalizeCode } from "./code.js";
+import type { Equipped } from "./cosmetics-data.js";
+import { cleanEquipped } from "./cosmetics.js";
 import type { Db } from "./db.js";
 import { inviteKey, type InviteRecord } from "./store.js";
 
@@ -24,6 +26,8 @@ export interface Person {
   handle: string;
   name: string;
   avatar: string;
+  /** Giyilen kozmetikler (çerçeve, isim rengi, unvan). */
+  equipped?: Equipped;
 }
 
 export type PresenceState = "online" | "hosting" | "playing";
@@ -53,13 +57,14 @@ export interface FriendsView {
 const presenceKey = (id: string) => `presence:${id}`;
 const invitesKey = (id: string) => `finv:${id}`;
 
-const PERSON_COLS = `a.id, a.handle, a.display_name as name, a.avatar, a.avatar_version as "avatarVersion"`;
-type PersonRow = { id: string; handle: string; name: string; avatar: string; avatarVersion: number };
+const PERSON_COLS = `a.id, a.handle, a.display_name as name, a.avatar, a.avatar_version as "avatarVersion", a.equipped`;
+type PersonRow = { id: string; handle: string; name: string; avatar: string; avatarVersion: number; equipped: unknown };
 const person = (r: PersonRow): Person => ({
   id: r.id,
   handle: r.handle,
   name: r.name,
   avatar: avatarUrl({ id: r.id, avatar: r.avatar, avatarVersion: r.avatarVersion }),
+  equipped: cleanEquipped(r.equipped),
 });
 
 const ordered = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);

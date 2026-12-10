@@ -66,7 +66,7 @@ describe("amblemler", () => {
   });
 
   test("profil: veri yoksa vitrin ve dolap yok, varsa görünür", () => {
-    const acc = { id: "u", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: true, createdAt: 1_800_000_000, hasLogin: true, profileCover: null };
+    const acc = { id: "u", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: true, createdAt: 1_800_000_000, hasLogin: true, profileCover: null, equipped: {} };
     const base = { lang: "tr" as const, origin: "https://x", account: acc, own: false, worlds: [], relation: null };
     expect(profilePage(base)).not.toContain('class="shelf"');
     const withE = profilePage({ ...base, emblems: state });

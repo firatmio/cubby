@@ -8,6 +8,7 @@ import { useAppStore } from "../../store/appStore";
 import { useFriends } from "../../store/friendsStore";
 import { useProfile } from "../../store/profileStore";
 import { PersonAvatar } from "../../ui/Avatar";
+import { nameStyle } from "../../ui/Cosmetic";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
@@ -42,9 +43,9 @@ function useRun() {
 function Person({ person, line, wrap, children }: { person: FriendPerson; line: string; wrap?: boolean; children?: ReactNode }) {
   return (
     <div className={[styles.person, wrap && styles.wrap].filter(Boolean).join(" ")}>
-      <PersonAvatar avatar={person.avatar} size={36} />
+      <PersonAvatar avatar={person.avatar} size={36} equipped={person.equipped} />
       <div className={styles.who}>
-        <strong>{person.name || `@${person.handle}`}</strong>
+        <strong style={nameStyle(person.equipped)}>{person.name || `@${person.handle}`}</strong>
         <span>{line}</span>
       </div>
       <div className={styles.actions}>{children}</div>
@@ -185,7 +186,7 @@ function FriendRow({ friend, onRemove }: { friend: Friend; onRemove: () => void 
     <div className={styles.friend}>
       <div className={styles.person}>
         <span className={styles.avatarWrap}>
-          <PersonAvatar avatar={friend.avatar} size={36} />
+          <PersonAvatar avatar={friend.avatar} size={36} equipped={friend.equipped} />
           <span className={[styles.dot, state ? styles[state] : styles.away].join(" ")} aria-hidden />
         </span>
         <div className={styles.who}>
@@ -193,10 +194,10 @@ function FriendRow({ friend, onRemove }: { friend: Friend; onRemove: () => void 
             {/* Görünen ad boşsa kullanıcı adı bir kez yazılır. */}
             {friend.name ? (
               <>
-                {friend.name} <small>@{friend.handle}</small>
+                <span style={nameStyle(friend.equipped)}>{friend.name}</span> <small>@{friend.handle}</small>
               </>
             ) : (
-              `@${friend.handle}`
+              <span style={nameStyle(friend.equipped)}>@{friend.handle}</span>
             )}
           </strong>
           <span className={state === "hosting" ? styles.live : undefined}>{presenceLine(friend)}</span>

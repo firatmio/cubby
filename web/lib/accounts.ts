@@ -3,6 +3,8 @@
  * web girişi (Aşama 2) aynı hesaba eklenen bir yöntem. Birlikte olması gereken değişiklikler tek deyimde.
  */
 
+import type { Equipped } from "./cosmetics-data.js";
+import { cleanEquipped } from "./cosmetics.js";
 import { constraintOf, isUniqueViolation, type Db } from "./db.js";
 
 /** Hesap başına en çok cihaz. */
@@ -23,6 +25,8 @@ export interface Account {
   hasLogin: boolean;
   /** Seçilen kapak: profilde gösterilen bir dünyanın kısa kodu; null ise otomatik. */
   profileCover: string | null;
+  /** Giyilen kozmetikler (çerçeve, isim rengi, unvan). */
+  equipped: Equipped;
 }
 
 export interface Device {
@@ -34,12 +38,12 @@ export interface Device {
 
 const ACCOUNT_COLS = `a.id, a.handle, a.display_name as "displayName", a.avatar, a.avatar_version as "avatarVersion",
   a.profile_public as "profilePublic", a.profile_cover as "profileCover", extract(epoch from a.created_at)::float8 as "createdAt",
-  exists (select 1 from logins l where l.account_id = a.id) as "hasLogin"`;
+  exists (select 1 from logins l where l.account_id = a.id) as "hasLogin", a.equipped`;
 
 const DEVICE_COLS = `key, label, extract(epoch from added_at)::float8 as "addedAt",
   extract(epoch from last_seen)::float8 as "lastSeen"`;
 
-const tidy = (a: Account): Account => ({ ...a, createdAt: Math.floor(a.createdAt) });
+const tidy = (a: Account): Account => ({ ...a, createdAt: Math.floor(a.createdAt), equipped: cleanEquipped(a.equipped) });
 const tidyDevice = (d: Device): Device => ({ ...d, addedAt: Math.floor(d.addedAt), lastSeen: Math.floor(d.lastSeen) });
 
 /** Adı başkası tutuyor mu (hesap ya da bırakılmış ad). `self`: kendi eski adını geri alabilir. */

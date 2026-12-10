@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Trophy } from "lucide-react";
+import { Check, Palette, Trophy } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { useAppStore } from "../../store/appStore";
+import { useCredits } from "../../store/creditsStore";
 import { useEmblems } from "../../store/emblemsStore";
 import { useProfile } from "../../store/profileStore";
 import { Button } from "../../ui/Button";
@@ -9,6 +10,8 @@ import { EmptyState } from "../../ui/Card";
 import { PageLayout } from "../../ui/PageLayout";
 import { SHELF_MAX, SPECIALS, TIERS, TROPHIES, type TrophyDef } from "../../../web/lib/emblems-data";
 import { ownedKeys, specialArt, tierOf, trophyArt, type EmblemState } from "../../../web/lib/emblems";
+import { DAILY, PLAY_DAY_CAP, WEEKLY } from "../../../web/lib/credits-data";
+import { CosmeticsDialog } from "../profile/CosmeticsDialog";
 import { Art } from "./Art";
 import styles from "./AchievementsPage.module.css";
 
@@ -16,6 +19,7 @@ import styles from "./AchievementsPage.module.css";
 export function AchievementsPage() {
   const t = useT().achievements;
   const tf = useT().friends;
+  const tc = useT().credits;
   const lang = useLang((s) => s.lang);
   const page = useAppStore((s) => s.page);
   const account = useProfile((s) => s.state?.account);
@@ -23,11 +27,16 @@ export function AchievementsPage() {
   const openWelcome = useProfile((s) => s.openWelcome);
   const { view, error, load, setShelf } = useEmblems();
   const [note, setNote] = useState<string | null>(null);
+  const credits = useCredits((s) => s.view);
+  const loadCredits = useCredits((s) => s.load);
+  const [dressing, setDressing] = useState(false);
 
   // Sayfa her açıldığında taze durum (arkadaşın dünyasında kazanılan da gelsin).
   useEffect(() => {
-    if (page === "achievements") load();
-  }, [page, account?.id, load]);
+    if (page !== "achievements") return;
+    load();
+    loadCredits();
+  }, [page, account?.id, load, loadCredits]);
 
   const nf = useMemo(() => new Intl.NumberFormat(lang), [lang]);
   const state: EmblemState = view ?? { progress: {}, specials: [], shelf: [] };
@@ -135,6 +144,52 @@ export function AchievementsPage() {
       actions={<span className={styles.count}>{t.unlocked(got, TROPHIES.length * TIERS.length)}</span>}
     >
       <div className={styles.stack}>
+        {credits && (
+          <section className={styles.credits} aria-labelledby="ach-credits">
+            <div className={styles.wallet}>
+              <h2 id="ach-credits" className={styles.walletLabel}>
+                {tc.name}
+              </h2>
+              <p className={styles.walletAmount}>
+                {nf.format(credits.balance)}
+                <span>CC</span>
+              </p>
+              <p className={styles.walletHint}>{tc.balanceHint}</p>
+              <Button icon={Palette} size="sm" onClick={() => setDressing(true)}>
+                {tc.spend}
+              </Button>
+            </div>
+            <div className={styles.quests}>
+              <div className={styles.head}>
+                <h3>{tc.week}</h3>
+                <span>{tc.weekHint}</span>
+              </div>
+              <ul>
+                {credits.quests.map((q) => {
+                  const def = [DAILY, ...WEEKLY].find((d) => d.id === q.id);
+                  const pct = Math.min(100, (q.progress / q.goal) * 100);
+                  return (
+                    <li key={`${q.scope}-${q.id}`} className={styles.quest} data-done={q.done || undefined}>
+                      <span className={styles.questScope}>{q.scope === "daily" ? tc.daily : tc.weekly}</span>
+                      <span className={styles.questName}>{def?.name[lang] ?? q.id}</span>
+                      <span className={styles.questCc}>
+                        {q.done ? <Check size={14} aria-label={tc.done} /> : null}+{q.cc} CC
+                      </span>
+                      <span className={styles.bar} aria-hidden>
+                        <i style={{ width: `${pct.toFixed(0)}%` }} />
+                      </span>
+                      <span className={styles.questCount}>{`${nf.format(q.progress)}/${nf.format(q.goal)}`}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className={styles.today} title={tc.playHint}>
+                {tc.today(credits.today.minutes, credits.today.cc, PLAY_DAY_CAP)}
+              </p>
+            </div>
+          </section>
+        )}
+
         <section className={styles.shelf} aria-labelledby="ach-shelf">
           <div className={styles.head}>
             <h2 id="ach-shelf">{t.shelf}</h2>
@@ -207,6 +262,7 @@ export function AchievementsPage() {
           </section>
         )}
       </div>
+      {dressing && <CosmeticsDialog onClose={() => setDressing(false)} />}
     </PageLayout>
   );
 }

@@ -24,6 +24,9 @@
  * - `presence.beat {state, world?}`, `presence.hide`: arkadaşlara görünen durum.
  * - `emblems.report {world, players, host?}`: dünyadaki oyuncuların kupa değerleri (`lib/emblems-api.ts`).
  * - `emblems.me`: kupalar, rozetler, vitrin; `emblems.shelf {keys}`: vitrini yazar.
+ * - `credits.me`: CC bakiyesi, görevler, sahip olunan ve giyilen kozmetikler (hak edilenler o an yazılır).
+ * - `cosmetics.buy {id}`, `cosmetics.equip {slot, id|null}` (`lib/credits.ts`).
+ * - `presence.*` `play` alanı: cihazın içinde olduğu dünyanın kodu (yalnız oynama süresinin doğrulanması).
  */
 
 import {
@@ -53,6 +56,7 @@ import {
   friendsOf,
   hidePresence,
   parsePresence,
+  PRESENCE_TTL,
   removeFriend,
   requestFriend,
   sendInvite,
@@ -60,6 +64,7 @@ import {
   suggestions,
 } from "./friends.js";
 import { emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
+import { buy, creditState, equip, playingKey, reconcile } from "./credits.js";
 import { attachInvite, listedKey } from "./profile.js";
 import { forgetProfile } from "./profile-cache.js";
 import { isDevice, type SignedBase } from "./signed.js";
@@ -149,6 +154,9 @@ export const ACCOUNT_ACTIONS = [
   "emblems.report",
   "emblems.me",
   "emblems.shelf",
+  "credits.me",
+  "cosmetics.buy",
+  "cosmetics.equip",
 ] as const;
 
 /** Uygulamanın düzenli yokladığı eylemler: ayrı (geniş) hız sınırı kovası. */
@@ -222,6 +230,7 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
   if (!me) return fail("no_account", 404);
   if (p.action.startsWith("friends.") || p.action.startsWith("presence.")) return friends(p, me, { db: d, kv, limit });
   if (p.action.startsWith("emblems.")) return emblems(p, me, d, kv);
+  if (p.action.startsWith("credits.") || p.action.startsWith("cosmetics.")) return credits(p, me, { db: d, kv, limit });
 
   switch (p.action) {
     case "account.update": {
@@ -297,10 +306,47 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
+/** Oynanan dünyanın kodu (görünmezken de): arkadaşlara gösterilmez, yalnız oynama süresi için. */
+async function setPlaying(kv: Kv, me: string, play: unknown) {
+  const code = normalizeCode(typeof play === "string" ? play : null);
+  if (code) await kv.set(playingKey(me), code, { ex: PRESENCE_TTL });
+  else await kv.del(playingKey(me));
+}
+
+/** Son defter hareketi; uygulama arkadaş listesiyle görür, değişince bakiyeyi çeker. */
+async function creditsAt(d: Db, me: string): Promise<number> {
+  const [r] = await d.query<{ id: string | number | null }>("select max(id) as id from credit_ledger where account_id = $1::uuid", [me]);
+  return Number(r?.id ?? 0);
+}
+
+async function credits(p: Payload, me: Account, { db: d, kv, limit }: Deps): Promise<Reply> {
+  const now = Date.now();
+  const emblems = await emblemState(d, me.id);
+  switch (p.action) {
+    case "credits.me":
+      await reconcile(d, me.id, emblems, now);
+      return ok(await creditState(d, me.id, emblems, now));
+    case "cosmetics.buy": {
+      if (limit && !(await limit("cosmetics", me.id))) return fail("rate_limited", 429);
+      const r = await buy(d, me.id, p.id, emblems);
+      if (r !== "ok") return fail(r, r === "unknown" ? 404 : r === "locked" ? 403 : 409);
+      return ok(await creditState(d, me.id, emblems, now));
+    }
+    case "cosmetics.equip": {
+      if (limit && !(await limit("cosmetics", me.id))) return fail("rate_limited", 429);
+      const eq = await equip(d, me.id, p.slot, p.id === undefined ? null : p.id, emblems);
+      if (!eq) return fail("bad_request");
+      await forgetProfile(kv, me.handle);
+      return ok(await creditState(d, me.id, emblems, now));
+    }
+  }
+  return fail("bad_request");
+}
+
 async function emblems(p: Payload, me: Account, d: Db, kv: Kv): Promise<Reply> {
   switch (p.action) {
     case "emblems.report": {
-      if ((await report(d, me.id, p.device, p)) !== "ok") return fail("bad_request");
+      if ((await report(d, me.id, p.device, p, { kv, now: Date.now() })) !== "ok") return fail("bad_request");
       return ok({ ...(await emblemState(d, me.id)), at: await emblemsAt(d, me.id) });
     }
     case "emblems.me":
@@ -320,8 +366,8 @@ async function friends(p: Payload, me: Account, { db: d, kv, limit }: Deps): Pro
   switch (p.action) {
     case "friends.list": {
       // `emblemsAt`: kupalar değişince uygulama ayrıca sormadan fark eder (arkadaşın dünyasında kazanılan).
-      const [view, at] = await Promise.all([friendsOf(d, kv, me.id, now), emblemsAt(d, me.id)]);
-      return ok({ ...view, emblemsAt: at });
+      const [view, at, cc] = await Promise.all([friendsOf(d, kv, me.id, now), emblemsAt(d, me.id), creditsAt(d, me.id)]);
+      return ok({ ...view, emblemsAt: at, creditsAt: cc });
     }
     case "friends.request": {
       const h = normalizeHandle(p.handle);
@@ -343,7 +389,7 @@ async function friends(p: Payload, me: Account, { db: d, kv, limit }: Deps): Pro
       return done(await removeFriend(d, kv, me.id, p.account));
     case "friends.invite": {
       if (limit && !(await limit("friendinv", me.id))) return fail("rate_limited", 429);
-      const from = { id: me.id, handle: me.handle, name: me.displayName, avatar: avatarUrl(me) };
+      const from = { id: me.id, handle: me.handle, name: me.displayName, avatar: avatarUrl(me), equipped: me.equipped };
       const r = await sendInvite(d, kv, from, p.to, p.code, p.owner, now);
       if (r === "ok") return ok({ ok: true });
       return fail(r, r === "not_found" ? 404 : r === "forbidden" ? 403 : r === "not_friend" ? 409 : 400);
@@ -359,10 +405,12 @@ async function friends(p: Payload, me: Account, { db: d, kv, limit }: Deps): Pro
       const presence = parsePresence(p.state, p.world, now);
       if (!presence) return fail("bad_request");
       await setPresence(kv, me.id, presence);
+      await setPlaying(kv, me.id, p.play);
       return ok({ ok: true });
     }
     case "presence.hide":
       await hidePresence(kv, me.id);
+      await setPlaying(kv, me.id, p.play);
       return ok({ ok: true });
   }
   return fail("bad_request");

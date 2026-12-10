@@ -14,7 +14,7 @@ import { db } from "../lib/db.js";
 import { error, json, readJson } from "../lib/http.js";
 import { rememberLang } from "../lib/i18n.js";
 import { verifyPayload } from "../lib/signed.js";
-import { ACCOUNT_RULES, FRIEND_RULES, STATUS_RULES, allowed, allowedKey, redis } from "../lib/store.js";
+import { ACCOUNT_RULES, FRIEND_RULES, STATUS_RULES, WRITE_RULES, allowed, allowedKey, redis } from "../lib/store.js";
 import { webGet, webPost } from "../lib/web-account.js";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -33,7 +33,8 @@ export async function POST(req: Request): Promise<Response> {
     return error("rate_limited", 429);
   }
   if (!(await redis().set(`nonce:account:${p.nonce}`, 1, { nx: true, ex: 600 }))) return error("replayed", 401);
-  const limit = (name: string, key: string) => allowedKey(name, key, FRIEND_RULES);
+  // Kozmetik (al, giy): saatte 60; arkadaşlık istekleri ve davetler daha sıkı.
+  const limit = (name: string, key: string) => allowedKey(name, key, name === "cosmetics" ? WRITE_RULES : FRIEND_RULES);
   const r = await runAction(p, body!, { db: db(), kv: redis(), limit });
   return json(r.body, r.status);
 }

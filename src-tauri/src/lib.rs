@@ -12,6 +12,7 @@ mod consts;
 mod content;
 mod content_cmds;
 mod covers;
+mod credits;
 mod download;
 mod error;
 mod friends;
@@ -252,6 +253,7 @@ pub fn run() {
                 // Arkadaşlar: durum ve liste döngüsü (hesap, sunucular ve katılınan dünyalar hazır).
                 friends::install(app.handle(), &data);
                 achievements::install(app.handle(), &data);
+                credits::install(app.handle(), &data);
 
                 app.manage(PendingInvite::default());
                 app.manage(mods_cmds::ModIcons::default());
@@ -321,6 +323,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             achievements::emblems_get,
             achievements::emblems_set_shelf,
+            credits::credits_get,
+            credits::cosmetics_buy,
+            credits::cosmetics_equip,
             identity_cmds::profile_view,
             identity_cmds::profile_prompt_seen,
             identity_cmds::handle_check,

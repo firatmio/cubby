@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, ExternalLink, ImageIcon, Lock, Pencil, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, ImageIcon, Lock, Palette, Pencil, Sparkles, UserRound } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { api, errorMessage, mediaUrl, openExternal, type Instance, type ProfileView } from "../../lib/api";
 import { KIND_COLORS } from "../../lib/format";
@@ -10,12 +10,14 @@ import { useProfile } from "../../store/profileStore";
 import { Avatar, avatarUrl } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/Card";
+import { nameStyle, useTitle } from "../../ui/Cosmetic";
 import { Dialog } from "../../ui/Dialog";
 import { LoaderLogo } from "../../ui/LoaderLogo";
 import { SHELF_MAX, SPECIALS, TIERS, TROPHIES } from "../../../web/lib/emblems-data";
 import { specialArt, tierOf, trophyArt, type EmblemState } from "../../../web/lib/emblems";
 import { Art } from "../achievements/Art";
 import { EditProfile } from "../settings/ProfileCard";
+import { CosmeticsDialog } from "./CosmeticsDialog";
 import styles from "./ProfilePage.module.css";
 
 const EMPTY: EmblemState = { progress: {}, specials: [], shelf: [] };
@@ -50,8 +52,10 @@ export function ProfilePage() {
   const friendsView = useFriends((s) => s.view);
   const [editing, setEditing] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [dressing, setDressing] = useState(false);
 
   const account = state?.account ?? null;
+  const title = useTitle(account?.equipped);
 
   // Sayfa her açıldığında taze vitrin; arkadaş listesi hiç alınmadıysa bir kez.
   useEffect(() => {
@@ -138,7 +142,8 @@ export function ProfilePage() {
             <Avatar profile={account} size={104} />
           </span>
           <div className={styles.names}>
-            <h1>{account.displayName}</h1>
+            {title && <span className={styles.title}>{title}</span>}
+            <h1 style={nameStyle(account.equipped)}>{account.displayName}</h1>
             <p>
               @{account.handle} · {t.joined(since)}
             </p>
@@ -149,6 +154,9 @@ export function ProfilePage() {
                 {t.openWeb}
               </Button>
             )}
+            <Button icon={Palette} onClick={() => setDressing(true)}>
+              {all.credits.appearance}
+            </Button>
             <Button variant="primary" icon={Pencil} onClick={() => setEditing(true)}>
               {t.edit}
             </Button>
@@ -220,6 +228,7 @@ export function ProfilePage() {
       </div>
 
       {editing && <EditDialog onClose={() => setEditing(false)} />}
+      {dressing && <CosmeticsDialog onClose={() => setDressing(false)} />}
       {picking && <CoverDialog worlds={coverable(listed)} current={chosen ? codeOf(chosen) : null} onClose={() => setPicking(false)} />}
     </div>
   );

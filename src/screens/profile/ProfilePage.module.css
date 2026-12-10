@@ -101,6 +101,16 @@
   padding-bottom: var(--sp-2);
 }
 
+.title {
+  display: block;
+  margin-bottom: var(--sp-1);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .names h1 {
   overflow: hidden;
   font-size: var(--fs-display);

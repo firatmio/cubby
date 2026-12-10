@@ -43,6 +43,10 @@ const META_FILE: &str = "achievements.json";
 const SEEN_FILE: &str = "emblems_seen.json";
 const NETHER: &str = "minecraft:the_nether";
 const MAX_GUESTS: usize = 64;
+/// Bakış yönü bu kadar yoklamada bir sorulur (15 sn × 4 = dakikada bir).
+const LOOK_EVERY: u32 = 4;
+/// Bakış bu kadar (derecenin onda biri) değişmediyse o dakika etkin sayılmaz (AFK).
+const LOOK_MOVE: i32 = 5;
 
 // ---- Saf hesaplar ----
 
@@ -209,6 +213,29 @@ struct Run {
     sent: Option<Value>,
     /// İstatistik dosyalarının son görülen yazım zamanı.
     stats_at: Option<std::time::SystemTime>,
+    /// Son bakış yönü (küçük harfli ad).
+    look: HashMap<String, (i32, i32)>,
+    /// Son rapordan beri etkin dakika (küçük harfli ad): bakış yönü değişen dakikalar.
+    active: HashMap<String, u32>,
+}
+
+/// Dakikalık bakış ölçümü: önceki ölçümden belirgin değiştiyse o dakika etkin. AFK havuzları ve
+/// otomatik düzenekler oyuncuyu taşır ama kafasını çevirmez.
+pub fn on_look(
+    look: &mut HashMap<String, (i32, i32)>,
+    active: &mut HashMap<String, u32>,
+    name: &str,
+    yaw: i32,
+    pitch: i32,
+) {
+    let key = name.to_ascii_lowercase();
+    if let Some((y, p)) = look.insert(key.clone(), (yaw, pitch)) {
+        // Yaw 360°'de döner: en kısa fark.
+        let dy = ((yaw - y).rem_euclid(3600)).min((y - yaw).rem_euclid(3600));
+        if dy + (pitch - p).abs() >= LOOK_MOVE {
+            *active.entry(key).or_default() += 1;
+        }
+    }
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -272,8 +299,9 @@ async fn call(app: &AppHandle, action: &str, fields: Value) -> AppResult<Value> 
 
 // ---- Rapor ----
 
-/// Dünyanın raporu: istatistik dosyası olan ve kimliği bilinen her oyuncu, sahibin Cubby kupaları.
-fn build_report(app: &AppHandle, id: &str) -> AppResult<Value> {
+/// Dünyanın raporu: istatistik dosyası olan ve kimliği bilinen her oyuncu, sahibin Cubby kupaları,
+/// son rapordan beri etkin dakikalar (`play`) ve dünyanın davet kodu. İkincisi: rapora giren dakikalar.
+fn build_report(app: &AppHandle, id: &str) -> AppResult<(Value, HashMap<String, u32>)> {
     let server = crate::paths::server_dir(app, id)?;
     let meta_dir = crate::paths::instance_dir(app, id)?.join(crate::sessions::META_DIR);
     let names = std::fs::read_to_string(server.join("usercache.json"))
@@ -287,32 +315,50 @@ fn build_report(app: &AppHandle, id: &str) -> AppResult<Value> {
     // ya da çıkışta yazar; dosyası henüz olmayan oyuncunun Nether girişi de beklemeden gider.
     // Sunucu her değerin en büyüğünü tuttuğu için eksik istatistiğin sıfırı bir şeyi düşürmez.
     let level = crate::content::level_dir(&server);
+    let active = lock(&app.state::<Achievements>().runs)
+        .get(id)
+        .map(|r| r.active.clone())
+        .unwrap_or_default();
+    let mut played = HashMap::new();
     let mut players = Vec::new();
     for (uuid, name) in &names {
         let Some(owner) = owner_of(name, me.as_deref(), &ids.seen) else {
             continue;
         };
+        let key = name.to_ascii_lowercase();
+        let play = active.get(&key).copied().unwrap_or(0);
         let file = read_stats(&level, uuid);
-        let nether = meta
-            .nether
-            .get(&name.to_ascii_lowercase())
-            .copied()
-            .unwrap_or(0);
+        let nether = meta.nether.get(&key).copied().unwrap_or(0);
         let stats = match file.as_deref().map(game_stats) {
-            Some(Some(s)) => s,
-            // Bozuk dosya: o oyuncuyu bu sefer atla.
-            Some(None) => continue,
+            Some(Some(s)) => Some(s),
+            // Bozuk dosya: istatistik bu sefer atlanır.
+            Some(None) => None,
             // Dosya yok: yalnız Nether sayısı varsa gönder.
-            None if nether > 0 => GameStats::default(),
-            None => continue,
+            None if nether > 0 => Some(GameStats::default()),
+            None => None,
         };
-        let mut s = serde_json::to_value(&stats)?;
-        s["nether"] = json!(nether);
-        players.push(match owner {
-            Owner::Me => json!({ "self": true, "stats": s }),
-            Owner::Device(d) => json!({ "device": d, "stats": s }),
-        });
+        if stats.is_none() && play == 0 {
+            continue;
+        }
+        let mut p = match owner {
+            Owner::Me => json!({ "self": true }),
+            Owner::Device(d) => json!({ "device": d }),
+        };
+        if let Some(stats) = stats {
+            let mut s = serde_json::to_value(&stats)?;
+            s["nether"] = json!(nether);
+            p["stats"] = s;
+        }
+        if play > 0 {
+            p["play"] = json!(play);
+            played.insert(key, play);
+        }
+        players.push(p);
     }
+    let code = crate::instance::get(app, id)
+        .ok()
+        .and_then(|inst| crate::invite_live::current_short(&inst))
+        .map(|s| s.code);
     let mut guests: Vec<(&String, u64)> = ids.seen.iter().map(|(d, s)| (d, s.last)).collect();
     guests.sort_by_key(|g| std::cmp::Reverse(g.1));
     let guests: Vec<String> = guests
@@ -321,11 +367,15 @@ fn build_report(app: &AppHandle, id: &str) -> AppResult<Value> {
         .map(|(d, _)| d.to_ascii_lowercase())
         .collect();
     players.truncate(64);
-    Ok(json!({
+    let mut body = json!({
         "world": world_key(id),
         "players": players,
         "host": { "crowd": meta.crowd, "night": meta.night, "guests": guests },
-    }))
+    });
+    if let Some(code) = code {
+        body["code"] = json!(code);
+    }
+    Ok((body, played))
 }
 
 /// Raporu gönderir (hesap yoksa ya da değişmediyse gitmez).
@@ -335,7 +385,7 @@ pub async fn report(app: &AppHandle, id: &str) {
     }
     let a = app.state::<Achievements>();
     let _busy = a.busy.lock().await;
-    let body = match build_report(app, id) {
+    let (body, played) = match build_report(app, id) {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Kupa raporu hazırlanamadı: {e}");
@@ -347,8 +397,20 @@ pub async fn report(app: &AppHandle, id: &str) {
     }
     match call(app, "emblems.report", body.clone()).await {
         Ok(state) => {
-            lock(&a.runs).entry(id.to_string()).or_default().sent = Some(body);
+            {
+                let mut runs = lock(&a.runs);
+                let run = runs.entry(id.to_string()).or_default();
+                run.sent = Some(body);
+                // Gönderilen dakikalar düşülür (rapor hazırlanırken gelenler kalır).
+                for (name, n) in played {
+                    if let Some(v) = run.active.get_mut(&name) {
+                        *v = v.saturating_sub(n);
+                    }
+                }
+                run.active.retain(|_, v| *v > 0);
+            }
             on_state(app, &state);
+            crate::credits::on_report(app);
         }
         Err(e) => eprintln!("Kupa raporu gönderilemedi: {e}"),
     }
@@ -423,7 +485,7 @@ pub fn on_friends_at(app: &AppHandle, at: u64) {
 
 // ---- Nether yoklaması ----
 
-async fn poll_dimensions(app: &AppHandle, id: &str) {
+async fn poll_dimensions(app: &AppHandle, id: &str, look: bool) {
     let servers = app.state::<AppState>().servers.clone();
     let players: Vec<String> = servers
         .players(id)
@@ -436,23 +498,35 @@ async fn poll_dimensions(app: &AppHandle, id: &str) {
     let Some(mut rx) = servers.subscribe(id) else {
         return;
     };
+    let fields: &[&str] = if look {
+        &["Dimension", "Rotation"]
+    } else {
+        &["Dimension"]
+    };
     for name in &players {
-        if servers
-            .send_quiet(id, &format!("data get entity {name} Dimension"))
-            .await
-            .is_err()
-        {
-            return;
+        for field in fields {
+            if servers
+                .send_quiet(id, &format!("data get entity {name} {field}"))
+                .await
+                .is_err()
+            {
+                return;
+            }
         }
     }
     let mut replies = Vec::new();
+    let mut looks = Vec::new();
     let deadline = tokio::time::Instant::now() + REPLY_WAIT;
-    let mut left = players.len();
+    let mut left = players.len() * fields.len();
     while left > 0 {
         match tokio::time::timeout_at(deadline, rx.recv()).await {
             Ok(Ok(line)) => match entity_reply(&line) {
                 Some(EntityReply::Dimension { name, dim }) => {
                     replies.push((name, dim));
+                    left -= 1;
+                }
+                Some(EntityReply::Rotation { name, yaw, pitch }) => {
+                    looks.push((name, yaw, pitch));
                     left -= 1;
                 }
                 Some(EntityReply::NotFound) => left -= 1,
@@ -462,10 +536,18 @@ async fn poll_dimensions(app: &AppHandle, id: &str) {
             _ => break,
         }
     }
+    let a = app.state::<Achievements>();
+    if !looks.is_empty() {
+        let mut runs = lock(&a.runs);
+        let run = runs.entry(id.to_string()).or_default();
+        let (look, active) = (&mut run.look, &mut run.active);
+        for (name, yaw, pitch) in &looks {
+            on_look(look, active, name, *yaw, *pitch);
+        }
+    }
     if replies.is_empty() {
         return;
     }
-    let a = app.state::<Achievements>();
     let mut dims = std::mem::take(&mut lock(&a.runs).entry(id.to_string()).or_default().dims);
     let mut entered = false;
     update_meta(app, id, |meta| {
@@ -504,6 +586,7 @@ fn start_polling(app: &AppHandle, id: &str) {
         }
         run.polling = true;
         run.dims.clear();
+        run.look.clear();
     }
     let app = app.clone();
     let id = id.to_string();
@@ -515,8 +598,8 @@ fn start_polling(app: &AppHandle, id: &str) {
             if !servers.is_running(&id) {
                 break;
             }
-            poll_dimensions(&app, &id).await;
             tick += 1;
+            poll_dimensions(&app, &id, tick.is_multiple_of(LOOK_EVERY)).await;
             if stats_written(&app, &id) || tick.is_multiple_of(REPORT_EVERY) {
                 report(&app, &id).await;
             }
@@ -728,6 +811,36 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn parses_rotation_replies() {
+        let l = "[17:51:44] [Server thread/INFO]: System chat: Steve has the following entity data: [12.5f, -3.0f]";
+        assert_eq!(
+            entity_reply(l),
+            Some(EntityReply::Rotation {
+                name: "Steve".into(),
+                yaw: 125,
+                pitch: -30
+            })
+        );
+        let bad = "[17:51:44] [Server thread/INFO]: Steve has the following entity data: [1.0f, 2.0f, 3.0f]";
+        assert_eq!(entity_reply(bad), None);
+    }
+
+    #[test]
+    fn idle_look_is_not_active() {
+        let (mut look, mut active) = (HashMap::new(), HashMap::new());
+        on_look(&mut look, &mut active, "Steve", 100, 0);
+        assert!(active.is_empty(), "ilk ölçüm sayılmaz");
+        on_look(&mut look, &mut active, "steve", 101, 1);
+        assert!(active.is_empty(), "titreme sayılmaz");
+        on_look(&mut look, &mut active, "Steve", 400, 0);
+        assert_eq!(active.get("steve"), Some(&1));
+        // 359.9° → 0.1°: kısa fark 0.2°, sayılmaz.
+        on_look(&mut look, &mut active, "Alex", 3599, 0);
+        on_look(&mut look, &mut active, "Alex", 1, 0);
+        assert_eq!(active.get("alex"), None);
     }
 
     #[test]

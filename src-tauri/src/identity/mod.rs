@@ -6,6 +6,7 @@
 
 pub mod skin;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -34,6 +35,9 @@ pub struct Account {
     /// Seçilen profil kapağı: profilde gösterilen bir dünyanın kısa kodu; yoksa otomatik.
     #[serde(default)]
     pub profile_cover: Option<String>,
+    /// Giyilen kozmetikler (`frame`, `color`, `title` → eşya kimliği).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub equipped: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,6 +132,12 @@ fn refusal(code: &str, status: u16) -> AppError {
             "The skin must be a 64×64 (or 64×32) PNG, at most 16 KB."
         ),
         "no_skin" => tx!("Önce bir skin yükle.", "Upload a skin first."),
+        "poor" => tx!("Yeterli CC'n yok.", "You don't have enough CC."),
+        "locked" => tx!(
+            "Bunu açmak için önce koşulunu sağla.",
+            "Meet its requirement first to unlock this."
+        ),
+        "owned" => tx!("Bu zaten sende.", "You already have this."),
         "rate_limited" => tx!(
             "Çok fazla deneme oldu. Biraz sonra tekrar dene.",
             "Too many attempts. Try again in a bit."

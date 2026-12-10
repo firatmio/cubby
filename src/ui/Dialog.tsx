@@ -9,6 +9,8 @@ type Props = {
   actions?: ReactNode;
   /** Esc ve karartmaya tıklama bunu çağırır; verilmezse (ör. "Kapanıyor") pencere böyle kapanmaz. */
   onClose?: () => void;
+  /** Geniş pencere (ızgara içerik). */
+  wide?: boolean;
 };
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -17,7 +19,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  * Sayfa düzeninden etkilenmesin diye `body`'ye portal ile çizilir. Açılınca odak pencereye gelir,
  * Tab içeride döner, kapanınca odak eski yerine döner. Üst üste pencerede yalnız en üstteki dinler.
  */
-export function Dialog({ title, children, actions, onClose }: Props) {
+export function Dialog({ title, children, actions, onClose, wide }: Props) {
   const fade = useScrollFade();
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -71,7 +73,7 @@ export function Dialog({ title, children, actions, onClose }: Props) {
         if (e.target === e.currentTarget) close.current?.();
       }}
     >
-      <div ref={box} className={styles.dialog} tabIndex={-1}>
+      <div ref={box} className={styles.dialog} data-wide={wide || undefined} tabIndex={-1}>
         <h2 className={styles.title}>{title}</h2>
         {/* Başlık ve düğmeler sabit; uzun içerik (mod listesi, notlar) aradaki gövdede kayar. */}
         <div ref={fade} className={styles.body}>

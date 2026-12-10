@@ -16,3 +16,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.coin {
+  flex-shrink: 0;
+  color: #f0c24b;
+}

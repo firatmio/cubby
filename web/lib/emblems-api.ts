@@ -7,6 +7,8 @@
  * imzalar); bu yüzden her kupada tek raporda en fazla artış ve en fazla değer sınırlıdır.
  */
 
+import { normalizeCode } from "./code.js";
+import { reportPlay } from "./credits.js";
 import type { Db } from "./db.js";
 import { SHELF_MAX, SPECIALS, TROPHIES } from "./emblems-data.js";
 import { ownedKeys, type EmblemState } from "./emblems.js";
@@ -65,11 +67,19 @@ async function put(d: Db, account: string, world: string, stats: Record<string, 
 
 export type ReportResult = "ok" | "bad_request";
 
+/** Oynama süresi için: Redis ve saat (verilmezse süre yazılmaz). */
+export interface PlayDeps {
+  kv: Parameters<typeof reportPlay>[1];
+  now: number;
+}
+
 /**
- * `emblems.report {world, players: [{self?|device?, stats}], host?: {guests?, crowd?, night?}}`.
+ * `emblems.report {world, code?, players: [{self?|device?, stats?, play?}], host?: {guests?, crowd?, night?}}`.
  * `self` raporlayan cihazın oyuncusu; `device` davetle gelenin cihazı. `host` dünyanın sahibine yazılır.
+ * `play`: son rapordan beri etkin dakika; `code` dünyanın davet kodu (misafirin kendi cihazıyla
+ * karşılaştırılır, `credits.ts` `reportPlay`).
  */
-export async function report(d: Db, me: string, device: string, body: Record<string, unknown>): Promise<ReportResult> {
+export async function report(d: Db, me: string, device: string, body: Record<string, unknown>, play?: PlayDeps): Promise<ReportResult> {
   if (typeof body.world !== "string" || !WORLD.test(body.world)) return "bad_request";
   const world = `${device}:${body.world}`;
   const players = body.players ?? [];
@@ -86,8 +96,10 @@ export async function report(d: Db, me: string, device: string, body: Record<str
   }
   // Aynı hesap iki kez gelirse (iki cihaz) dünyadaki en büyük değer yazılır.
   const per = new Map<string, Record<string, number>>();
-  for (const p of players as { self?: unknown; device?: unknown; stats?: unknown }[]) {
+  const minutes: { account: string; minutes: number }[] = [];
+  for (const p of players as { self?: unknown; device?: unknown; stats?: unknown; play?: unknown }[]) {
     const account = p?.self === true ? me : typeof p?.device === "string" ? owners.get(p.device) : undefined;
+    if (account && typeof p?.play === "number" && Number.isFinite(p.play) && p.play > 0) minutes.push({ account, minutes: p.play });
     const stats = cleanStats(p?.stats, GAME_TROPHIES);
     if (!account || !stats) continue;
     const cur = per.get(account) ?? {};
@@ -95,6 +107,8 @@ export async function report(d: Db, me: string, device: string, body: Record<str
     per.set(account, cur);
   }
   for (const [account, stats] of per) await put(d, account, world, stats);
+  const code = normalizeCode(typeof body.code === "string" ? body.code : null);
+  if (play && code && minutes.length) await reportPlay(d, play.kv, me, world, code, minutes, play.now);
 
   const host = body.host as { guests?: unknown; crowd?: unknown; night?: unknown } | undefined;
   if (host && typeof host === "object") {

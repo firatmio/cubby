@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { X } from "lucide-react";
+import { Coins, X } from "lucide-react";
 import { useLang, useT } from "../i18n";
+import { creditLabel } from "../lib/credits";
 import { spring } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
+import { useCredits } from "../store/creditsStore";
 import { useEmblems } from "../store/emblemsStore";
 import { useFriends } from "../store/friendsStore";
 import { TIERS, TROPHIES } from "../../web/lib/emblems-data";
@@ -11,17 +13,24 @@ import { trophyArt } from "../../web/lib/emblems";
 import styles from "./AchievementToast.module.css";
 import toast from "./Update.module.css";
 
-/** Kupa derece atlayınca üstte kısa bildirim; birden çoksa sırayla, arkadaş bildiriminden sonra. */
+/**
+ * Kupa derece atlayınca ve CC kazanılınca üstte kısa bildirim; birden çoksa sırayla: önce
+ * arkadaş bildirimi, sonra kupalar, sonra CC.
+ */
 export function AchievementToast() {
   const t = useT().achievements;
+  const tc = useT().credits;
   const lang = useLang((s) => s.lang);
   const queue = useEmblems((s) => s.queue);
   const next = useEmblems((s) => s.next);
+  const ccQueue = useCredits((s) => s.queue);
+  const ccNext = useCredits((s) => s.next);
   const setPage = useAppStore((s) => s.setPage);
   // Arkadaş bildirimi aynı yerde: o kapanınca sıra gelir.
   const busy = useFriends((s) => !!s.toast);
   const up = busy ? undefined : queue[0];
   const trophy = up && TROPHIES.find((x) => x.id === up.trophy);
+  const cc = busy || up ? undefined : ccQueue[0];
 
   useEffect(() => {
     if (!up) return;
@@ -29,11 +38,38 @@ export function AchievementToast() {
     return () => clearTimeout(timer);
   }, [up, next]);
 
+  useEffect(() => {
+    if (!cc) return;
+    const timer = setTimeout(ccNext, 6000);
+    return () => clearTimeout(timer);
+  }, [cc, ccNext]);
+
+  const see = () => {
+    useEmblems.setState({ queue: [] });
+    useCredits.setState({ queue: [] });
+    setPage("achievements");
+  };
+
+  const body =
+    up && trophy ? (
+      <>
+        <span className={styles.art} dangerouslySetInnerHTML={{ __html: trophyArt(trophy, up.tier) }} />
+        <span className={styles.text}>{t.toast(trophy.name[lang], TIERS[up.tier].name[lang])}</span>
+      </>
+    ) : cc ? (
+      <>
+        <Coins size={18} aria-hidden className={styles.coin} />
+        <span className={styles.text}>{tc.toast(cc.amount, creditLabel(cc, lang))}</span>
+      </>
+    ) : null;
+
+  const key = up ? `${up.trophy}-${up.tier}-${queue.length}` : cc ? `cc-${cc.id}` : "none";
+
   return (
     <AnimatePresence mode="wait">
-      {up && trophy && (
+      {body && (
         <motion.div
-          key={`${up.trophy}-${up.tier}-${queue.length}`}
+          key={key}
           className={toast.toast}
           role="status"
           initial={{ opacity: 0, y: -10 }}
@@ -41,19 +77,11 @@ export function AchievementToast() {
           exit={{ opacity: 0, y: -10 }}
           transition={spring}
         >
-          <span className={styles.art} dangerouslySetInnerHTML={{ __html: trophyArt(trophy, up.tier) }} />
-          <span className={styles.text}>{t.toast(trophy.name[lang], TIERS[up.tier].name[lang])}</span>
-          <button
-            type="button"
-            className={toast.toastLink}
-            onClick={() => {
-              useEmblems.setState({ queue: [] });
-              setPage("achievements");
-            }}
-          >
+          {body}
+          <button type="button" className={toast.toastLink} onClick={see}>
             {t.see}
           </button>
-          <button type="button" className={toast.toastClose} aria-label={t.dismiss} onClick={next}>
+          <button type="button" className={toast.toastClose} aria-label={t.dismiss} onClick={up ? next : ccNext}>
             <X size={14} aria-hidden />
           </button>
         </motion.div>

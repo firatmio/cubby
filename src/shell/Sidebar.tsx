@@ -20,6 +20,7 @@ import { useFriends, useFriendsBadge } from "../store/friendsStore";
 import { useProfile } from "../store/profileStore";
 import { useSidebar } from "../store/sidebarStore";
 import { Avatar } from "../ui/Avatar";
+import { nameStyle } from "../ui/Cosmetic";
 import { StatusDot } from "../ui/Badge";
 import { LoaderLogo } from "../ui/LoaderLogo";
 import { useScrollFade } from "../ui/useScrollFade";
@@ -187,7 +188,9 @@ function Profile() {
     >
       <Avatar profile={account} size={30} />
       <span className={`${styles.worldText} ${styles.fade}`}>
-        <span className={styles.worldName}>{account.displayName}</span>
+        <span className={styles.worldName} style={nameStyle(account.equipped)}>
+          {account.displayName}
+        </span>
         <span className={styles.worldSub}>@{account.handle}</span>
       </span>
     </button>

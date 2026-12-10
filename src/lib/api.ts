@@ -123,7 +123,12 @@ export interface CubbyProfile {
   hasLogin: boolean;
   /** Seçilen profil kapağı (profilde gösterilen dünyanın kısa kodu); null ise otomatik. */
   profileCover?: string | null;
+  /** Giyilen kozmetikler. */
+  equipped?: Equipped;
 }
+
+/** Giyilen kozmetikler: yuva → eşya kimliği (`web/lib/cosmetics-data.ts`). */
+export type Equipped = Partial<Record<"frame" | "color" | "title", string>>;
 
 export interface ProfileDevice {
   key: string;
@@ -184,6 +189,7 @@ export interface FriendPerson {
   avatar: string;
   /** İsteklerde: gönderildiği an (ms). */
   at?: number;
+  equipped?: Equipped;
 }
 
 export interface PresenceWorld {
@@ -219,6 +225,37 @@ export interface EmblemsView {
   specials: string[];
   shelf: string[];
   at: number;
+}
+
+/** Görev ve ilerlemesi (`web/lib/credits.ts` `QuestView`). */
+export interface QuestView {
+  id: string;
+  scope: "daily" | "weekly";
+  goal: number;
+  cc: number;
+  progress: number;
+  done: boolean;
+}
+
+/** Defter satırı: `reason` tier | special | quest | play | buy. `at` ms; geçmişe yazılmışsa 0. */
+export interface CreditRow {
+  id: number;
+  amount: number;
+  reason: string;
+  ref: string;
+  at: number;
+}
+
+/** CC bakiyesi, görevler ve kozmetikler (`web/lib/credits.ts` `CreditState`). */
+export interface CreditsView {
+  balance: number;
+  owned: string[];
+  equipped: Equipped;
+  /** Bugün arkadaşla doğrulanmış etkin dakika ve ondan gelen CC. */
+  today: { minutes: number; cc: number };
+  week: string;
+  quests: QuestView[];
+  recent: CreditRow[];
 }
 
 export interface FriendsView {
@@ -892,6 +929,9 @@ export const api = {
   /** Hesap yoksa null. */
   emblemsGet: () => invoke<EmblemsView | null>("emblems_get"),
   emblemsSetShelf: (keys: string[]) => invoke<string[]>("emblems_set_shelf", { keys }),
+  creditsGet: () => invoke<CreditsView | null>("credits_get"),
+  cosmeticsBuy: (id: string) => invoke<CreditsView>("cosmetics_buy", { id }),
+  cosmeticsEquip: (slot: string, id: string | null) => invoke<CreditsView>("cosmetics_equip", { slot, id }),
   /** `accepted`: karşı taraf da istemişti, arkadaş olundu. */
   friendRequest: (handle: string) => invoke<"sent" | "accepted">("friend_request", { handle }),
   friendAccept: (account: string) => invoke<FriendsView>("friend_accept", { account }),

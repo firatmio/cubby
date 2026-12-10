@@ -12,6 +12,9 @@ import type {
   LogStream,
   ServerStatus,
 } from "./api";
+import { COSMETICS, cosmeticById } from "../../web/lib/cosmetics-data";
+import { meets } from "../../web/lib/cosmetics";
+import { DAILY, weekOf, weeklyQuests } from "../../web/lib/credits-data";
 
 type Handler = (e: { payload: unknown }) => void;
 const listeners = new Map<string, Set<Handler>>();
@@ -678,6 +681,37 @@ const mockEmblems =
         at: 1,
       };
 
+// Cubby Kredisi. localStorage.mockEmblems "tierup" iken birkaç saniye sonra bir görev biter (bildirim).
+const mockCredits = {
+  balance: mockEmblemsMode === "empty" ? 0 : 340,
+  bought: mockEmblemsMode === "empty" ? ([] as string[]) : ["frame.iron", "color.aqua", "title.adventurer"],
+  minutes: 18,
+  recent: [
+    { id: 12, amount: 30, reason: "quest", ref: "host1", at: Date.now() - 2 * HOUR },
+    { id: 11, amount: -50, reason: "buy", ref: "frame.iron", at: Date.now() - 26 * HOUR },
+    { id: 10, amount: 50, reason: "tier", ref: "warrior:2", at: Date.now() - 50 * HOUR },
+  ],
+};
+let mockCreditsUpSent = false;
+function mockCreditsView() {
+  const now = Date.now();
+  const owned = new Set([...mockCredits.bought, ...COSMETICS.filter((c) => c.price === 0 && meets(c.requires, mockEmblems)).map((c) => c.id)]);
+  const progress: Record<string, number> = { daily: mockCredits.minutes, partners3: 2, hours2: 75, host1: 1, tier1: 0, days3: 2, host2: 1 };
+  const quests = [DAILY, ...weeklyQuests(weekOf(now))].map((q, i) => {
+    const p = Math.min(q.goal, progress[q.id] ?? 0);
+    return { id: q.id, scope: i === 0 ? "daily" : "weekly", goal: q.goal, cc: q.cc, progress: p, done: p >= q.goal };
+  });
+  return {
+    balance: mockCredits.balance,
+    owned: COSMETICS.filter((c) => owned.has(c.id)).map((c) => c.id),
+    equipped: mockProfileLoad().account?.equipped ?? {},
+    today: { minutes: mockCredits.minutes, cc: Math.floor(mockCredits.minutes / 10) },
+    week: weekOf(now),
+    quests,
+    recent: mockCredits.recent,
+  };
+}
+
 // Arkadaşlar. localStorage.mockFriends: "empty" (hiç arkadaş yok) ya da boş (dolu liste).
 const fp = (id: string, handle: string, name: string, n: number, at?: number) => ({ id, handle, name, avatar: `/heads/preset-${n}.png`, ...(at ? { at } : {}) });
 const mockFriends = (() => {
@@ -687,8 +721,8 @@ const mockFriends = (() => {
   const now = Math.floor(Date.now() / 1000);
   return {
     friends: [
-      { ...fp("f-ayse", "ayse", "Ayşe", 2), presence: { state: "hosting", world: { name: "Kuzey Köyü", code: "K7M2QX", players: 3, max: 10 }, at: now } },
-      { ...fp("f-can", "can.42", "Can", 4), presence: { state: "playing", world: { name: "Ayşe'nin dünyası", players: 0, max: 0 }, at: now } },
+      { ...fp("f-ayse", "ayse", "Ayşe", 2), equipped: { frame: "frame.gold", color: "color.aqua", title: "title.builder" }, presence: { state: "hosting", world: { name: "Kuzey Köyü", code: "K7M2QX", players: 3, max: 10 }, at: now } },
+      { ...fp("f-can", "can.42", "Can", 4), equipped: { frame: "frame.netherite-glow", color: "color.aurora" }, presence: { state: "playing", world: { name: "Ayşe'nin dünyası", players: 0, max: 0 }, at: now } },
       { ...fp("f-mert", "mert", "Mert", 1), presence: { state: "online", world: null, at: now } },
       { ...fp("f-zeynep", "zeynep_", "Zeynep", 6), presence: null },
       { ...fp("f-efe", "efe", "", 3), presence: null },
@@ -1440,6 +1474,44 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
         }, 4000);
       }
       return { ...mockEmblems };
+    }
+    case "credits_get": {
+      if (!mockProfileLoad().account) return null;
+      if (mockEmblemsMode === "tierup" && !mockCreditsUpSent) {
+        mockCreditsUpSent = true;
+        setTimeout(() => {
+          mockCredits.minutes = 30;
+          mockCredits.balance += 10 + 1;
+          const row = { id: 13, amount: 10, reason: "quest", ref: "daily", at: Date.now() };
+          mockCredits.recent.unshift(row);
+          emit("credits://changed", { fresh: [row], state: mockCreditsView() });
+        }, 9000);
+      }
+      return mockCreditsView();
+    }
+    case "cosmetics_buy": {
+      await sleep(400);
+      const c = cosmeticById(args.id);
+      if (!c) throw new Error("[unknown] Bilinmeyen eşya.");
+      if (mockCreditsView().owned.includes(c.id)) throw new Error("[owned] Bu zaten sende.");
+      if (!meets(c.requires, mockEmblems)) throw new Error("[locked] Bunu açmak için önce koşulunu sağla.");
+      if (mockCredits.balance < c.price) throw new Error("[poor] Yeterli CC'n yok.");
+      mockCredits.balance -= c.price;
+      mockCredits.bought.push(c.id);
+      mockCredits.recent.unshift({ id: mockCredits.recent[0].id + 1, amount: -c.price, reason: "buy", ref: c.id, at: Date.now() });
+      return mockCreditsView();
+    }
+    case "cosmetics_equip": {
+      await sleep(250);
+      const p = mockProfileLoad();
+      if (!p.account) throw new Error("[no_account]");
+      if (args.id && !mockCreditsView().owned.includes(args.id)) throw new Error("[bad_request] Bu eşya sende değil.");
+      const eq = { ...(p.account.equipped ?? {}) };
+      if (args.id) eq[args.slot] = args.id;
+      else delete eq[args.slot];
+      p.account.equipped = eq;
+      mockProfileSave(p);
+      return mockCreditsView();
     }
     case "emblems_set_shelf": {
       mockEmblems.shelf = [...new Set(args.keys as string[])].slice(0, 6);

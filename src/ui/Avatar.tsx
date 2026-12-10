@@ -1,5 +1,6 @@
-import type { CubbyProfile } from "../lib/api";
+import type { CubbyProfile, Equipped } from "../lib/api";
 import { useProfile } from "../store/profileStore";
+import { Framed } from "./Cosmetic";
 import { SkinHead } from "./SkinHead";
 
 /** Cubby'nin hazır kafaları (özgün çizim, 64×64 skin düzeninde): `preset:0` … `preset:7`. */
@@ -21,11 +22,15 @@ export function avatarUrl(avatar: string, id: string | null, version: number, we
   return presetUrl(0);
 }
 
-/** Hesabın avatarı; `profile` yoksa boş kafa. */
-export function Avatar({ profile, size = 32 }: { profile: CubbyProfile | null; size?: number }) {
+/** Hesabın avatarı (giyilen çerçeveyle); `profile` yoksa boş kafa. `frame` verilirse o gösterilir (önizleme). */
+export function Avatar({ profile, size = 32, frame }: { profile: CubbyProfile | null; size?: number; frame?: string | null }) {
   const web = useProfile((s) => s.state?.web ?? null);
   const url = profile ? avatarUrl(profile.avatar, profile.id, profile.avatarVersion, web) : null;
-  return <SkinHead url={url} size={size} />;
+  return (
+    <Framed frame={frame === undefined ? profile?.equipped?.frame : (frame ?? undefined)} size={size}>
+      <SkinHead url={url} size={size} />
+    </Framed>
+  );
 }
 
 /** Arkadaş listesindeki avatar: sunucunun bağıl adresi (`/heads/preset-2.png`, `/avatar/<id>/<v>`). */
@@ -37,8 +42,12 @@ export function personAvatarUrl(avatar: string, web: string | null): string {
   return presetUrl(0);
 }
 
-/** Bir arkadaşın (ya da isteğin) avatarı. */
-export function PersonAvatar({ avatar, size = 32 }: { avatar: string; size?: number }) {
+/** Bir arkadaşın (ya da isteğin) avatarı, giydiği çerçeveyle. */
+export function PersonAvatar({ avatar, size = 32, equipped }: { avatar: string; size?: number; equipped?: Equipped }) {
   const web = useProfile((s) => s.state?.web ?? null);
-  return <SkinHead url={personAvatarUrl(avatar, web)} size={size} />;
+  return (
+    <Framed frame={equipped?.frame} size={size}>
+      <SkinHead url={personAvatarUrl(avatar, web)} size={size} />
+    </Framed>
+  );
 }

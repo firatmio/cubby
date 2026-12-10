@@ -13,6 +13,8 @@ import { newNonce } from "./http.js";
 import { DOWNLOAD_PATH, LOGO } from "./theme.js";
 import { SCENE_CSS, sceneHtml } from "./scene.js";
 import { cabinetHtml, EMBLEM_STYLE, shelfHtml, tiersAll, tiersGot, type EmblemState } from "./emblems.js";
+import { colorCss, cosmeticOf, COSMETIC_STYLE, frameSvg } from "./cosmetics.js";
+import type { ColorDef, FrameDef } from "./cosmetics-data.js";
 import type { Lang } from "./i18n.js";
 import type { Login } from "./logins.js";
 import type { Provider } from "./oauth.js";
@@ -91,6 +93,20 @@ export function head(url: string, size: number): string {
 }
 
 export { avatarUrl, presetUrl };
+
+/** Profilin yüzü, giyilen çerçeveyle; çerçeve yüzün dışına taşar (yerleşimi değiştirmez). */
+function framedHead(a: Account, size: number): string {
+  const frame = cosmeticOf(a.equipped.frame) as FrameDef | undefined;
+  const h = head(avatarUrl(a), size);
+  return frame ? `<span class="fhead">${h}<span class="frame">${frameSvg(frame, "p")}</span></span>` : h;
+}
+
+/** Ad (giyilen renkle) ve unvan. */
+function nameHtml(v: Base, a: Account): string {
+  const color = cosmeticOf(a.equipped.color) as ColorDef | undefined;
+  const title = cosmeticOf(a.equipped.title);
+  return `${title ? `<p class="ptitle">${e(title.name[v.lang])}</p>` : ""}<h1${color ? ` style="${colorCss(color)}"` : ""}>${e(a.displayName)}</h1>`;
+}
 
 interface Base {
   lang: Lang;
@@ -671,6 +687,9 @@ const PROFILE_STYLE = `
 .priv .pcover img{filter:blur(24px) saturate(.6);transform:scale(1.2)}
 .phead{position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:end;margin:-84px 0 0;padding:0 32px}
 .phead .head{border-radius:32px;box-shadow:0 0 0 6px var(--bg)}
+.fhead{position:relative;display:inline-block;line-height:0}.fhead .head{box-shadow:none}
+.fhead .frame{position:absolute;inset:-14.3%;pointer-events:none}.fhead .frame svg{width:100%;height:100%;overflow:visible}
+.ptitle{margin-bottom:6px;color:var(--text-2);font-size:13px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
 .phead h1{font-size:clamp(34px,3.6vw,52px);line-height:1;letter-spacing:-.035em;font-weight:760;overflow-wrap:anywhere}
 .phead .h{margin-top:8px;color:var(--text-2);font-size:16px}.phead .h b{color:var(--text);font-weight:600}
 .pstats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--text-2);font-size:15px}
@@ -763,7 +782,7 @@ function profileShell(v: Base, head_: { title: string; desc: string; url: string
   return layout(
     v.lang,
     { ...head_, image: `${v.origin}/icon.png` },
-    { style: STYLE + PROFILE_STYLE + EMBLEM_STYLE, user: headerUser(v.me), plain: true, script: { nonce: newNonce(), code: SHARE_SCRIPT } },
+    { style: STYLE + PROFILE_STYLE + EMBLEM_STYLE + COSMETIC_STYLE, user: headerUser(v.me), plain: true, script: { nonce: newNonce(), code: SHARE_SCRIPT } },
     body,
   );
 }
@@ -824,7 +843,7 @@ export function profilePage(v: ProfileView): string {
     { title: `${a.displayName} (@${a.handle}) · Cubby`, desc: t.profileDesc(a.displayName), url, noindex: !a.profilePublic },
     `<main class="prof">
 <div class="pcover"><img src="${e(cover)}" alt="">${live ? `<span class="live"><i></i>${e(live.preview.world)} · ${e(lines[liveAt]!.text)}</span>` : ""}</div>
-<section class="phead">${head(avatarUrl(a), 136)}<div><h1>${e(a.displayName)}</h1><p class="h"><b>@${e(a.handle)}</b> · ${e(t.joined(when))}</p>
+<section class="phead">${framedHead(a, 136)}<div>${nameHtml(v, a)}<p class="h"><b>@${e(a.handle)}</b> · ${e(t.joined(when))}</p>
 <p class="pstats">${stats.map(([n, label]) => `<span><b>${n}</b> ${e(label)}</span>`).join("")}</p></div>
 <div class="acts">${acts}${shareButton(t, url)}</div></section>
 ${
@@ -854,7 +873,7 @@ export function privateProfilePage(v: Base & { account: Account; relation: Relat
     { title: `${a.displayName} (@${a.handle}) · Cubby`, desc: t.profilePrivateTitle, url: `${v.origin}/@${a.handle}`, noindex: true },
     `<main class="prof priv">
 <div class="pcover"><img src="/site/kapak.webp" alt=""></div>
-<section class="phead">${head(avatarUrl(a), 136)}<div><h1>${e(a.displayName)}</h1><p class="h"><b>@${e(a.handle)}</b></p></div><div class="acts">${action_.replace(/btn small primary/g, "btn primary")}</div></section>
+<section class="phead">${framedHead(a, 136)}<div>${nameHtml(v, a)}<p class="h"><b>@${e(a.handle)}</b></p></div><div class="acts">${action_.replace(/btn small primary/g, "btn primary")}</div></section>
 ${v.emblems ? shelfHtml(v.lang, v.emblems, false) : ""}
 <div class="lockcard"><div class="ic">${LOCK}</div><h2>${e(t.profilePrivateTitle)}</h2><p>${e(t.privateText(a.displayName))}</p>
 <div class="acts"><a class="btn ghost" href="/">${e(t.whatIsTitle)}</a></div></div>
