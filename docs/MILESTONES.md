@@ -37,12 +37,12 @@ What has been built so far, in order. The newest work is at the bottom.
 
 ## Next
 
-- Code signing, so Windows stops showing the "unknown publisher" warning
+- The full release on the Microsoft Store, signed, so Windows stops showing the "unknown publisher" warning
 - "Whoever is online keeps the world open": a shared world for the friend group
 - More launcher bridges (e.g. Crystal Launcher)
 - Our own relay server (iroh-relay on a VDS) once more players use it
 - **Cubby Overlay** — a lightweight, always-available in-game companion opened as a right-side panel. Provides live server status and controls (player management, whitelist, kick/ban and settings), friend messaging, achievement browsing and profile editing. Achievement notifications use Cubby's own visuals, animations and sounds; clicking one opens its details in the overlay without interrupting gameplay. Built as a separate, reusable Tauri window/module, event-driven and idle when hidden, with strict CPU/GPU and frame-time budgets. Handles focus, mouse passthrough, fullscreen modes, DPI scaling and multi-monitor placement
-- **Cubby identity and achievements** — independent Cubby accounts that work with both official and non-premium launchers. Sync Minecraft advancements and statistics into player profiles, track repeatable milestones (such as Ender Dragon kills and game completions) through server-side events, and introduce Cubby-specific and seasonal achievements with progress, badges and unlocks
+- **More achievements** — accounts, trophies and badges are done; still to come: track repeatable milestones (such as Ender Dragon kills and game completions) through server-side events, and introduce Cubby-specific and seasonal achievements with progress, badges and unlocks
 - **Cosmetics in the game** — Cubby capes and skins visible inside Minecraft (profile frames, name colours, titles and CC are done)
 - **Companion integrations** — a lightweight server-side companion for reliable advancement and statistic tracking across supported server platforms, with client-side integrations only where needed for Minecraft-specific presentation
 

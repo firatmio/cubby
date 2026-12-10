@@ -102,6 +102,15 @@ right now. Friends without Cubby get a three-step guide; the code is copied so J
 
 <img src=".github/assets/invite-page-en.jpg" alt="Invite page: Alex is inviting you to Northwood, open with 2 players online">
 
+### Friends, trophies and Cubby Credits
+An optional Cubby account works with premium and non-premium players alike. Add friends and see who's
+online and whose world is open, then join with one click.
+
+- **Trophies and badges** from your in-game statistics, in five tiers from Stone to Netherite
+- **Cubby Credits (CC)** for trophy tiers, badges, daily and weekly quests and time played with friends
+  (only active minutes count, confirmed by both sides). CC is earned, never sold
+- **Cosmetics:** avatar frames, name colours and titles, shown in the app and on your public profile
+
 ## How it works
 
 ```mermaid
@@ -123,17 +132,22 @@ flowchart LR
 ## Install
 
 1. [Download Cubby](https://cubby.quacomes.com/download) for Windows 10 or 11 (about 6 MB).
-2. Windows may say "unknown publisher" because Cubby isn't code-signed yet: **More info › Run anyway**.
+2. Windows may say "unknown publisher" because Cubby isn't signed yet (that goes away when it's on the
+   Microsoft Store): **More info › Run anyway**.
 3. That's it. Cubby updates itself in the background; Settings › Updates has a preview channel.
 
 You need Minecraft: Java Edition. Non-premium players (TLauncher) are supported.
 
 ## Privacy
 
-Cubby has no accounts. To make invite codes work, the app sends our small invite server
+Cubby works without an account. To make invite codes work, the app sends our small server
 ([web/](web/)) only: the world's name, loader and version, your in-game name, the cover image, the
 player count and the mod count. Never player names, never your world. A code works until you renew it
 and is deleted after 60 days without use. Screenshots used as world covers stay on your computer.
+
+The Cubby account is optional. It keeps your profile, friends, trophies, CC and cosmetics, and minutes
+played with friends; nothing you type or do in the game. Your profile is private unless you make it
+public, and you can delete the account at any time. Details: [cubby.quacomes.com/privacy](https://cubby.quacomes.com/privacy).
 
 ## Development
 
@@ -165,7 +179,7 @@ Live tests that reach Mojang, Fabric, Paper, NeoForge, Forge, Quilt and Adoptium
 ```
 src/          React UI: screens, app shell, translations (src/i18n)
 src-tauri/    Rust backend: servers, Java, loaders, Modrinth, P2P (iroh), launcher bridges
-web/          cubby.quacomes.com: the website, invite pages and the invite API (Vercel + Redis)
+web/          cubby.quacomes.com: website, invite pages, accounts and their API (Vercel, Redis, Postgres)
 scripts/      release script (bun run release <version> [--beta])
 docs/         milestones, design notes and the release guide
 ```
@@ -192,8 +206,9 @@ different folder can be chosen in the setup wizard; `instances.json` records whi
 
 Everything built so far is in [docs/MILESTONES.md](docs/MILESTONES.md). Next up:
 
-- Code signing, so Windows stops warning about an unknown publisher
+- The full release on the Microsoft Store, signed, so Windows stops warning about an unknown publisher
 - *Whoever is online keeps the world open*: a shared world for the whole friend group
+- Cosmetics inside the game: Cubby capes and skins
 - More launcher bridges
 
 Found a bug or have an idea? [Open an issue](https://github.com/firatmio/cubby/issues/new/choose).

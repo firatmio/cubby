@@ -1,8 +1,9 @@
-# Cubby davet sunucusu (`web/`)
+# Cubby sitesi ve sunucusu (`web/`)
 
-Kısa davet kodları (`K7M-2QX`) ve tıklanabilir davet sayfası: `https://cubby.quacomes.com/join/<KOD>`.
-Kök `/` ileride Cubby'nin tanıtım sitesine ayrıldı.
-Vercel Functions (çatısız, TypeScript) + Upstash Redis. Uygulama adresi `src-tauri/src/consts.rs` → `JOIN_WEB`.
+`cubby.quacomes.com`: tanıtım sitesi, kısa davet kodları (`K7M-2QX`) ve davet sayfası
+(`/join/<KOD>`), Cubby hesapları (profil, arkadaşlar, kupalar, CC ve kozmetikler) ve bunların API'si.
+Vercel Functions (çatısız, TypeScript), Upstash Redis (davetler ve kısa süreli veriler) ve Neon
+Postgres (hesaplar). Uygulama adresi `src-tauri/src/consts.rs` → `JOIN_WEB`.
 
 ## Uçlar
 
@@ -13,7 +14,7 @@ Vercel Functions (çatısız, TypeScript) + Upstash Redis. Uygulama adresi `src-
 | `PUT` | `/api/invites/:code` `{owner, invite}` | İçeriği ve 60 günlük süreyi tazeler |
 | `DELETE` | `/api/invites/:code` `{owner}` | "Daveti yenile"de eski kodu siler |
 | `GET` | `/join/:code`, `/join?code=` | Davet sayfası (OG etiketli, Türkçe/İngilizce, `noindex`) |
-| `GET` | `/` | Ana sayfa (tanıtım sitesi gelene kadar kısa bir sayfa) |
+| `GET` | `/` | Tanıtım sitesi (Türkçe/İngilizce) |
 | `GET` | başka her şey | 404 sayfası |
 
 `owner` yalnız host'ta durur; sunucuda SHA-256'sı tutulur. Kodlar 31 karakterli alfabeden
@@ -28,6 +29,19 @@ bun install
 bun test
 bunx tsc --noEmit
 ```
+
+## Veritabanı
+
+Hesaplar Postgres'te; şema `db/NNN_*.sql` göçleriyle kurulur ve her göç tek işlemde, bir kez çalışır.
+Yeni bir göç **yayından önce** uygulanır, yoksa yeni kod eksik tabloya çarpar:
+
+```bash
+cd web
+DATABASE_URL=… bun scripts/migrate.ts
+```
+
+`DATABASE_URL` yalnız Vercel'in ortam değişkenlerinde durur, repoya girmez. Testler gerçek veritabanı
+yerine bellekte çalışan PGlite kullanır.
 
 ## Yayın
 

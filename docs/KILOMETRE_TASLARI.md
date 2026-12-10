@@ -37,7 +37,7 @@
 
 ## Sırada
 
-- Kod imzası: Windows "bilinmeyen yayımcı" uyarısını göstermesin
+- Microsoft Store'da imzalı tam sürüm: Windows "bilinmeyen yayımcı" uyarısını göstermesin
 - "Kim açıksa dünya açık": arkadaş grubunun ortak dünyası
 - Daha fazla launcher köprüsü (ör. Crystal Launcher)
 - Oyuncu sayısı artınca kendi aracı sunucumuz (bir VDS'te iroh-relay)

@@ -101,6 +101,15 @@ Cubby'si olmayan arkadaş üç adımlık bir rehber görür; kod kopyalanır, Ka
 
 <img src=".github/assets/invite-page-tr.jpg" alt="Davet sayfası: Alex seni Kuzey Ormanı'na çağırıyor, açık, 2 oyuncu oyunda">
 
+### Arkadaşlar, kupalar ve Cubby Kredisi
+İsteğe bağlı Cubby hesabı premium ve premium olmayan oyuncularla aynı şekilde çalışır. Arkadaş ekle,
+kimin çevrimiçi olduğunu ve kimin dünyasının açık olduğunu gör, tek tıkla katıl.
+
+- **Kupalar ve rozetler** oyun istatistiklerinden; Taş'tan Netherit'e beş derece
+- **Cubby Kredisi (CC):** kupa dereceleri, rozetler, günlük ve haftalık görevler ve arkadaşlarınla
+  oynadığın süre için (yalnız etkin dakikalar sayılır, iki taraf da doğrular). CC kazanılır, satılmaz
+- **Kozmetikler:** avatar çerçeveleri, isim renkleri ve unvanlar; uygulamada ve herkese açık profilinde
+
 ## Nasıl çalışır
 
 ```mermaid
@@ -122,17 +131,23 @@ flowchart LR
 ## Kurulum
 
 1. Windows 10 ya da 11 için [Cubby'yi indir](https://cubby.quacomes.com/download) (yaklaşık 6 MB).
-2. Cubby henüz kod imzası almadığı için Windows "bilinmeyen yayımcı" diyebilir: **Ek bilgi › Yine de çalıştır**.
+2. Cubby henüz imzalı olmadığı için (Microsoft Store'a çıkınca bu uyarı kalkacak) Windows "bilinmeyen
+   yayımcı" diyebilir: **Ek bilgi › Yine de çalıştır**.
 3. Bu kadar. Cubby kendini arka planda günceller; Ayarlar › Güncellemeler'de deneme kanalı var.
 
 Minecraft: Java Edition gerekir. Premium olmayan oyuncular (TLauncher) desteklenir.
 
 ## Gizlilik
 
-Cubby'de hesap yok. Davet kodlarının çalışması için uygulama küçük davet sunucumuza ([web/](web/)) yalnız
+Cubby hesapsız çalışır. Davet kodlarının çalışması için uygulama küçük sunucumuza ([web/](web/)) yalnız
 şunları gönderir: dünyanın adı, altyapısı ve sürümü, oyundaki adın, kapak görseli, oyuncu sayısı ve mod
 sayısı. Oyuncu adları ve dünyanın kendisi asla gönderilmez. Kod, sen yenileyene kadar çalışır; 60 gün
 kullanılmazsa silinir. Dünya kapağı olarak kullanılan ekran görüntüleri bilgisayarından çıkmaz.
+
+Cubby hesabı isteğe bağlıdır. Profilini, arkadaşlarını, kupalarını, CC'ni ve kozmetiklerini, bir de
+arkadaşlarınla oynadığın dakikaları tutar; oyunda ne yazdığını ya da ne yaptığını tutmaz. Herkese açık
+yapmadıkça profilin gizlidir; hesabını istediğin an silebilirsin. Ayrıntılar:
+[cubby.quacomes.com/privacy](https://cubby.quacomes.com/privacy).
 
 ## Geliştirme
 
@@ -164,7 +179,7 @@ Mojang, Fabric, Paper, NeoForge, Forge, Quilt ve Adoptium'a giden canlı testler
 ```
 src/          React arayüzü: ekranlar, uygulama kabuğu, çeviriler (src/i18n)
 src-tauri/    Rust arka ucu: sunucular, Java, altyapılar, Modrinth, P2P (iroh), launcher köprüleri
-web/          cubby.quacomes.com: site, davet sayfaları ve davet API'si (Vercel + Redis)
+web/          cubby.quacomes.com: site, davet sayfaları, hesaplar ve API'leri (Vercel, Redis, Postgres)
 scripts/      yayın betiği (bun run release <sürüm> [--beta])
 docs/         kilometre taşları, tasarım notları ve yayın rehberi
 ```
@@ -191,8 +206,9 @@ Kurulum sihirbazında başka bir klasör seçilebilir; hangi dünyanın nerede o
 
 Şimdiye kadar yapılanların hepsi [docs/KILOMETRE_TASLARI.md](docs/KILOMETRE_TASLARI.md)'de. Sırada:
 
-- Kod imzası: Windows "bilinmeyen yayımcı" uyarısını göstermesin
+- Microsoft Store'da imzalı tam sürüm: Windows "bilinmeyen yayımcı" uyarısını göstermesin
 - *Kim açıksa dünya açık*: arkadaş grubunun ortak dünyası
+- Oyunun içinde kozmetikler: Cubby pelerinleri ve skinleri
 - Daha fazla launcher köprüsü
 
 Bir hata buldun ya da aklına bir fikir mi geldi? [Issue aç](https://github.com/firatmio/cubby/issues/new/choose).
