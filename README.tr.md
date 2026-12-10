@@ -80,7 +80,8 @@ Beyaz liste, yöneticiler, atma ve yasaklama tek ekranda. Premium olmayan (TLaun
 Arkadaşların hiçbir şey kurmaz.
 
 - Dünya hazırlama yaklaşık 1,5 kat daha hızlı (ölçtük)
-- Lithium, C2ME, ScalableLux, FerriteCore, ModernFix; güncel tutulur
+- Lithium, C2ME, ScalableLux, FerriteCore, ModernFix, Krypton; güncel tutulur
+- Otomatik kayıtta takılmaz
 - Sunucu zorlanırsa söyler ve çözüm önerir
 
 </td>

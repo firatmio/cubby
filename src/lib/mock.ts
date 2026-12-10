@@ -294,6 +294,7 @@ const BOOST_MODS = [
   { title: "C2ME", role: "chunks" },
   { title: "ScalableLux", role: "light" },
   { title: "FerriteCore", role: "memory" },
+  { title: "Krypton", role: "network" },
 ];
 const boostOf = (id: string) => (boosts[id] ??= { enabled: false, applied: null, suspect: false });
 const boostView = (id: string) => {

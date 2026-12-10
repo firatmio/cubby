@@ -2,7 +2,8 @@
 //!
 //! - Java ayarları (G1, Aikar'ın ayarları) her dünyada, her zaman.
 //! - Yalnız sunucuda çalışan hızlandırma modları: Lithium (oyun mantığı), C2ME (paralel chunk
-//!   üretimi), ScalableLux (ışık), FerriteCore (bellek), ModernFix (açılış ve bellek). Saf dünyalar
+//!   üretimi), ScalableLux (ışık), FerriteCore (bellek), ModernFix (açılış ve bellek), Krypton
+//!   (ağ: oyunculara giden paketlerde daha az işlemci). Saf dünyalar
 //!   bunun için arka planda Fabric ile açılır; kullanıcıya ve arkadaşlara yine "Saf Minecraft"
 //!   görünür. Paper'a mod kurulmaz (kendi hızlandırmaları var).
 //!
@@ -48,6 +49,8 @@ pub enum Role {
     Memory,
     /// Açılış süresi ve bellek.
     Startup,
+    /// Ağ: oyunculara giden paketler.
+    Network,
 }
 
 pub struct Candidate {
@@ -84,6 +87,11 @@ pub const CANDIDATES: &[Candidate] = &[
         id: "nmDcB62a",
         title: "ModernFix",
         role: Role::Startup,
+    },
+    Candidate {
+        id: "fQEb0iXm",
+        title: "Krypton",
+        role: Role::Network,
     },
 ];
 
@@ -1112,8 +1120,12 @@ mod tests {
             .await
             .unwrap()
             .expect("bu sürüm için Fabric yok");
-        std::fs::write(server.join("eula.txt"), "eula=true
-").unwrap();
+        std::fs::write(
+            server.join("eula.txt"),
+            "eula=true
+",
+        )
+        .unwrap();
         std::fs::write(
             server.join("server.properties"),
             "online-mode=false
@@ -1169,13 +1181,22 @@ sync-chunk-writes=false
                 if check_priority {
                     let pid = child.id().unwrap();
                     let out = std::process::Command::new("powershell")
-                        .args(["-NoProfile", "-Command", &format!("(Get-Process -Id {pid}).PriorityClass")])
+                        .args([
+                            "-NoProfile",
+                            "-Command",
+                            &format!("(Get-Process -Id {pid}).PriorityClass"),
+                        ])
                         .output()
                         .unwrap();
                     println!("Öncelik: {}", String::from_utf8_lossy(&out.stdout).trim());
                 }
-                stdin.write_all(b"stop
-").await.unwrap();
+                stdin
+                    .write_all(
+                        b"stop
+",
+                    )
+                    .await
+                    .unwrap();
                 let _ = tokio::time::timeout(Duration::from_secs(120), child.wait()).await;
                 // Kapanışta yazılan dosyaları (bölge, arşiv) beklemesin diye kısa ara.
                 tokio::time::sleep(Duration::from_secs(2)).await;
@@ -1194,7 +1215,9 @@ sync-chunk-writes=false
         let jsa = meta.join(format!("cds-java{major}.jsa"));
         println!(
             "Arşiv: {} MB",
-            std::fs::metadata(&jsa).map(|m| m.len() / 1_048_576).unwrap_or(0)
+            std::fs::metadata(&jsa)
+                .map(|m| m.len() / 1_048_576)
+                .unwrap_or(0)
         );
         let mut with = Vec::new();
         for _ in 0..runs {

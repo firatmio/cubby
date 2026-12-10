@@ -14,7 +14,7 @@ use super::{LaunchSpec, LogStream, ServerHandle, ServerStatus};
 use crate::consts::STATS_INTERVAL;
 use crate::error::{AppError, AppResult};
 use crate::perf::ChunkyLine;
-use crate::util::{hide_console_with, ABOVE_NORMAL_PRIORITY};
+use crate::util::{ABOVE_NORMAL_PRIORITY, hide_console_with};
 
 /// Süreç bittikten sonra kalan çıktının okunması için beklenecek en uzun süre.
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(2);

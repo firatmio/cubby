@@ -297,7 +297,7 @@ export interface Pregen {
   doneAt: number | null;
 }
 
-export type BoostRole = "logic" | "chunks" | "light" | "memory" | "startup";
+export type BoostRole = "logic" | "chunks" | "light" | "memory" | "startup" | "network";
 
 /** Hızlandırıcı: Java ayarları + yalnız sunucuda çalışan hızlandırma modları. */
 export interface BoostView {

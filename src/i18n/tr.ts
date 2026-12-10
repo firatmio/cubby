@@ -529,6 +529,7 @@ const tr = {
     title: "Performans",
     overloaded: (ms: number) => `Sunucu yetişemiyor; en son ${nTr(ms)} ms geride kaldı. Oyunda takılma olabilir.`,
     useBalanced: "Dengeli'ye düşür",
+    useLight: "Hafif'e düşür",
     viewLabel: "Görüş mesafesi",
     light: "Hafif",
     balanced: "Dengeli",
@@ -548,7 +549,8 @@ const tr = {
     boostText: "Oyunun davranışını değiştirmeden sunucuyu hızlandırır. Modlar yalnız sunucuda çalışır; arkadaşların bir şey kurmaz.",
     boostTextVanilla:
       "Oyunun davranışını değiştirmeden sunucuyu hızlandırır. Dünya Saf Minecraft olarak kalır; arkadaşların bir şey kurmaz.",
-    boostPaper: "Paper zaten hızlandırılmış bir sunucu; burada yalnız Java ayarları uygulanıyor.",
+    boostPaper:
+      "Paper zaten hızlandırılmış bir sunucu; burada Java ayarları ve Paper'ın oyunu değiştirmeyen birkaç ayarı (patlama hesabı, otomatik kayıt) uygulanıyor.",
     boostActive: "Etkin",
     boostWaiting: "Bir sonraki açılışta",
     role: {
@@ -557,6 +559,7 @@ const tr = {
       light: () => "Işık hesabı",
       memory: () => "Bellek kullanımı",
       startup: () => "Açılış süresi ve bellek",
+      network: () => "Ağ: oyuncu başına daha az işlemci",
     },
     boostOnStart: "Modlar dünya açılırken kurulur.",
     boostUnavailable: (list: string) => `Bu sürüm için henüz yok: ${list}.`,

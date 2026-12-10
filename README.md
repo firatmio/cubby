@@ -80,7 +80,8 @@ The **Booster** speeds up the server without changing how the game plays, on van
 Your friends install nothing.
 
 - World pre-generation about 1.5× faster (measured)
-- Lithium, C2ME, ScalableLux, FerriteCore, ModernFix, kept up to date
+- Lithium, C2ME, ScalableLux, FerriteCore, ModernFix, Krypton, kept up to date
+- No stutter on autosave
 - Tells you when the server struggles, with a fix
 
 </td>

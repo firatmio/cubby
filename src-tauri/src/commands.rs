@@ -574,6 +574,9 @@ pub async fn start_server(
     if let Err(e) = crate::tuning::apply_once(&meta, &server_dir) {
         eprintln!("Sunucu ayarları uygulanamadı ({id}): {e}");
     }
+    if let Err(e) = crate::tuning::apply_paper_once(&meta, &server_dir) {
+        eprintln!("Paper ayarları uygulanamadı ({id}): {e}");
+    }
     let shared = inst.shared.as_ref().map(|s| s.code.clone());
     let handle = app.clone();
     let started = state

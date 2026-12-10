@@ -114,6 +114,13 @@ export function PerformanceSection({ id, view, sim, onPreset }: Props) {
   const p = pregen ?? perf?.pregen;
   // Hazırlık sürerken (ya da elle duraklatılmışken) gecikme beklenen yük; uyarı gösterilmez.
   const overloaded = !!health?.overloaded && !(p && busyWithPregen(p));
+  // Zorlanınca bir alt hazır ayar önerilir: uzaksa Dengeli, Dengeli'deyse Hafif.
+  const lower: keyof typeof PRESETS | null =
+    view > PRESETS.balanced.view
+      ? "balanced"
+      : view > PRESETS.light.view || sim > PRESETS.light.sim
+        ? "light"
+        : null;
   const est = estimate(radius);
 
   return (
@@ -124,9 +131,9 @@ export function PerformanceSection({ id, view, sim, onPreset }: Props) {
           <AlertTriangle size={15} aria-hidden />
           <span>
             {t.overloaded(health!.behindMs)}{" "}
-            {view > PRESETS.balanced.view && (
-              <button type="button" className={styles.link} onClick={() => onPreset(PRESETS.balanced.view, PRESETS.balanced.sim)}>
-                {t.useBalanced}
+            {lower && (
+              <button type="button" className={styles.link} onClick={() => onPreset(PRESETS[lower].view, PRESETS[lower].sim)}>
+                {lower === "balanced" ? t.useBalanced : t.useLight}
               </button>
             )}
             {boostOff && (

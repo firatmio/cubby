@@ -523,6 +523,7 @@ const en: Dict = {
     title: "Performance",
     overloaded: (ms: number) => `The server can't keep up; it fell ${nEn(ms)} ms behind. The game may stutter.`,
     useBalanced: "Switch to Balanced",
+    useLight: "Switch to Light",
     viewLabel: "View distance",
     light: "Light",
     balanced: "Balanced",
@@ -542,7 +543,8 @@ const en: Dict = {
     boostText: "Speeds up the server without changing how the game plays. The mods run only on the server; your friends don't install anything.",
     boostTextVanilla:
       "Speeds up the server without changing how the game plays. The world stays vanilla Minecraft; your friends don't install anything.",
-    boostPaper: "Paper is already a sped-up server; only the Java settings are applied here.",
+    boostPaper:
+      "Paper is already a sped-up server; here the Java settings and a few Paper settings that don't change the game (explosions, autosave) are applied.",
     boostActive: "Active",
     boostWaiting: "On the next start",
     role: {
@@ -551,6 +553,7 @@ const en: Dict = {
       light: () => "Lighting",
       memory: () => "Memory use",
       startup: () => "Startup time and memory",
+      network: () => "Network: less CPU per player",
     },
     boostOnStart: "The mods are installed when the world starts.",
     boostUnavailable: (list: string) => `Not available for this version yet: ${list}.`,
