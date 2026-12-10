@@ -51,6 +51,7 @@ mod shared;
 mod shared_cmds;
 mod short_invite;
 mod signed;
+mod tuning;
 mod updates;
 mod util;
 mod world_cmds;

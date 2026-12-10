@@ -14,7 +14,7 @@ use super::{LaunchSpec, LogStream, ServerHandle, ServerStatus};
 use crate::consts::STATS_INTERVAL;
 use crate::error::{AppError, AppResult};
 use crate::perf::ChunkyLine;
-use crate::util::hide_console;
+use crate::util::{hide_console_with, ABOVE_NORMAL_PRIORITY};
 
 /// Süreç bittikten sonra kalan çıktının okunması için beklenecek en uzun süre.
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
@@ -31,7 +31,9 @@ pub(super) async fn spawn(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    hide_console(&mut cmd);
+    // Sunucu "normalin üstü": host aynı bilgisayarda Minecraft'ı da açıyor; işlemci için
+    // yarıştıklarında tick'ler kaymasın (arkadaşlar için oyun akıcı kalsın).
+    hide_console_with(&mut cmd, ABOVE_NORMAL_PRIORITY);
 
     let mut child = match cmd.spawn() {
         Ok(c) => c,

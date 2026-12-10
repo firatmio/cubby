@@ -32,13 +32,22 @@ pub fn now_ms() -> u64 {
 
 /// Windows'ta konsol uygulamaları (java) için ayrı pencere açılmasını engeller.
 pub fn hide_console(cmd: &mut tokio::process::Command) {
+    hide_console_with(cmd, 0);
+}
+
+/// Windows'ta süreç önceliği "normalin üstü" (`SetPriorityClass` bayrağı).
+pub const ABOVE_NORMAL_PRIORITY: u32 = 0x0000_8000;
+
+/// `hide_console` ve ek oluşturma bayrakları (ör. öncelik). tokio `creation_flags`'i her çağrıda
+/// üzerine yazdığı için bayraklar burada tek değerde birleşir.
+pub fn hide_console_with(cmd: &mut tokio::process::Command, extra: u32) {
     #[cfg(windows)]
     {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd.creation_flags(CREATE_NO_WINDOW | extra);
     }
     #[cfg(not(windows))]
-    let _ = cmd;
+    let _ = (cmd, extra);
 }
 
 /// Dosya/klasör adı olarak güvenli sürüm adı: harf, rakam, `.`, `-`, `_`, `+`; nokta ile başlamaz.

@@ -201,6 +201,20 @@ pub fn jvm_flags(max_mb: u32, java_major: u32) -> Vec<String> {
     f
 }
 
+/// Sınıf arşivi (AppCDS): ilk temiz kapanışta JVM yüklediği sınıfları dünyanın meta klasörüne yazar,
+/// sonraki açılışlar oradan başlar. Java ya da sınıf yolu değişirse JVM arşivi kendisi yeniler.
+/// `AutoCreateSharedArchive` Java 19 ile geldi; öncesinde bayrak eklenmez.
+pub fn cds_flags(meta: &Path, java_major: u32) -> Vec<String> {
+    if java_major < 19 {
+        return Vec::new();
+    }
+    let file = meta.join(format!("cds-java{java_major}.jsa"));
+    vec![
+        "-XX:+AutoCreateSharedArchive".into(),
+        format!("-XX:SharedArchiveFile={}", file.display()),
+    ]
+}
+
 /// C2ME'nin kullanacağı iş parçacığı: çekirdeklerin yarısı (en az 2, en çok 8). Host aynı bilgisayarda
 /// oyunu da oynuyor; C2ME'nin varsayılanı neredeyse bütün çekirdekleri alır.
 pub fn c2me_threads(cores: usize) -> usize {
@@ -1043,5 +1057,152 @@ mod tests {
             boosted.0, boosted.1, boosted.2
         );
         println!("Hazırlama {:.2} kat hızlı", base.1 / boosted.1);
+    }
+
+    #[test]
+    fn cds_only_on_new_java() {
+        let meta = Path::new("meta");
+        assert!(cds_flags(meta, 17).is_empty());
+        let f = cds_flags(meta, 21);
+        assert_eq!(f[0], "-XX:+AutoCreateSharedArchive");
+        assert!(f[1].starts_with("-XX:SharedArchiveFile=") && f[1].ends_with("cds-java21.jsa"));
+    }
+
+    /// Sınıf arşivinin (AppCDS) açılışa etkisi: Hızlandırıcı modlarıyla Fabric sunucusu aynı dünyada
+    /// arşivsiz ve arşivli açılıp kapanır. Sunucu süreci uygulamadaki gibi "normalin üstü" önceliğiyle
+    /// açılır ve bu da Windows'tan okunur.
+    /// `cargo test --release bench_cds -- --ignored --nocapture`
+    /// Ayarlar: `CUBBY_BENCH_MC` (26.3), `CUBBY_BENCH_JAVA` (java), `CUBBY_BENCH_RUNS` (3).
+    #[tokio::test]
+    #[ignore = "ağ, Java ve birkaç dakika gerekir"]
+    async fn bench_cds() {
+        use crate::loaders::{InstallRequest, Loaders};
+        use std::time::{Duration, Instant};
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+        let env = |k: &str, d: &str| std::env::var(k).unwrap_or_else(|_| d.to_string());
+        let mc = env("CUBBY_BENCH_MC", "26.3");
+        let java = env("CUBBY_BENCH_JAVA", "java");
+        let runs: usize = env("CUBBY_BENCH_RUNS", "3").parse().unwrap();
+        let major = crate::java::probe(java.clone()).await.expect("java").major;
+        let http = reqwest::Client::builder()
+            .user_agent(crate::consts::USER_AGENT)
+            .build()
+            .unwrap();
+        let loaders = Loaders::new(http.clone());
+        let root = crate::util::live_test_dir("cds-bench");
+        let _ = std::fs::remove_dir_all(&root);
+        let (server, meta) = (root.join("server"), root.join("meta"));
+        std::fs::create_dir_all(&meta).unwrap();
+        loaders
+            .install(
+                LoaderKind::Vanilla,
+                &InstallRequest {
+                    mc_version: &mc,
+                    loader_version: None,
+                    java: None,
+                },
+                &server,
+                &mut |_| {},
+            )
+            .await
+            .unwrap();
+        loaders
+            .install_fabric_over_vanilla(&mc, &server, &mut |_| {})
+            .await
+            .unwrap()
+            .expect("bu sürüm için Fabric yok");
+        std::fs::write(server.join("eula.txt"), "eula=true
+").unwrap();
+        std::fs::write(
+            server.join("server.properties"),
+            "online-mode=false
+level-seed=cubby
+view-distance=8
+simulation-distance=6
+server-port=25599
+sync-chunk-writes=false
+",
+        )
+        .unwrap();
+        let src = ModrinthSource {
+            api: Modrinth::new(&http),
+            kind: LoaderKind::Fabric,
+            mc: &mc,
+        };
+        for c in CANDIDATES {
+            bench_install(&src, &http, &meta, &server.join("mods"), c.id).await;
+        }
+        println!("Minecraft {mc}, Java {major}");
+
+        // Bir açılış: "Done (" gelene kadarki süre; sonra temiz kapanış (arşiv o an yazılır).
+        let boot = |extra: Vec<String>, check_priority: bool| {
+            let (java, server) = (java.clone(), server.clone());
+            async move {
+                let mut cmd = tokio::process::Command::new(&java);
+                cmd.args(["-Xms1G", "-Xmx4G"])
+                    .args(jvm_flags(4096, major))
+                    .args(&extra)
+                    .args(["-jar", "fabric-server-launch.jar", "nogui"])
+                    .current_dir(&server)
+                    .stdin(std::process::Stdio::piped())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::null())
+                    .kill_on_drop(true);
+                crate::util::hide_console_with(&mut cmd, crate::util::ABOVE_NORMAL_PRIORITY);
+                let t = Instant::now();
+                let mut child = cmd.spawn().unwrap();
+                let mut stdin = child.stdin.take().unwrap();
+                let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+                let done = tokio::time::timeout(Duration::from_secs(600), async {
+                    while let Ok(Some(l)) = lines.next_line().await {
+                        if l.contains("Done (") {
+                            return true;
+                        }
+                    }
+                    false
+                })
+                .await
+                .unwrap_or(false);
+                assert!(done, "sunucu açılmadı");
+                let secs = t.elapsed().as_secs_f64();
+                if check_priority {
+                    let pid = child.id().unwrap();
+                    let out = std::process::Command::new("powershell")
+                        .args(["-NoProfile", "-Command", &format!("(Get-Process -Id {pid}).PriorityClass")])
+                        .output()
+                        .unwrap();
+                    println!("Öncelik: {}", String::from_utf8_lossy(&out.stdout).trim());
+                }
+                stdin.write_all(b"stop
+").await.unwrap();
+                let _ = tokio::time::timeout(Duration::from_secs(120), child.wait()).await;
+                // Kapanışta yazılan dosyaları (bölge, arşiv) beklemesin diye kısa ara.
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                secs
+            }
+        };
+
+        // Isınma: dünya ve mod ayar dosyaları oluşsun; ilk açılış iki tarafa da yazılmaz.
+        boot(Vec::new(), true).await;
+        let mut plain = Vec::new();
+        for _ in 0..runs {
+            plain.push(boot(Vec::new(), false).await);
+        }
+        let cds = cds_flags(&meta, major);
+        boot(cds.clone(), false).await; // arşivi yazar
+        let jsa = meta.join(format!("cds-java{major}.jsa"));
+        println!(
+            "Arşiv: {} MB",
+            std::fs::metadata(&jsa).map(|m| m.len() / 1_048_576).unwrap_or(0)
+        );
+        let mut with = Vec::new();
+        for _ in 0..runs {
+            with.push(boot(cds.clone(), false).await);
+        }
+        let avg = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+        println!("Arşivsiz: {plain:.1?} → ort. {:.1} sn", avg(&plain));
+        println!("Arşivli:  {with:.1?} → ort. {:.1} sn", avg(&with));
+        println!("Kazanç: {:.1} sn", avg(&plain) - avg(&with));
     }
 }

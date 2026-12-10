@@ -354,6 +354,7 @@ pub async fn create_instance(
         // Dengeli varsayılan (Minecraft'ınki 10/10): dağınık oyuncularda yük ve gönderilen veri azalır.
         props.set("view-distance", "8");
         props.set("simulation-distance", "6");
+        crate::tuning::set_defaults(&mut props);
         props.set("white-list", whitelist_on.to_string());
         props.set("enforce-whitelist", whitelist_on.to_string());
         props.save(&server_dir)?;
@@ -567,6 +568,12 @@ pub async fn start_server(
         "-Dstderr.encoding=UTF-8".into(),
     ];
     args.extend(crate::boost::jvm_flags(inst.ram_max_mb, java.major));
+    let meta = paths::instance_dir(&app, &id)?.join(crate::sessions::META_DIR);
+    args.extend(crate::boost::cds_flags(&meta, java.major));
+    // Var olan dünyalar yeni varsayılanları (ör. kayıt takılmasız) ilk açılışta bir kez alır.
+    if let Err(e) = crate::tuning::apply_once(&meta, &server_dir) {
+        eprintln!("Sunucu ayarları uygulanamadı ({id}): {e}");
+    }
     let shared = inst.shared.as_ref().map(|s| s.code.clone());
     let handle = app.clone();
     let started = state
