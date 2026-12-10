@@ -1020,6 +1020,9 @@ const tr = {
     clientSync: "Modları kendi Minecraft'ıma da kur",
     clientSyncText:
       "Modlu dünyalarda oyuncuda gereken ve önerilen modlar, mod altyapısıyla (Fabric, NeoForge, Forge, Quilt) birlikte senin Minecraft'ına da kurulur. Resmi Launcher'da her dünyanın kendi profili olur, böylece modlar karışmaz.",
+    inGame: "Oyun içinde Cubby",
+    inGameText:
+      "Cubby'den açtığın dünyalarda oyunun menüleri Cubby olur; arkadaşlarını, başarımlarını ve kozmetiklerini oyundan çıkmadan görürsün. Saf ve Paper dünyalarda bunun için Fabric arka planda kurulur. Yalnız Cubby açıkken ve Cubby'nin dünyalarında çalışır.",
     mcFolder: "Minecraft klasörü",
     launcher: "Oyunu açan launcher",
     launcherText:

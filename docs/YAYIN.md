@@ -20,6 +20,15 @@ Cubby'ler bir daha güncellenemez; herkesin yeni bir kurulumu elle indirmesi ger
 
 Yeni bilgisayarda yayın yapacaksan bu üç dosyayı aynı klasöre koy.
 
+## Oyun içi Cubby (eşlikçi mod)
+
+Sürüm betiği, Tauri derlemesinden önce `bun run build:companion` ile `companion/` modunu derler ve
+jar'ı uygulamaya gömer (`src-tauri/resources/companion/`, repoya girmez). Bunun için **Java 25+**
+gerekir (`JAVA_HOME` ya da PATH). Jar'sız derlenen Cubby'de oyun içi Cubby kapalıdır.
+
+Yeni bir Minecraft sürümünde `companion/gradle.properties`'teki sürümler güncellenir; mod yalnız
+derlendiği Minecraft sürümündeki dünyalara eklenir.
+
 ## Yeni sürüm
 
 ```bash

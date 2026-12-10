@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, Listener, Manager, State};
 
 use crate::client::{self, Launcher, ProfileSpec, Wanted, launch, manifest, prism, tlauncher};
 use crate::commands::{AppState, server_port};
+use crate::companion;
 use crate::covers::SERVER_ICON;
 use crate::error::{AppError, AppResult};
 use crate::instance::{self, Instance};
@@ -426,6 +427,98 @@ pub fn prepare_plain(
     Ok((launcher, pick))
 }
 
+/// Oyun içi Cubby'nin bu dünyaya ekleyeceği dosyalar (ayar kapalıysa, dünya uygun değilse ya da
+/// hazırlanamazsa boş: dünya yine açılır). `has_fabric_api`: dünyanın listesinde Fabric API var.
+pub async fn cubby_files(
+    app: &AppHandle,
+    kind: LoaderKind,
+    mc_version: &str,
+    loader_version: Option<&str>,
+    has_fabric_api: bool,
+) -> Vec<companion::install::Extra> {
+    if !companion::install::wants(app, kind, mc_version, loader_version) {
+        return Vec::new();
+    }
+    match companion::install::files(app, mc_version, has_fabric_api).await {
+        Ok(f) => f,
+        Err(e) => {
+            eprintln!("companion: dosyalar hazırlanamadı: {e}");
+            Vec::new()
+        }
+    }
+}
+
+/// Modsuz dünya, oyun içi Cubby ile: Fabric sessizce kurulur, oyun dünyanın kendi klasörüyle açılır
+/// ve eşlikçi mod ile Fabric API eklenir. Dönen: (launcher, seçilecek ad, oyun klasörü). Ayar
+/// kapalıysa ya da bir adım olmazsa `None`: dünya bugünkü gibi modsuz açılır.
+#[allow(clippy::too_many_arguments)]
+pub async fn prepare_plain_cubby(
+    app: &AppHandle,
+    kind: LoaderKind,
+    key: &str,
+    world_key: &str,
+    world_name: &str,
+    dir: &str,
+    mc_version: &str,
+    icon: &str,
+    addr: &str,
+) -> Option<(Launcher, String, PathBuf)> {
+    if kind.is_modded() || !companion::install::wants(app, kind, mc_version, None) {
+        return None;
+    }
+    // TLauncher'da modlar ortak klasörde: oyuncunun kendi modları (başka sürüm için olabilir)
+    // Fabric'le yüklenip oyunu çökertmesin.
+    if let Ok(Target::Mc {
+        mc,
+        launcher: Launcher::TLauncher,
+    }) = target(app)
+        && !client::own_mods(&mc.join("mods")).is_empty()
+    {
+        return None;
+    }
+    let r = async {
+        let files = companion::install::files(app, mc_version, false).await?;
+        let lv = companion::install::fabric_loader(app, mc_version).await?;
+        let (launcher, mods_dir, shared, pick) = prepare_client(
+            app,
+            LoaderKind::Fabric,
+            key,
+            world_name,
+            dir,
+            mc_version,
+            &lv,
+            icon.to_string(),
+            Some((addr, world_name)),
+            &mut |_| {},
+        )
+        .await?;
+        let mut wanted = Vec::new();
+        companion::install::add(&mut wanted, &files);
+        client::sync(&mods_dir, world_key, &wanted, shared, move |w, dest| {
+            let from = companion::install::source(&files, &w.sha1);
+            async move {
+                let from = from.ok_or_else(|| AppError::msg("companion: kaynak yok"))?;
+                std::fs::copy(from, dest)?;
+                Ok(())
+            }
+        })
+        .await?;
+        let game = mods_dir
+            .parent()
+            .map(Path::to_path_buf)
+            .ok_or_else(|| AppError::msg("companion: oyun klasörü yok"))?;
+        AppResult::Ok((launcher, pick, game))
+    }
+    .await;
+    match r {
+        Ok(v) => Some(v),
+        Err(e) => {
+            eprintln!("companion: Fabric hazırlanamadı, dünya modsuz açılacak: {e}");
+            None
+        }
+    }
+}
+
 /// TLauncher'ı açmanın yolu (ayar ya da algılama).
 pub fn tlauncher_path(app: &AppHandle) -> Option<PathBuf> {
     tlauncher::find(app.state::<SettingsStore>().get().tlauncher_exe.as_deref())
@@ -575,9 +668,17 @@ async fn sync_host_inner(app: &AppHandle, inst: &Instance) -> AppResult<ClientSt
             wanted.push(e);
         }
     }
+    // Oyun içi Cubby: eşlikçi mod (ve listede yoksa Fabric API).
+    let has_api = list
+        .iter()
+        .any(|m| companion::install::is_fabric_api(&m.file, m.project_id.as_deref()));
+    let cubby = cubby_files(app, inst.loader, &inst.mc_version, Some(&lv), has_api).await;
+    companion::install::add(&mut wanted, &cubby);
     let src = server_mods.clone();
     let result = client::sync(&mods_dir, &inst.id, &wanted, shared, move |w, dest| {
-        let from = if src.join(&w.file).is_file() {
+        let from = if let Some(p) = companion::install::source(&cubby, &w.sha1) {
+            p
+        } else if src.join(&w.file).is_file() {
             src.join(&w.file)
         } else {
             extras_dir.join(&w.file)
@@ -637,21 +738,22 @@ async fn sync_host_with(app: &AppHandle, id: &str, force: bool) -> ClientStatus 
     status
 }
 
-/// Host'un kendi dünyasına girmesi için profil: modluda eşitleme, modsuzda düz profil.
-async fn prepare_play(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, String)> {
+/// Host'un kendi dünyasına girmesi için profil: modluda eşitleme, modsuzda düz profil (oyun içi
+/// Cubby açıksa Fabric'li). Üçüncü değer: oyun dünyanın kendi klasörüyle mi açılıyor.
+async fn prepare_play(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, String, bool)> {
     let r = prepare_play_inner(app, inst).await;
-    if r.is_ok() {
-        open_companion(app, inst);
+    if let Ok((_, _, own)) = &r {
+        open_companion(app, inst, *own);
     }
     r
 }
 
 /// Oyun içi Cubby: dünyanın oyun klasörüne oturum dosyası (mod oradan bağlanır).
-fn open_companion(app: &AppHandle, inst: &Instance) {
+fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool) {
     let (Ok(t), Ok(server_dir)) = (target(app), paths::server_dir(app, &inst.id)) else {
         return;
     };
-    let (game_dir, _) = t.dirs(&dir_name(&inst.name, &inst.id), inst.loader.is_modded());
+    let (game_dir, _) = t.dirs(&dir_name(&inst.name, &inst.id), own_dir);
     let port = server_port(&server_dir, inst.port);
     let world = crate::companion::WorldRef {
         kind: "own".into(),
@@ -665,11 +767,14 @@ fn open_companion(app: &AppHandle, inst: &Instance) {
     }
 }
 
-async fn prepare_play_inner(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, String)> {
+async fn prepare_play_inner(
+    app: &AppHandle,
+    inst: &Instance,
+) -> AppResult<(Launcher, String, bool)> {
     if inst.loader.is_modded() {
         let s = sync_host_with(app, &inst.id, true).await;
         return match (s.state, s.launcher, s.pick) {
-            ("ok", Some(l), Some(p)) => Ok((l, p)),
+            ("ok", Some(l), Some(p)) => Ok((l, p, true)),
             _ => Err(AppError::msg(s.message.unwrap_or_else(|| {
                 tx!(
                     "Minecraft'ın hazırlanamadı.",
@@ -680,15 +785,30 @@ async fn prepare_play_inner(app: &AppHandle, inst: &Instance) -> AppResult<(Laun
     }
     let server_dir = paths::server_dir(app, &inst.id)?;
     let port = server_port(&server_dir, inst.port);
-    prepare_plain(
+    let (key, dir, icon, addr) = (
+        profile_key(&inst.id),
+        dir_name(&inst.name, &inst.id),
+        profile_icon(&server_dir),
+        format!("localhost:{port}"),
+    );
+    if let Some((launcher, pick, _)) = prepare_plain_cubby(
         app,
-        &profile_key(&inst.id),
+        inst.loader,
+        &key,
+        &inst.id,
         &inst.name,
-        &dir_name(&inst.name, &inst.id),
+        &dir,
         &inst.mc_version,
-        &profile_icon(&server_dir),
-        &format!("localhost:{port}"),
+        &icon,
+        &addr,
     )
+    .await
+    {
+        return Ok((launcher, pick, true));
+    }
+    let (launcher, pick) =
+        prepare_plain(app, &key, &inst.name, &dir, &inst.mc_version, &icon, &addr)?;
+    Ok((launcher, pick, false))
 }
 
 #[derive(Serialize, Clone)]
@@ -708,12 +828,12 @@ pub fn join_after_start(app: &AppHandle, id: &str) {
         let prepared = prepare_play(&app, &inst).await;
         // Oyun Launcher'sız açılabiliyorsa dosyaları sunucu açılırken hazırlanır.
         let direct = match &prepared {
-            Ok((launcher, _))
+            Ok((launcher, _, own_dir))
                 if *launcher != Launcher::Prism
                     && crate::game_cmds::direct_available(&app, &inst.mc_version) =>
             {
                 let dir = dir_name(&inst.name, &inst.id);
-                let game_dir = match (inst.loader.is_modded(), minecraft_dir(&app)) {
+                let game_dir = match (*own_dir, minecraft_dir(&app)) {
                     (true, Ok(mc)) => Some(client::targets(&mc, *launcher, &dir).0),
                     _ => None,
                 };
@@ -731,7 +851,7 @@ pub fn join_after_start(app: &AppHandle, id: &str) {
             }
         }
         let result = match prepared {
-            Ok((launcher, pick)) => {
+            Ok((launcher, pick, _)) => {
                 start_or_fallback(&app, direct, launcher, pick, &inst.mc_version)
             }
             Err(e) => LaunchResult {

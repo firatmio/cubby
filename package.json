@@ -8,6 +8,7 @@
     "dev": "vite",
     "release": "bun scripts/release.ts",
     "ci": "bun scripts/ci.ts",
+    "build:companion": "bun scripts/build-companion.ts",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"

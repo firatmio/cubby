@@ -103,7 +103,7 @@ const shots = Array.from({ length: 7 }, (_, i) => ({
   file: `2026-10-0${(i % 9) + 1}_1${i}.2${i}.0${i}.png`,
   takenAt: Date.now() - (i + 1) * 5 * HOUR,
 }));
-let settings = { minecraftDir: null as string | null, useScreenshots: true, eulaAccepted: true, clientSync: true, language: null as "tr" | "en" | null, animations: null as "full" | "simple" | null, autoUpdate: true, betaUpdates: false, playerName: null as string | null, launcher: null as Launcher | null, prismExe: null as string | null, tlauncherExe: null as string | null };
+let settings = { minecraftDir: null as string | null, useScreenshots: true, eulaAccepted: true, clientSync: true, inGame: true, language: null as "tr" | "en" | null, animations: null as "full" | "simple" | null, autoUpdate: true, betaUpdates: false, playerName: null as string | null, launcher: null as Launcher | null, prismExe: null as string | null, tlauncherExe: null as string | null };
 
 const rejected: Record<string, string[]> = { "mock-1": ["Mehmet"] };
 const fakeUuid = (name: string) =>

@@ -295,6 +295,14 @@ export function SettingsPage() {
                   description={t.settings.clientSyncText}
                 />
               </Card>
+              <Card>
+                <Toggle
+                  checked={view.settings.inGame}
+                  onChange={(inGame) => save({ ...view.settings, inGame })}
+                  label={t.settings.inGame}
+                  description={t.settings.inGameText}
+                />
+              </Card>
             </>
           )}
 

@@ -285,6 +285,8 @@ export interface AppSettings {
   eulaAccepted: boolean;
   /** Modlu dünyaların oyuncuda gereken modları kendi Minecraft'ıma da kurulsun */
   clientSync: boolean;
+  /** Oyun içi Cubby: Cubby'den açılan dünyalarda eşlikçi mod oyuna eklenir */
+  inGame: boolean;
   /** "tr" / "en"; null = bilgisayarın dili */
   language: "tr" | "en" | null;
   /** "full" / "simple"; null = otomatik */

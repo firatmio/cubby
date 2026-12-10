@@ -3,7 +3,7 @@
  *
  * 1. Denetler: çalışma alanı temiz, sürüm geçerli ve şimdikinden yeni, etiket yok.
  * 2. Sürümü package.json, src-tauri/Cargo.toml ve tauri.conf.json'a yazar.
- * 3. NSIS kurulumunu derler ve güncelleme imzasını üretir (anahtar repo dışında,
+ * 3. Eşlikçi modu derleyip uygulamaya gömer (`build:companion`, Java 25+), NSIS kurulumunu derler ve güncelleme imzasını üretir (anahtar repo dışında,
  *    %USERPROFILE%\.cubby\updater.key; bkz. docs/YAYIN.md).
  * 4. Commit + `v<sürüm>` etiketi, push, GitHub Releases'a yükleme (`--beta` → pre-release).
  *
@@ -107,6 +107,13 @@ const cargo = readFileSync(cargoPath, "utf8");
 writeFileSync(cargoPath, cargo.replace(/^version = ".*"$/m, `version = "${version}"`));
 
 const restore = () => spawnSync("git", ["checkout", "--", ...FILES], { cwd: ROOT, stdio: "inherit" });
+
+// ---- Oyun içi Cubby: eşlikçi mod uygulamaya gömülür ----
+const companion = spawnSync("bun", ["run", "build:companion"], { cwd: ROOT, stdio: "inherit" });
+if (companion.status !== 0) {
+  restore();
+  die("Eşlikçi mod derlenemedi (Java 25+ gerekir); sürüm değişiklikleri geri alındı.");
+}
 
 // ---- Derle ve imzala ----
 const env = { ...process.env };

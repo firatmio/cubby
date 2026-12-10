@@ -666,6 +666,14 @@ async fn install_client_mods(
             wanted.push(e.clone());
         }
     }
+    // Oyun içi Cubby: eşlikçi mod (ve listede yoksa Fabric API).
+    let has_api = wanted_mods
+        .iter()
+        .any(|m| crate::companion::install::is_fabric_api(&m.file, m.project_id.as_deref()));
+    let cubby = Arc::new(
+        crate::client_cmds::cubby_files(app, w.loader, &w.mc_version, Some(&lv), has_api).await,
+    );
+    crate::companion::install::add(&mut wanted, &cubby);
     let extras = Arc::new(extras);
     let http = app.state::<AppState>().http.clone();
     let p2p = app.state::<Arc<P2p>>().inner().clone();
@@ -687,10 +695,12 @@ async fn install_client_mods(
             id.clone(),
             app2.clone(),
         );
-        let extra = extras
-            .iter()
-            .any(|e| e.sha1 == want.sha1)
-            .then(|| extras_dir.join(&want.file));
+        let extra = crate::companion::install::source(&cubby, &want.sha1).or_else(|| {
+            extras
+                .iter()
+                .any(|e| e.sha1 == want.sha1)
+                .then(|| extras_dir.join(&want.file))
+        });
         index += 1;
         let i = index;
         async move {
@@ -890,7 +900,8 @@ pub async fn remove_joined(app: AppHandle, joins: Joins<'_>, id: String) -> AppR
                     crate::client::remove_profile(root, &format!("mcsm-join-{key}"));
                 })?;
             }
-            Some(crate::client::Launcher::TLauncher) if removed.profile.is_some() => {
+            // Modsuz dünyada da oyun içi Cubby'nin dosyaları olabilir.
+            Some(crate::client::Launcher::TLauncher) => {
                 crate::client::sync(&mc.join("mods"), &key, &[], true, |_, _| async { Ok(()) })
                     .await?;
             }
@@ -920,27 +931,32 @@ pub async fn play_joined(
     let key = join_key(&w.host, &w.world);
     let profile_key = format!("mcsm-join-{key}");
     let dir = dir_name(&w.name, &key);
-    // Oyun içi Cubby: oyun klasörüne oturum dosyası (mod oradan bağlanır).
-    let game_dir = match crate::client_cmds::target(&app)? {
-        crate::client_cmds::Target::Prism(p) => Some(crate::client::prism::game_dir(&p, &dir)),
-        _ => entry_dir(&app, &w),
-    };
-    if let Some(gd) = game_dir {
-        let world = crate::companion::WorldRef {
-            kind: "joined".into(),
-            id: w.id.clone(),
-            name: w.name.clone(),
-        };
-        if let Err(e) = crate::companion::open_session(&app, &gd, world, &w.address()) {
-            eprintln!("companion: oturum yazılamadı: {e}");
-        }
-    }
     if let crate::client_cmds::Target::Prism(p) = crate::client_cmds::target(&app)? {
-        return play_in_prism(&app, w, &p, &dir).await;
+        open_joined_session(&app, &w, &crate::client::prism::game_dir(&p, &dir));
+        return play_in_prism(&app, w, &p, &dir, &profile_key, &key).await;
     }
-    let (launcher, pick) = match (&w.profile, &w.loader_version) {
+    // Modsuz dünya, oyun içi Cubby açıksa: Fabric'le, dünyanın kendi klasöründe.
+    let cubby = if w.loader.is_modded() {
+        None
+    } else {
+        crate::client_cmds::prepare_plain_cubby(
+            &app,
+            w.loader,
+            &profile_key,
+            &key,
+            &w.name,
+            &dir,
+            &w.mc_version,
+            "Furnace",
+            &w.address(),
+        )
+        .await
+    };
+    let own_dir = cubby.as_ref().map(|(_, _, g)| g.clone());
+    let (launcher, pick) = match (&w.profile, &w.loader_version, cubby) {
+        (_, _, Some((launcher, pick, _))) => (launcher, pick),
         // Modlar kuruldu: profil ve mod altyapısının sürümü zaten var.
-        (Some(_), Some(lv)) if w.loader.is_modded() => {
+        (Some(_), Some(lv), None) if w.loader.is_modded() => {
             let mc = crate::client_cmds::minecraft_dir(&app)?;
             let launcher = crate::client::detect_launcher(&mc).ok_or_else(|| {
                 AppError::msg(tx!(
@@ -977,9 +993,13 @@ pub async fn play_joined(
             &w.address(),
         )?,
     };
+    // Oyun içi Cubby: oyun klasörüne oturum dosyası (mod oradan bağlanır).
+    if let Some(gd) = own_dir.clone().or_else(|| entry_dir(&app, &w)) {
+        open_joined_session(&app, &w, &gd);
+    }
     // Giriş varsa oyun Launcher'sız, doğrudan dünyaya bağlanarak açılır.
     let direct = if crate::game_cmds::direct_available(&app, &w.mc_version) {
-        let game_dir = w.game_dir.as_ref().map(std::path::PathBuf::from);
+        let game_dir = own_dir.or_else(|| w.game_dir.as_ref().map(std::path::PathBuf::from));
         Some(prepare_direct(&app, &dir, game_dir).await)
     } else {
         None
@@ -993,6 +1013,18 @@ pub async fn play_joined(
     ))
 }
 
+/// Oyun içi Cubby: arkadaşın dünyası için oturum dosyası.
+fn open_joined_session(app: &AppHandle, w: &JoinedWorld, game_dir: &std::path::Path) {
+    let world = crate::companion::WorldRef {
+        kind: "joined".into(),
+        id: w.id.clone(),
+        name: w.name.clone(),
+    };
+    if let Err(e) = crate::companion::open_session(app, game_dir, world, &w.address()) {
+        eprintln!("companion: oturum yazılamadı: {e}");
+    }
+}
+
 /// Prism: dünyanın örneği hazırlanır (modlu dünyada modlar örnekte değilse, ör. başka launcher'la
 /// katılmıştı, yeniden kurulur) ve oyun Prism'in komutuyla doğrudan dünyada açılır.
 async fn play_in_prism(
@@ -1000,7 +1032,30 @@ async fn play_in_prism(
     mut w: JoinedWorld,
     p: &crate::client::prism::PrismInstall,
     dir: &str,
+    profile_key: &str,
+    key: &str,
 ) -> AppResult<crate::client_cmds::LaunchResult> {
+    // Modsuz dünya, oyun içi Cubby açıksa: örnek Fabric'li kurulur.
+    if let Some((launcher, pick, _)) = crate::client_cmds::prepare_plain_cubby(
+        app,
+        w.loader,
+        profile_key,
+        key,
+        &w.name,
+        dir,
+        &w.mc_version,
+        "Furnace",
+        &w.address(),
+    )
+    .await
+    {
+        return Ok(crate::client_cmds::launch_now(
+            app,
+            launcher,
+            pick,
+            &w.mc_version,
+        ));
+    }
     let game = crate::client::prism::game_dir(p, dir);
     let in_prism = w.game_dir.as_deref().map(std::path::Path::new) == Some(game.as_path());
     if w.loader.is_modded() && w.profile.is_some() && !in_prism {

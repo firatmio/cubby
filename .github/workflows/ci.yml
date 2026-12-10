@@ -36,6 +36,21 @@ jobs:
       - run: bun run typecheck
       - run: bun test
 
+  companion:
+    name: In-game companion (Java)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - run: chmod +x gradlew && ./gradlew build --console=plain
+
   rust:
     name: Backend (Rust, Windows)
     runs-on: windows-latest

@@ -1014,6 +1014,9 @@ const en: Dict = {
     clientSync: "Install mods into my own Minecraft too",
     clientSyncText:
       "For modded worlds, the mods players need or are recommended are installed into your Minecraft along with the mod loader (Fabric, NeoForge, Forge, Quilt). Each world gets its own profile in the official Launcher, so mods never mix.",
+    inGame: "Cubby in game",
+    inGameText:
+      "In worlds you open from Cubby, the game's menus become Cubby: you see your friends, trophies and cosmetics without leaving the game. For vanilla and Paper worlds, Fabric is installed quietly for this. It only works while Cubby is open and in Cubby's worlds.",
     mcFolder: "Minecraft folder",
     launcher: "Launcher that opens the game",
     launcherText:

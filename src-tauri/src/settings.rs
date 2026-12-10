@@ -43,6 +43,8 @@ pub struct AppSettings {
     pub invisible: bool,
     /// Yeni arkadaşlık isteği ve dünya davetinde Windows bildirimi.
     pub friend_notifications: bool,
+    /// Oyun içi Cubby: Cubby'den açılan dünyalarda eşlikçi mod (gerekirse Fabric ile) oyuna eklenir.
+    pub in_game: bool,
 }
 
 impl Default for AppSettings {
@@ -63,6 +65,7 @@ impl Default for AppSettings {
             account_prompt_seen: false,
             invisible: false,
             friend_notifications: true,
+            in_game: true,
         }
     }
 }

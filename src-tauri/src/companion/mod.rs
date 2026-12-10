@@ -11,6 +11,7 @@
 //! Kapı yalnız `127.0.0.1`'i dinler, her açılışta yeni bir anahtar ister ve tarayıcıdan gelen
 //! (`Origin`'li) istekleri reddeder.
 
+pub mod install;
 mod server;
 
 use std::collections::{HashMap, VecDeque};
