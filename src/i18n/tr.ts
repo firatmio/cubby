@@ -1436,6 +1436,28 @@ const tr = {
     full: "Tam",
     simple: "Sade",
   },
+  /** Oyun içi Cubby: oyundaki eşlikçi moda giden metinler. */
+  companion: {
+    inThisWorld: "Bu dünyada",
+    online: "Çevrimiçi",
+    offline: "Çevrimdışı",
+    here: (names: string[]) =>
+      names.length === 0
+        ? ""
+        : names.length === 1
+          ? `${names[0]} içeride`
+          : names.length === 2
+            ? `${names[0]} ve ${names[1]} içeride`
+            : `${names[0]}, ${names[1]} ve ${nTr(names.length - 2)} kişi içeride`,
+    players: (n: number, friends: number) => (friends > 0 ? `${nTr(n)} oyuncu · ${nTr(friends)} arkadaşın` : `${nTr(n)} oyuncu`),
+    tiers: (got: number, all: number) => `${nTr(got)} / ${nTr(all)} derece`,
+    progress: (value: number, goal: number, unit: string) => `${nTr(value)} / ${nTr(goal)} ${unit}`,
+    top: "En yüksek derece",
+    locked: "Henüz yok",
+    slots: { frame: "Çerçeveler", color: "Ad rengi", title: "Unvanlar" },
+    cameOnline: (name: string) => `${name} çevrimiçi oldu`,
+    joinedYou: (name: string) => `${name} dünyana girdi`,
+  },
 };
 
 export type Dict = typeof tr;

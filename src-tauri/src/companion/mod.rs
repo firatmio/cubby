@@ -163,19 +163,23 @@ impl Companion {
             .values()
             .filter(|s| s.active)
             .max_by_key(|s| s.last_seen);
+        // Oyun henüz dünyaya girmediyse (ana menü) en son açılan oturumun dünyası: arayüz görünümü
+        // önceden hazırlar.
+        let any = live.or_else(|| inner.sessions.values().max_by_key(|s| s.last_seen));
         CompanionState {
             active: live.is_some(),
-            world: live.map(|s| s.world.clone()),
+            world: any.map(|s| s.world.clone()),
             player: live.and_then(|s| s.player.clone()),
         }
     }
 
-    /// Oturumdan gelen her istek onu canlı tutar; bilinmeyen oturum `None`.
-    pub(crate) fn touch(&self, session: &str) -> Option<WorldRef> {
+    /// Oturumdan gelen her istek onu canlı tutar. Bilinmeyen oturum `None`; ikinci değer modun
+    /// o dünyaya bağlı olup olmadığı (ana menüde görünüm okunabilir, işlem yapılamaz).
+    pub(crate) fn touch(&self, session: &str) -> Option<(WorldRef, bool)> {
         let mut inner = lock(&self.inner);
         let s = inner.sessions.get_mut(session)?;
         s.last_seen = Instant::now();
-        s.active.then(|| s.world.clone())
+        Some((s.world.clone(), s.active))
     }
 
     /// Mod kendini tanıttı. Sunucu adresi oturumunkiyle tutmazsa (başka bir sunucu) pasif kalır.
@@ -307,6 +311,9 @@ pub fn open_session(
             last_seen: Instant::now(),
         },
     );
+    drop(inner);
+    // Arayüz görünümü oyun açılmadan hazırlasın.
+    emit_state(app);
     Ok(())
 }
 
@@ -393,6 +400,10 @@ pub fn companion_asset(app: AppHandle, key: String, png: String) -> AppResult<()
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(png.as_bytes())
         .map_err(|_| AppError::msg("companion: görsel çözülemedi"))?;
+    store_asset(&app, key, bytes)
+}
+
+fn store_asset(app: &AppHandle, key: String, bytes: Vec<u8>) -> AppResult<()> {
     if bytes.len() > MAX_ASSET || !bytes.starts_with(b"\x89PNG") {
         return Err(AppError::msg("companion: görsel PNG değil ya da çok büyük"));
     }
@@ -403,6 +414,71 @@ pub fn companion_asset(app: AppHandle, key: String, png: String) -> AppResult<()
     }
     inner.assets.insert(key, Arc::new(bytes));
     Ok(())
+}
+
+/// Kapak görselinin oyunda gösterilecek genişliği (piksel).
+const COVER_WIDTH: u32 = 640;
+
+/// Dünyanın kapağını küçültüp PNG olarak bırakır (`kind`: `own` ya da `joined`).
+#[tauri::command]
+pub async fn companion_asset_cover(
+    app: AppHandle,
+    key: String,
+    kind: String,
+    id: String,
+) -> AppResult<()> {
+    if !valid_asset_key(&key) {
+        return Err(AppError::msg("companion: geçersiz görsel anahtarı"));
+    }
+    let file = crate::media::cover_file(&app, &kind, &id)
+        .ok_or_else(|| AppError::msg("companion: kapak yok"))?;
+    let png = tauri::async_runtime::spawn_blocking(move || -> AppResult<Vec<u8>> {
+        let img = image::open(&file)
+            .map_err(|e| AppError::msg(format!("companion: kapak okunamadı: {e}")))?;
+        let img = if img.width() > COVER_WIDTH {
+            img.resize(COVER_WIDTH, u32::MAX, image::imageops::FilterType::Triangle)
+        } else {
+            img
+        };
+        let mut out = std::io::Cursor::new(Vec::new());
+        img.to_rgb8()
+            .write_to(&mut out, image::ImageFormat::Png)
+            .map_err(|e| AppError::msg(format!("companion: kapak yazılamadı: {e}")))?;
+        Ok(out.into_inner())
+    })
+    .await
+    .map_err(|e| AppError::msg(e.to_string()))??;
+    store_asset(&app, key, png)
+}
+
+/// İndirilmesine izin verilen skin adresi: Cubby'nin sitesinde bir yol (`/avatar/…`, `/heads/…`)
+/// ya da Minecraft'ın skin sunucusu. Başka adrese istek atılmaz.
+fn skin_url(src: &str) -> Option<String> {
+    if src.starts_with('/') && !src.starts_with("//") && !src.contains("..") {
+        return Some(format!("{}{src}", crate::short_invite::web()));
+    }
+    let rest = src
+        .strip_prefix("https://textures.minecraft.net/")
+        .or_else(|| src.strip_prefix("http://textures.minecraft.net/"))?;
+    (!rest.contains("..")).then(|| format!("https://textures.minecraft.net/{rest}"))
+}
+
+/// Bir skin'i (PNG) indirip bırakır; oyun kafayı skin'den kendisi keser.
+#[tauri::command]
+pub async fn companion_asset_skin(app: AppHandle, key: String, src: String) -> AppResult<()> {
+    if !valid_asset_key(&key) {
+        return Err(AppError::msg("companion: geçersiz görsel anahtarı"));
+    }
+    let url =
+        skin_url(&src).ok_or_else(|| AppError::msg("companion: izin verilmeyen skin adresi"))?;
+    let res = reqwest::Client::new()
+        .get(url)
+        .timeout(Duration::from_secs(15))
+        .send()
+        .await?
+        .error_for_status()?;
+    let bytes = res.bytes().await?;
+    store_asset(&app, key, bytes.to_vec())
 }
 
 /// Oyunda duyurulacak bir olay (başarım, arkadaş geldi, dünya kapanıyor…); `type` alanı şart.
@@ -418,6 +494,23 @@ pub fn companion_event(app: AppHandle, event: Value) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skins_only_from_known_places() {
+        assert!(
+            skin_url("/avatar/abc/3")
+                .unwrap()
+                .ends_with("/avatar/abc/3")
+        );
+        assert!(
+            skin_url("http://textures.minecraft.net/texture/ab12")
+                .unwrap()
+                .starts_with("https://textures.minecraft.net/")
+        );
+        assert_eq!(skin_url("//evil.example/x"), None);
+        assert_eq!(skin_url("https://evil.example/x.png"), None);
+        assert_eq!(skin_url("/../secret"), None);
+    }
 
     #[test]
     fn addresses() {

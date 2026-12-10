@@ -3,6 +3,7 @@ import { useAppStore } from "../store/appStore";
 import { useCredits } from "../store/creditsStore";
 import { tierUps, useEmblems } from "../store/emblemsStore";
 import { useFriends } from "../store/friendsStore";
+import { companionCredits, companionFriendsNew, companionTierUps, startCompanion } from "./companion";
 import {
   api,
   IS_MOCK,
@@ -166,17 +167,25 @@ export async function bindBackendEvents(): Promise<() => void> {
     listen<FriendsFresh>(EVENT_FRIENDS_NEW, ({ payload }) => {
       // Arkadaşlar sayfası zaten açıksa kısa bildirim gerekmez.
       if (store().page !== "friends") useFriends.getState().showToast(payload);
+      companionFriendsNew(payload);
     }),
     listen(EVENT_FRIENDS_OPEN, () => store().setPage("friends")),
     listen<{ before: Record<string, number> | null; state: EmblemsView }>(EVENT_EMBLEMS, ({ payload }) => {
       const em = useEmblems.getState();
       em.setView(payload.state);
-      if (payload.before) em.push(tierUps(payload.before, payload.state.progress));
+      if (payload.before) {
+        const ups = tierUps(payload.before, payload.state.progress);
+        em.push(ups);
+        companionTierUps(ups);
+      }
     }),
     listen<{ fresh: CreditRow[]; state: CreditsView }>(EVENT_CREDITS, ({ payload }) => {
       const cr = useCredits.getState();
       cr.setView(payload.state);
-      if (payload.fresh.length) cr.push(payload.fresh);
+      if (payload.fresh.length) {
+        cr.push(payload.fresh);
+        companionCredits(payload.fresh);
+      }
     }),
     // Davet linkine tıklandı: bekleyen daveti al, Katıl penceresini aç.
     listen(EVENT_INVITE, () => {
@@ -187,8 +196,12 @@ export async function bindBackendEvents(): Promise<() => void> {
     }),
   ]);
 
+  // Oyun içi Cubby: oturum varken görünümü oyundaki moda yayımlar.
+  const stopCompanion = startCompanion();
+
   return () => {
     if (frame) cancelAnimationFrame(frame);
     unlisteners.forEach((un) => un());
+    stopCompanion();
   };
 }

@@ -203,6 +203,8 @@ export interface PresenceWorld {
 export interface Presence {
   state: "online" | "hosting" | "playing";
   world: PresenceWorld | null;
+  /** Oyundaki Minecraft adı (arkadaşın eşlikçi modu bildirdiyse). */
+  player?: string;
   at: number;
 }
 
@@ -576,6 +578,14 @@ export interface JoinedWorld {
   cover?: { version: number; color: string } | null;
   /** Dünyanın davet kodu (`K7M-2QX`) */
   code?: string | null;
+}
+
+/** Oyundaki eşlikçi modun oturumu (`companion/mod.rs` `CompanionState`). */
+export interface CompanionState {
+  /** Oyun Cubby'nin dünyasına bağlı. */
+  active: boolean;
+  world: { kind: "own" | "joined"; id: string; name: string } | null;
+  player: string | null;
 }
 
 export interface JoinedView {
@@ -959,6 +969,15 @@ export const api = {
   clientStatus: (id: string) => invoke<ClientStatus>("client_status", { id }),
   clientResync: (id: string) => invoke<void>("client_resync", { id }),
   listJoined: () => invoke<JoinedView[]>("list_joined"),
+
+  // Oyun içi Cubby (`companion/`): oyundaki eşlikçi moda gösterilecek görünüm ve görseller.
+  companionState: () => invoke<CompanionState | null>("companion_state"),
+  companionPublish: (view: unknown) => invoke<void>("companion_publish", { view }),
+  companionAsset: (key: string, png: string) => invoke<void>("companion_asset", { key, png }),
+  companionAssetCover: (key: string, kind: "own" | "joined", id: string) =>
+    invoke<void>("companion_asset_cover", { key, kind, id }),
+  companionAssetSkin: (key: string, src: string) => invoke<void>("companion_asset_skin", { key, src }),
+  companionEvent: (event: { type: string } & Record<string, unknown>) => invoke<void>("companion_event", { event }),
   removeJoined: (id: string) => invoke<void>("remove_joined", { id }),
   readdServerEntry: (id: string, force: boolean) => invoke<void>("readd_server_entry", { id, force }),
   serverEntryExists: (id: string) => invoke<boolean>("server_entry_exists", { id }),

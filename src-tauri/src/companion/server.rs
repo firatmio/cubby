@@ -66,14 +66,20 @@ fn authorize(c: &Companion, h: &HeaderMap) -> Result<String, StatusCode> {
         .ok_or(StatusCode::BAD_REQUEST)
 }
 
-/// Oturum bağlı (mod kendini tanıtmış ve adres tutmuş) olmalı.
-fn live(app: &AppHandle, h: &HeaderMap) -> Result<(String, super::WorldRef), StatusCode> {
+/// Bilinen oturum (Cubby bu oyun klasörüne yazdı); ana menüde de geçerli.
+fn known(app: &AppHandle, h: &HeaderMap) -> Result<(super::WorldRef, bool), StatusCode> {
     let session = check(app, h)?;
-    let world = app
-        .state::<Companion>()
+    app.state::<Companion>()
         .touch(&session)
-        .ok_or(StatusCode::FORBIDDEN)?;
-    Ok((session, world))
+        .ok_or(StatusCode::FORBIDDEN)
+}
+
+/// Oturum bağlı (mod kendini tanıtmış ve adres tutmuş) olmalı.
+fn live(app: &AppHandle, h: &HeaderMap) -> Result<super::WorldRef, StatusCode> {
+    match known(app, h)? {
+        (world, true) => Ok(world),
+        _ => Err(StatusCode::FORBIDDEN),
+    }
 }
 
 fn json_ok(v: Value) -> Response {
@@ -106,7 +112,7 @@ async fn bye(State(app): State<AppHandle>, h: HeaderMap) -> R {
 }
 
 async fn view(State(app): State<AppHandle>, h: HeaderMap) -> R {
-    live(&app, &h)?;
+    known(&app, &h)?;
     match app.state::<Companion>().view() {
         Some(v) => Ok(json_ok(v)),
         // Arayüz henüz hazırlamadı: mod biraz sonra yeniden sorar.
@@ -115,7 +121,7 @@ async fn view(State(app): State<AppHandle>, h: HeaderMap) -> R {
 }
 
 async fn asset(State(app): State<AppHandle>, h: HeaderMap, Path(key): Path<String>) -> R {
-    live(&app, &h)?;
+    known(&app, &h)?;
     let bytes = app
         .state::<Companion>()
         .asset(&key)
@@ -135,7 +141,7 @@ struct Since {
 
 /// Uzun yoklama: yeni olay varsa hemen, yoksa en çok `POLL_WAIT` bekleyip döner.
 async fn events(State(app): State<AppHandle>, h: HeaderMap, Query(q): Query<Since>) -> R {
-    live(&app, &h)?;
+    known(&app, &h)?;
     let c = app.state::<Companion>();
     let (seq, list) = c.events_since(q.since);
     if !list.is_empty() {
@@ -165,7 +171,11 @@ async fn action(
     h: HeaderMap,
     axum::Json(a): axum::Json<Action>,
 ) -> R {
-    let (_, world) = live(&app, &h)?;
+    // Cubby'yi açmak ana menüden de olur (dünyaya girmeden); ötekiler yalnız dünyadayken.
+    let world = match a {
+        Action::Open { .. } => known(&app, &h)?.0,
+        _ => live(&app, &h)?,
+    };
     let result = match a {
         Action::Invite { friend } => {
             if world.kind != "own" {

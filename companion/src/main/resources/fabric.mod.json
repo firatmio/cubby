@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "cubby",
+	"version": "${version}",
+	"name": "Cubby",
+	"description": "Cubby in game: friends, trophies and cosmetics. Only active in worlds opened from the Cubby app.",
+	"authors": ["Cubby"],
+	"contact": {
+		"homepage": "https://cubby.quacomes.com",
+		"sources": "https://github.com/firatmio/cubby"
+	},
+	"license": "GPL-3.0-only",
+	"icon": "assets/cubby/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.quacomes.cubby.CubbyClient"]
+	},
+	"mixins": ["cubby.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~${minecraft}",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

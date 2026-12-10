@@ -1430,6 +1430,28 @@ const en: Dict = {
     full: "Full",
     simple: "Simple",
   },
+  companion: {
+    inThisWorld: "In this world",
+    online: "Online",
+    offline: "Offline",
+    here: (names: string[]) =>
+      names.length === 0
+        ? ""
+        : names.length === 1
+          ? `${names[0]} is in`
+          : names.length === 2
+            ? `${names[0]} and ${names[1]} are in`
+            : `${names[0]}, ${names[1]} and ${nEn(names.length - 2)} more are in`,
+    players: (n: number, friends: number) =>
+      friends > 0 ? `${nEn(n)} ${n === 1 ? "player" : "players"} · ${nEn(friends)} ${friends === 1 ? "friend" : "friends"}` : `${nEn(n)} ${n === 1 ? "player" : "players"}`,
+    tiers: (got: number, all: number) => `${nEn(got)} of ${nEn(all)} tiers`,
+    progress: (value: number, goal: number, unit: string) => `${nEn(value)} / ${nEn(goal)} ${unit}`,
+    top: "Top tier",
+    locked: "Not yet",
+    slots: { frame: "Frames", color: "Name colour", title: "Titles" },
+    cameOnline: (name: string) => `${name} came online`,
+    joinedYou: (name: string) => `${name} joined your world`,
+  },
 };
 
 export default en;

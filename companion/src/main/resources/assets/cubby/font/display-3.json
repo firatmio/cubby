@@ -1,0 +1,18 @@
+{
+ "providers": [
+  {
+   "type": "ttf",
+   "file": "cubby:inter-bold.ttf",
+   "size": 24.0,
+   "oversample": 3.0,
+   "shift": [
+    0,
+    13.0
+   ]
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:default"
+  }
+ ]
+}

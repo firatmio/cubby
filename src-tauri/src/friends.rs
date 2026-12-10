@@ -67,6 +67,9 @@ pub struct Presence {
     pub state: String,
     #[serde(default)]
     pub world: Option<PresenceWorld>,
+    /// Oyundaki Minecraft adı (eşlikçi mod bildirdiyse).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<String>,
     #[serde(default)]
     pub at: u64,
 }

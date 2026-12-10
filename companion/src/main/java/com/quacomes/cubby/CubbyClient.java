@@ -1,0 +1,107 @@
+package com.quacomes.cubby;
+
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.quacomes.cubby.screen.CubbyPanel;
+import com.quacomes.cubby.screen.PauseDecor;
+import com.quacomes.cubby.ui.CubbyToast;
+import com.quacomes.cubby.ui.Notice;
+import com.quacomes.cubby.ui.Ui;
+import com.quacomes.cubby.ui.View;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.resources.Identifier;
+
+/**
+ * Oyun içi Cubby. Dünya Cubby'den açılmadıysa (oturum dosyası yoksa) hiçbir şey değişmez.
+ */
+public final class CubbyClient implements ClientModInitializer {
+	public static final KeyMapping PANEL_KEY = new KeyMapping(
+		"key.cubby.panel",
+		InputConstants.KEY_B,
+		KeyMapping.Category.register(Identifier.fromNamespaceAndPath("cubby", "main"))
+	);
+
+	@Override
+	public void onInitializeClient() {
+		KeyMappingHelper.registerKeyMapping(PANEL_KEY);
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			devOpen(mc);
+			while (PANEL_KEY.consumeClick()) {
+				if (Link.present() && mc.gui.screen() == null) {
+					mc.gui.setScreen(new CubbyPanel(null, CubbyPanel.Tab.FRIENDS));
+				}
+			}
+		});
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> {
+			ServerData server = mc.getCurrentServer();
+			if (server != null && Link.present()) {
+				Link.hello(server.ip, mc.getUser().getName());
+			}
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
+			if (Link.present()) {
+				Link.bye();
+			}
+		});
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("cubby", "notice"), Notice::extract);
+		// Önce gereksiz ayarlar temizlenir, sonra duraklat menüsü kalan düğmelerin etrafına çizilir.
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> com.quacomes.cubby.screen.Cleanup.apply(screen));
+		PauseDecor.install();
+		Link.start(CubbyClient::onEvent, () -> {
+		});
+	}
+
+	private static boolean devOpened;
+
+	/**
+	 * Yalnız geliştirme ortamında: {@code CUBBY_DEV_OPEN=friends|trophies|cosmetics|options} ile panel, görünüm
+	 * gelince kendiliğinden açılır (ekranları tıklamadan denemek için).
+	 */
+	private static void devOpen(Minecraft mc) {
+		if (devOpened || !net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) {
+			return;
+		}
+		String want = System.getenv("CUBBY_DEV_OPEN");
+		if (want == null || want.isEmpty()) {
+			devOpened = true;
+			return;
+		}
+		if (Link.view() == null || !(mc.gui.screen() instanceof com.quacomes.cubby.screen.CubbyTitleScreen title)) {
+			return;
+		}
+		devOpened = true;
+		if (want.equals("options")) {
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(title, mc.options));
+			return;
+		}
+		CubbyPanel.Tab tab = switch (want) {
+			case "trophies" -> CubbyPanel.Tab.TROPHIES;
+			case "cosmetics" -> CubbyPanel.Tab.COSMETICS;
+			default -> CubbyPanel.Tab.FRIENDS;
+		};
+		mc.gui.setScreen(new CubbyPanel(title, tab));
+	}
+
+	/** Cubby'den gelen olay (oyun iş parçacığında). */
+	private static void onEvent(JsonObject ev) {
+		Minecraft mc = Minecraft.getInstance();
+		switch (View.str(ev, "type")) {
+			case "toast" -> mc.gui.toastManager().addToast(new CubbyToast(
+				View.str(ev, "title"),
+				View.str(ev, "body"),
+				View.opt(ev, "icon"),
+				Ui.color(View.opt(ev, "color"), Ui.ACCENT)
+			));
+			case "notice" -> Notice.show(View.str(ev, "text"));
+			default -> {
+			}
+		}
+	}
+}

@@ -74,6 +74,22 @@ fn shot_preview(app: &AppHandle, file: &str) -> Option<PathBuf> {
     Some(out)
 }
 
+/// Dünyanın kapak dosyası: kendi dünyan (`own`) ya da katıldığın arkadaş dünyası (`joined`).
+pub fn cover_file(app: &AppHandle, kind: &str, id: &str) -> Option<PathBuf> {
+    paths::validate_id(id).ok()?;
+    match kind {
+        "own" => paths::instance_dir(app, id)
+            .ok()
+            .map(|d| d.join(META_DIR).join(COVER_FILE)),
+        "joined" => app
+            .path()
+            .app_data_dir()
+            .ok()
+            .map(|d| d.join("joined").join(id).join(COVER_FILE)),
+        _ => None,
+    }
+}
+
 /// Blocking: dosya okuma ve gerekirse küçültme.
 pub fn respond(app: &AppHandle, path: &str) -> Response<Vec<u8>> {
     let file = match parse(path) {

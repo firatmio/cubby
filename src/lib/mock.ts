@@ -774,6 +774,22 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
               };
     case "list_instances":
       return [...instances];
+    // Oyun içi Cubby: localStorage.mockCompanion = "1" ile ilk dünyada açık bir oyun oturumu varmış
+    // gibi; yayımlanan görünüm window.__companionView'da, görseller window.__companionAssets'te.
+    case "companion_state":
+      return localStorage.getItem("mockCompanion")
+        ? { active: true, world: { kind: "own", id: instances[0].id, name: instances[0].name }, player: "Deniz" }
+        : null;
+    case "companion_publish":
+      (window as unknown as Record<string, unknown>).__companionView = args.view;
+      return null;
+    case "companion_asset":
+    case "companion_asset_cover":
+    case "companion_asset_skin": {
+      const w = window as unknown as { __companionAssets?: Record<string, string> };
+      w.__companionAssets = { ...w.__companionAssets, [args.key]: typeof args.png === "string" ? args.png : "" };
+      return null;
+    }
     case "get_instance":
       return { ...byId(args.id) };
     case "create_instance": {

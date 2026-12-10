@@ -333,6 +333,8 @@ pub fn run() {
             companion::companion_state,
             companion::companion_publish,
             companion::companion_asset,
+            companion::companion_asset_cover,
+            companion::companion_asset_skin,
             companion::companion_event,
             identity_cmds::profile_view,
             identity_cmds::profile_prompt_seen,
