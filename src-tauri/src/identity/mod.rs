@@ -138,6 +138,10 @@ fn refusal(code: &str, status: u16) -> AppError {
             "Meet its requirement first to unlock this."
         ),
         "owned" => tx!("Bu zaten sende.", "You already have this."),
+        "unknown" => tx!(
+            "Cubby sunucusu bu eşyayı henüz tanımıyor. Biraz sonra tekrar dene.",
+            "The Cubby server doesn't know this item yet. Try again in a bit."
+        ),
         "closed" => tx!("Bunun satış süresi bitti.", "This is no longer on sale."),
         "rate_limited" => tx!(
             "Çok fazla deneme oldu. Biraz sonra tekrar dene.",

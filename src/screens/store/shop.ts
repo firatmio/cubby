@@ -6,7 +6,7 @@ import type { EmblemState } from "../../../web/lib/emblems";
 import { SPECIALS, TIERS, TROPHIES } from "../../../web/lib/emblems-data";
 
 /** Sunucunun `[kod] metin` hatasından metin. */
-export const errText = (e: string) => e.replace(/^\[[a-z_]+\]\s*/, "");
+export const errText = (e: string) => e.replace(/^\[[A-Za-z_]+\]\s*/, "");
 
 /** Karşılanmamış koşulun metni (karşılanıyorsa null). */
 export function requirementText(
