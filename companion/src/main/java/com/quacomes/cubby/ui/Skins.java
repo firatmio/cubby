@@ -31,7 +31,7 @@ public final class Skins {
 	public static @Nullable PlayerSkin apply(GameProfile profile, PlayerSkin base) {
 		refresh();
 		Minecraft mc = Minecraft.getInstance();
-		Look look = mc.isLocalPlayer(profile.id()) ? self : BY_NAME.get(profile.name().toLowerCase(Locale.ROOT));
+		Look look = isMe(mc, profile) ? self : BY_NAME.get(profile.name().toLowerCase(Locale.ROOT));
 		if (look == null) {
 			return null;
 		}
@@ -48,6 +48,21 @@ public final class Skins {
 			body != null ? (look.slim() ? PlayerModelType.SLIM : PlayerModelType.WIDE) : base.model(),
 			false
 		);
+	}
+
+	/**
+	 * Bu profil sen misin. Çevrimdışı sunucuda (TLauncher, Cubby dünyaları) sunucu adından türeyen bir
+	 * UUID verir; başlatıcının hesap kimliği tutmaz. Bu yüzden karakterin sunucudaki kimliğine ve
+	 * oyuncu adına da bakılır.
+	 */
+	private static boolean isMe(Minecraft mc, GameProfile profile) {
+		if (mc.isLocalPlayer(profile.id())) {
+			return true;
+		}
+		if (mc.player != null && mc.player.getUUID().equals(profile.id())) {
+			return true;
+		}
+		return profile.name().equalsIgnoreCase(mc.getUser().getName());
 	}
 
 	private static ClientAsset.@Nullable Texture texture(@Nullable String key) {
