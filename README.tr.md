@@ -33,7 +33,7 @@ doğru sürümle, doğru modlarla dünyana girer.
 
 <table>
 <tr>
-<td width="50%"><img src=".github/assets/invite-tr.jpg" alt="K7M-2QX koduyla davet penceresi"></td>
+<td width="50%"><img src=".github/assets/invite-tr.jpg" alt="K7M-2QX koduyla dünyanın Davet sayfası ve çevrimiçi arkadaşlar"></td>
 <td>
 
 ### Kodu at, gelsinler
@@ -57,10 +57,10 @@ Cubby oyunu arkadaşının zaten kullandığı launcher'la açar, hesabına doku
 - **Minecraft Launcher:** her dünyaya özel profil, Oyna'ya hazır
 
 </td>
-<td width="50%"><img src=".github/assets/launcher-tr.jpg" alt="Prism adımları yanmış launcher ayarı"></td>
+<td width="50%"><img src=".github/assets/launcher-tr.jpg" alt="Ayarlar: oyunu açan launcher, Prism seçili"></td>
 </tr>
 <tr>
-<td width="50%"><img src=".github/assets/players-tr.jpg" alt="Yasaklı bir oyuncuyla Oyuncular penceresi"></td>
+<td width="50%"><img src=".github/assets/players-tr.jpg" alt="Oyuncular: girmeye çalışan biri, İzin ver düğmesi ve şu an oynayanlar"></td>
 <td>
 
 ### Kim girer, sen seçersin
@@ -109,6 +109,15 @@ kimin çevrimiçi olduğunu ve kimin dünyasının açık olduğunu gör, tek t�
 - **Cubby Kredisi (CC):** kupa dereceleri, rozetler, günlük ve haftalık görevler ve arkadaşlarınla
   oynadığın süre için (yalnız etkin dakikalar sayılır, iki taraf da doğrular). CC kazanılır, satılmaz
 - **Kozmetikler:** avatar çerçeveleri, isim renkleri ve unvanlar; uygulamada ve herkese açık profilinde
+
+<img src=".github/assets/achievements-tr.jpg" alt="Başarımlar: 340 CC, bu haftanın görevleri ve kupa vitrini">
+
+<table>
+<tr>
+<td width="50%"><img src=".github/assets/friends-tr.jpg" alt="Arkadaşlar: kim çevrimiçi, davetler ve arkadaşlık istekleri"></td>
+<td width="50%"><img src=".github/assets/profile-tr.jpg" alt="Kapaklı profil, kupalar ve dünyalar"></td>
+</tr>
+</table>
 
 ## Nasıl çalışır
 

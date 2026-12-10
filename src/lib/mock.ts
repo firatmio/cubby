@@ -45,7 +45,7 @@ const JAVAS: JavaInfo[] = [
 const instances: Instance[] = [
   {
     id: "mock-1",
-    name: "Kardeşlerle survival",
+    name: "Arkadaşlarla survival",
     loader: "fabric",
     mcVersion: "26.3",
     loaderVersion: "0.19.5",

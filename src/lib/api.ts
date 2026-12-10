@@ -999,6 +999,19 @@ export function mediaUrl(path: string, v?: number | string): string {
 
 /** Mock modunda gerçek görsel yok: dosya adından üretilen degrade manzara. */
 function mockMediaUrl(path: string): string {
+  // localStorage.mockCovers = '{"mock-1":"/x.jpg","shot":["/a.jpg"]}': ekran görüntüsü çekerken gerçek görseller.
+  const real = typeof localStorage !== "undefined" ? localStorage.getItem("mockCovers") : null;
+  if (real) {
+    const map = JSON.parse(real) as Record<string, string | string[]>;
+    const key = path.replace(/^(joined)?(cover|thumb)\//, "");
+    if (typeof map[key] === "string") return map[key];
+    const shots = map.shot;
+    if (path.startsWith("shot/") && Array.isArray(shots)) {
+      let n = 0;
+      for (const c of path) n = (n * 31 + c.charCodeAt(0)) % 9973;
+      return shots[n % shots.length];
+    }
+  }
   let h = 0;
   for (const c of path.replace(/^(joined)?(cover|thumb)\//, "")) h = (h * 31 + c.charCodeAt(0)) % 360;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="none">

@@ -33,7 +33,7 @@ version and the right mods, whatever launcher they use.
 
 <table>
 <tr>
-<td width="50%"><img src=".github/assets/invite-en.jpg" alt="Invite sheet with the code K7M-2QX"></td>
+<td width="50%"><img src=".github/assets/invite-en.jpg" alt="Invite page of a world with the code K7M-2QX and friends online"></td>
 <td>
 
 ### Send a code, they're in
@@ -57,10 +57,10 @@ Cubby opens the game with the launcher your friend already has, and never touche
 - **Minecraft Launcher:** a per-world profile, ready to play
 
 </td>
-<td width="50%"><img src=".github/assets/launcher-en.jpg" alt="Launcher setting with the Prism steps lit up"></td>
+<td width="50%"><img src=".github/assets/launcher-en.jpg" alt="Settings: the launcher that opens the game, set to Prism"></td>
 </tr>
 <tr>
-<td width="50%"><img src=".github/assets/players-en.jpg" alt="Players sheet with a banned player"></td>
+<td width="50%"><img src=".github/assets/players-en.jpg" alt="Players: someone who tried to join, with Let in, and who is playing now"></td>
 <td>
 
 ### You choose who gets in
@@ -110,6 +110,15 @@ online and whose world is open, then join with one click.
 - **Cubby Credits (CC)** for trophy tiers, badges, daily and weekly quests and time played with friends
   (only active minutes count, confirmed by both sides). CC is earned, never sold
 - **Cosmetics:** avatar frames, name colours and titles, shown in the app and on your public profile
+
+<img src=".github/assets/achievements-en.jpg" alt="Achievements: 340 CC, this week's quests and the trophy showcase">
+
+<table>
+<tr>
+<td width="50%"><img src=".github/assets/friends-en.jpg" alt="Friends: who's online, invites and friend requests"></td>
+<td width="50%"><img src=".github/assets/profile-en.jpg" alt="Profile with a world cover, trophies and worlds"></td>
+</tr>
+</table>
 
 ## How it works
 
