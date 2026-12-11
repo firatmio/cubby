@@ -1,13 +1,14 @@
 /**
  * `/download`: Cubby'yi indirme sayfası. Girişle aynı dünyada geçer ama gece yerine sabah: kafalar
  * zeminde sıra bekler, ortada tek bir büyük indirme düğmesi ve kurulumun üç adımı. Dosyanın kendisi
- * `/download/windows`'tan (`api/download.ts`, son sürüme yönlendirir).
+ * `/download/windows`'tan (`api/download.ts`, sabit küçük indiriciye yönlendirir); altındaki küçük
+ * bağlantı `/download/windows/full` ile son tam kurulum dosyasını verir.
  */
 
 import type { Lang } from "./i18n.js";
 import { formatSize, type LatestRelease } from "./release.js";
 import { SCENE_CSS, sceneHtml } from "./scene.js";
-import { DOWNLOAD_FILE, documentHtml, JOIN_PATH, esc as e, LOGO, RELEASES_URL, type HeaderUser } from "./theme.js";
+import { DOWNLOAD_FILE, DOWNLOAD_FULL, documentHtml, JOIN_PATH, esc as e, LOGO, RELEASES_URL, type HeaderUser } from "./theme.js";
 
 const TEXT = {
   tr: {
@@ -23,6 +24,7 @@ const TEXT = {
       ["Kur", "Bir dakika sürer. Sonra Cubby kendini kendisi günceller."],
       ["Dünyanı aç ya da katıl", "Yeni dünya kur, ya da arkadaşının 6 karakterlik koduyla gir."],
     ] as [string, string][],
+    full: "Tam kurulum dosyası",
     releases: "Tüm sürümler",
     haveCode: "Davet kodum var",
   },
@@ -39,6 +41,7 @@ const TEXT = {
       ["Install", "Takes a minute. After that, Cubby keeps itself up to date."],
       ["Open your world or join", "Create a new world, or join with your friend's 6-character code."],
     ] as [string, string][],
+    full: "Full installer",
     releases: "All releases",
     haveCode: "I have a code",
   },
@@ -57,7 +60,9 @@ const STYLE = `
 .dlbtn:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(108,192,74,.45)}
 .dlbtn:active{transform:scale(.98)}
 .dlbtn svg{width:22px;height:22px;flex:none}
-.dlbtn small{margin-left:auto;color:rgba(16,33,10,.7);font-size:14px;font-weight:600}
+.full{justify-self:start;margin-top:-6px;color:var(--text-2);font-size:14px;font-weight:550;text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px}
+.full:hover{color:var(--text)}
+.full small{color:var(--text-3);font-size:13px}
 .facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;list-style:none;color:var(--text-3);font-size:13px;font-weight:550}
 .facts li+li::before{content:"·";margin-right:14px}
 .dlside{display:grid;align-content:start;gap:16px;padding:40px;background:rgba(255,255,255,.04);border-left:1px solid rgba(255,255,255,.07)}
@@ -68,7 +73,7 @@ const STYLE = `
 .dlside b{font-size:15px;font-weight:650}
 .dlside span{color:var(--text-2);font-size:14px;line-height:1.45}
 .dlside .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-@media (max-width:820px){.dlcard{grid-template-columns:1fr}.dlside{border-left:0;border-top:1px solid rgba(255,255,255,.07)}.dlmain,.dlside{padding:26px}.dlmain h1{font-size:34px}.dlbtn{gap:10px;height:58px;padding:0 20px;font-size:16px;white-space:nowrap}.dlbtn small{font-size:13px}.auth>.page.dlp{padding-top:24px;padding-bottom:170px}}
+@media (max-width:820px){.dlcard{grid-template-columns:1fr}.dlside{border-left:0;border-top:1px solid rgba(255,255,255,.07)}.dlmain,.dlside{padding:26px}.dlmain h1{font-size:34px}.dlbtn{gap:10px;height:58px;padding:0 20px;font-size:16px;white-space:nowrap}.auth>.page.dlp{padding-top:24px;padding-bottom:170px}}
 `;
 
 export function downloadPage(lang: Lang, origin: string, release: LatestRelease | null, user: HeaderUser = null): string {
@@ -81,7 +86,8 @@ export function downloadPage(lang: Lang, origin: string, release: LatestRelease 
 <span class="mark">${LOGO}</span>
 <h1>${e(t.title)}</h1>
 <p>${e(t.lede)}</p>
-<a class="dlbtn" href="${DOWNLOAD_FILE}">${ARROW}${e(t.button)}${size ? `<small>${e(size)}</small>` : ""}</a>
+<a class="dlbtn" href="${DOWNLOAD_FILE}">${ARROW}${e(t.button)}</a>
+<a class="full" href="${DOWNLOAD_FULL}">${e(t.full)}${size ? ` <small>· ${e(size)}</small>` : ""}</a>
 <ul class="facts">${facts.map((f) => `<li>${e(f)}</li>`).join("")}</ul>
 </div>
 <div class="dlside">

@@ -67,6 +67,34 @@ export function pickRelease(releases: GhRelease[], channel: Channel): GhRelease 
   );
 }
 
+/** Sitenin sunduğu sürüm: önce kararlı, henüz yoksa deneme (şimdilik hepsi deneme). */
+export function latestInstallerRelease(releases: GhRelease[]): GhRelease | null {
+  return pickRelease(releases, "stable") ?? pickRelease(releases, "beta");
+}
+
+/** Kurulum dosyasının minisign imzası (`.sig` içeriği); inmezse null. */
+export async function fetchSignature(r: GhRelease): Promise<string | null> {
+  const sig = installerAssets(r)?.sig;
+  if (!sig) return null;
+  try {
+    const res = await fetch(sig.browser_download_url, { headers: { "user-agent": "cubby-update" } });
+    return res.ok ? (await res.text()).trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `/api/latest` yanıtı: sabit indirici (`CubbySetup.exe`) bununla gerçek kurulumu indirip doğrular. */
+export function latestBody(r: GhRelease, signature: string) {
+  const exe = installerAssets(r)!.exe;
+  return {
+    version: r.tag_name.replace(/^v/i, ""),
+    url: exe.browser_download_url,
+    signature: signature.trim(),
+    size: exe.size ?? 0,
+  };
+}
+
 /** Tauri güncelleyicisinin beklediği yanıt (dinamik sunucu biçimi). */
 export function updateBody(r: GhRelease, signature: string) {
   return {

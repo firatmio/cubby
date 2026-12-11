@@ -1,0 +1,42 @@
+[package]
+name = "cubby-setup"
+version = "1.0.0"
+description = "Cubby indirici kurulum: son sürümü indirir, imzasını doğrular, kurulumu başlatır"
+authors = ["firatmio"]
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+build = "build.rs"
+
+[[bin]]
+name = "CubbySetup"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+minisign-verify = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_System_LibraryLoader",
+  "Win32_Storage_FileSystem",
+  "Win32_UI_Controls",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "3"
+
+# Küçük ve nadiren değişen bir dosya: boyut için derlenir.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

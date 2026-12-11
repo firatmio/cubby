@@ -50,6 +50,27 @@ Komut sırasıyla:
 
 Uç 5 dakika önbelleklidir; kurulu uygulamalar açılıştan 20 sn sonra ve 6 saatte bir bakar.
 
+## İndirici kurulum (CubbySetup.exe)
+
+Sitedeki indirme düğmesi (`/download/windows`) her zaman aynı küçük dosyayı verir: `installer/`'dan
+derlenen `CubbySetup.exe`, GitHub'da `installer` etiketli sürümde durur. Çalışınca sitenin
+`/api/latest` ucundan son sürümü öğrenir, kurulumu indirir, güncelleme anahtarıyla imzasını doğrular
+ve başlatır. Windows SmartScreen'in "bilinmeyen yayımcı" itibarı bu tek dosyada birikir; Cubby'nin
+yeni sürümleri onu sıfırlamaz. Tam kurulum dosyası `/download/windows/full`'da durur.
+
+```powershell
+bun run release:installer --dry   # yalnız derler
+bun run release:installer         # derler ve installer sürümüne yükler
+```
+
+- Yalnız indirici değiştiğinde çalıştır: dosya her değiştiğinde (yeniden derleme dahil) itibar sıfırlanır.
+- İlk yayında sıra: önce `release:installer`, sonra site yayını (yoksa düğme boş dosyaya gider).
+- Yükledikten sonra bir kez: dosyayı Microsoft Security Intelligence'ın dosya gönderme sayfasına
+  "Software developer" seçeneğiyle gönder ve SmartScreen uyarısının kaldırılmasını iste. Dosya
+  değişmediği sürece bunu tekrarlamak gerekmez.
+- Yerel deneme (yalnız hata ayıklama derlemesi): `CUBBY_SETUP_ENDPOINT` ve `CUBBY_SETUP_ALLOW` ile
+  indirici yerel bir uca yönlendirilebilir; yayın derlemesinde adresler sabittir.
+
 ## Kanallar
 
 - **Kararlı:** pre-release olmayan en yeni sürüm.

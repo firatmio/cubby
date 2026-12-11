@@ -8,13 +8,16 @@ describe("downloadPage", () => {
     const h = downloadPage("tr", "https://cubby.test", rel);
     expect(h).toContain('href="/download/windows"');
     expect(h).toContain("Sürüm 1.2.3");
-    expect(h).toContain("6.1 MB");
+    // Boyut tam kurulumun; ana düğme indiriciyi indirir, boyut altındaki bağlantıda.
+    expect(h).toContain('<a class="full" href="/download/windows/full">Tam kurulum dosyası <small>· 6.1 MB</small></a>');
+    expect(h).toContain("Ek bilgi › Yine de çalıştır");
     expect(h).toContain("Cubby&#39;yi indir");
   });
 
   test("İngilizce", () => {
     const h = downloadPage("en", "https://cubby.test", rel);
     expect(h).toContain("Download for Windows");
+    expect(h).toContain('href="/download/windows/full">Full installer');
     expect(h).toContain("Hi! I made Cubby.");
   });
 
@@ -22,6 +25,7 @@ describe("downloadPage", () => {
     const h = downloadPage("tr", "https://cubby.test", null);
     expect(h).toContain('href="/download/windows"');
     expect(h).toContain(`<ul class="facts"><li>Windows 10 / 11</li>`);
+    expect(h).toContain('href="/download/windows/full">Tam kurulum dosyası</a>');
   });
 
   test("kafalarda geliştirici selamları var", () => {

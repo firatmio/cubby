@@ -94,6 +94,10 @@
       "destination": "/api/download"
     },
     {
+      "source": "/download/windows/full",
+      "destination": "/api/download?full=1"
+    },
+    {
       "source": "/join",
       "destination": "/api/join"
     },

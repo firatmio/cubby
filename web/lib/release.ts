@@ -3,7 +3,7 @@
  * gidilmez; Redis'te 10 dk saklanır.
  */
 
-import { REPO, installerAssets, pickRelease, type GhRelease } from "./update.js";
+import { REPO, installerAssets, latestInstallerRelease, type GhRelease } from "./update.js";
 import { redis } from "./store.js";
 
 export interface LatestRelease {
@@ -25,7 +25,7 @@ export function github(url: string): Promise<Response> {
 
 /** Önce kararlı sürüm; henüz yoksa deneme sürümü (şimdilik hepsi deneme). */
 export function latestFrom(releases: GhRelease[]): LatestRelease | null {
-  const r = pickRelease(releases, "stable") ?? pickRelease(releases, "beta");
+  const r = latestInstallerRelease(releases);
   const exe = r && installerAssets(r)?.exe;
   if (!r || !exe) return null;
   return { version: r.tag_name.replace(/^v/i, ""), url: exe.browser_download_url, size: exe.size ?? 0, prerelease: r.prerelease };

@@ -15,8 +15,10 @@ export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 export const DOWNLOAD_PATH = "/download";
 /** Davet koduyla katılma sayfası. */
 export const JOIN_PATH = "/join";
-/** Kurulum dosyasının kendisi (son sürüme yönlendirir). */
+/** Windows indiricisi (sabit `CubbySetup.exe`'ye yönlendirir). */
 export const DOWNLOAD_FILE = "/download/windows";
+/** Son tam kurulum dosyası (indirici istemeyenler için). */
+export const DOWNLOAD_FULL = "/download/windows/full";
 /** Sitedeki tek iletişim adresi. */
 export const CONTACT = "firattunaarslan@gmail.com";
 

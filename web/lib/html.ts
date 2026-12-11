@@ -12,6 +12,8 @@ import type { HostProfile } from "./preview.js";
 import type { SharedView } from "./shared.js";
 
 export const DOWNLOAD_URL = "https://github.com/firatmio/cubby/releases/latest";
+/** Sabit küçük indirici: hep aynı dosya, son sürümü `/api/latest`'ten alıp imzasını doğrulayarak kurar. */
+export const INSTALLER_URL = "https://github.com/firatmio/cubby/releases/download/installer/CubbySetup.exe";
 /** En son kurulum dosyasına yönlendiren kendi adresimiz (`/api/download`). */
 export { DOWNLOAD_PATH };
 export const APP_SCHEME = "cubby";

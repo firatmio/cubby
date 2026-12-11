@@ -5,7 +5,7 @@
  */
 
 import { github } from "../lib/release.js";
-import { REPO, compareVersions, installerAssets, pickRelease, updateBody, type Channel, type GhRelease } from "../lib/update.js";
+import { REPO, compareVersions, fetchSignature, pickRelease, updateBody, type Channel, type GhRelease } from "../lib/update.js";
 
 const CACHE = "public, s-maxage=300, stale-while-revalidate=600";
 
@@ -23,9 +23,9 @@ export async function GET(req: Request): Promise<Response> {
   const release = pickRelease((await res.json()) as GhRelease[], channel);
   if (!release || compareVersions(release.tag_name, current) <= 0) return noUpdate();
 
-  const sigRes = await fetch(installerAssets(release)!.sig.browser_download_url, { headers: { "user-agent": "cubby-update" } });
-  if (!sigRes.ok) return new Response(null, { status: 502, headers: { "cache-control": "no-store" } });
-  return new Response(JSON.stringify(updateBody(release, await sigRes.text())), {
+  const signature = await fetchSignature(release);
+  if (signature === null) return new Response(null, { status: 502, headers: { "cache-control": "no-store" } });
+  return new Response(JSON.stringify(updateBody(release, signature)), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": CACHE },
   });
 }

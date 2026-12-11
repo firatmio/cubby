@@ -1,5 +1,15 @@
-import { describe, expect, test } from "bun:test";
-import { compareVersions, installerAssets, parseVersion, pickRelease, updateBody, type GhRelease } from "./update.js";
+import { afterEach, describe, expect, test } from "bun:test";
+import {
+  compareVersions,
+  fetchSignature,
+  installerAssets,
+  latestBody,
+  latestInstallerRelease,
+  parseVersion,
+  pickRelease,
+  updateBody,
+  type GhRelease,
+} from "./update.js";
 
 const rel = (tag: string, prerelease = false, extra: Partial<GhRelease> = {}): GhRelease => ({
   tag_name: tag,
@@ -56,5 +66,57 @@ describe("kanal seçimi", () => {
       url: "https://github.com/x/v0.2.0.exe",
       signature: "imza",
     });
+  });
+});
+
+describe("indiricinin son sürümü (/api/latest)", () => {
+  test("önce kararlı, yoksa en yeni deneme", () => {
+    expect(latestInstallerRelease([rel("v0.3.0-beta.1", true), rel("v0.2.0")])?.tag_name).toBe("v0.2.0");
+    expect(latestInstallerRelease([rel("v0.2.0-beta.6", true), rel("v0.2.0-beta.7", true)])?.tag_name).toBe("v0.2.0-beta.7");
+    expect(latestInstallerRelease([rel("v0.4.0", false, { draft: true })])).toBeNull();
+  });
+
+  test(".sig'i olmayan sürüm atlanır; hiçbirinde yoksa sürüm yok", () => {
+    const noSig = (tag: string, pre = false) => rel(tag, pre, { assets: [rel(tag).assets[0]] });
+    expect(latestInstallerRelease([noSig("v0.3.0"), rel("v0.2.0-beta.1", true)])?.tag_name).toBe("v0.2.0-beta.1");
+    expect(latestInstallerRelease([noSig("v0.3.0"), noSig("v0.3.1-beta.1", true)])).toBeNull();
+  });
+
+  test("yanıt alanları", () => {
+    const r = rel("v0.2.0", false, {
+      assets: [
+        { name: "Cubby_0.2.0_x64-setup.exe", browser_download_url: "https://github.com/x/v0.2.0.exe", size: 6_400_000 },
+        { name: "Cubby_0.2.0_x64-setup.exe.sig", browser_download_url: "https://github.com/x/v0.2.0.exe.sig" },
+      ],
+    });
+    expect(latestBody(r, " imza\n")).toEqual({ version: "0.2.0", url: "https://github.com/x/v0.2.0.exe", signature: "imza", size: 6_400_000 });
+    // Boyut bilinmiyorsa 0.
+    expect(latestBody(rel("v0.2.0"), "imza").size).toBe(0);
+  });
+
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  test("imza .sig dosyasından okunur", async () => {
+    let asked = "";
+    globalThis.fetch = (async (url: string) => {
+      asked = url;
+      return new Response("imza\n");
+    }) as never;
+    expect(await fetchSignature(rel("v0.2.0"))).toBe("imza");
+    expect(asked).toBe("https://github.com/x/v0.2.0.exe.sig");
+  });
+
+  test(".sig inmezse ya da ağ hatasında null", async () => {
+    globalThis.fetch = (async () => new Response("yok", { status: 404 })) as never;
+    expect(await fetchSignature(rel("v0.2.0"))).toBeNull();
+    globalThis.fetch = (async () => {
+      throw new Error("ağ yok");
+    }) as never;
+    expect(await fetchSignature(rel("v0.2.0"))).toBeNull();
+    // Sürümde .sig hiç yoksa istek bile atılmaz.
+    expect(await fetchSignature(rel("v0.2.0", false, { assets: [rel("v0.2.0").assets[0]] }))).toBeNull();
   });
 });
