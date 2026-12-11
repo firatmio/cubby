@@ -137,3 +137,47 @@
 .danger button:hover:not(:disabled) {
   color: var(--danger);
 }
+
+/* Webe giriş onayı: oltalama uyarısı ve isteyen tarayıcı. */
+.warn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--warning-soft);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.warn strong {
+  color: var(--warning);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.warn p {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.from {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.from span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.from strong {
+  font-size: var(--fs-lg, 18px);
+  font-weight: 600;
+}
+
+.error {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}

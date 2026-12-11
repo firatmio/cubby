@@ -11,6 +11,7 @@ import {
   completeSignup,
   confirmLink,
   linkView,
+  loginFrom,
   pollAppLogin,
   resolveProof,
   safeNext,
@@ -189,6 +190,47 @@ describe("Cubby uygulamasıyla gir", () => {
     const r = await pollAppLogin(deps, code, secret);
     expect(r).toMatchObject({ status: "done", account: { handle: "ali" } });
     expect(await pollAppLogin(deps, code, secret)).toEqual({ status: "expired" });
+  });
+
+  test("onaydan önce kodu isteyen tarayıcının yeri ve adı görülür; peek onay vermez", async () => {
+    const a = await device();
+    await call(a, { action: "account.create", handle: "ali", name: "Ali", label: "PC" });
+    const req = new Request("https://cubby.test/account/applogin", {
+      headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36",
+        "x-vercel-ip-city": "%C4%B0stanbul",
+        "x-vercel-ip-country-region": "34",
+        "x-vercel-ip-country": "TR",
+      },
+    });
+    const from = loginFrom(req, 1000);
+    expect(from).toEqual({ city: "İstanbul", region: "34", country: "TR", agent: "Chrome · Windows", at: 1000 });
+    const { code, secret } = await startAppLogin(kv, from);
+    expect((await call(a, { action: "weblogin.peek", code })).body).toEqual({
+      city: "İstanbul",
+      region: "34",
+      country: "TR",
+      agent: "Chrome · Windows",
+      at: 1000,
+    });
+    expect(await pollAppLogin(deps, code, secret)).toEqual({ status: "pending" });
+    expect((await call(a, { action: "weblogin.peek", code: "K7M2QX" })).status).toBe(404);
+    await call(a, { action: "weblogin.approve", code });
+    // Onaylanmış kodun bilgisi artık verilmez.
+    expect((await call(a, { action: "weblogin.peek", code })).status).toBe(404);
+  });
+
+  test("başlık yoksa konum boş, bozuk kodlama düşmez", async () => {
+    expect(loginFrom(new Request("https://x/"), 5)).toEqual({ city: undefined, region: undefined, country: undefined, agent: "", at: 5 });
+    const r = new Request("https://x/", { headers: { "x-vercel-ip-city": "%E0%A4%A" } });
+    expect(loginFrom(r, 5).city).toBe("%E0%A4%A");
+  });
+
+  test("gizlilik sayfası konum bilgisini iki dilde de anlatır", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("./privacy.ts", import.meta.url), "utf8");
+    expect(src).toContain("IP adresinden tahmin edilen yaklaşık konum");
+    expect(src).toContain("approximate location guessed from your IP address");
   });
 
   test("hesapsız cihaz onaylayamaz", async () => {

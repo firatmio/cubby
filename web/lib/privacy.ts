@@ -68,6 +68,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         items: [
           "E-posta giriş kodları 10 dakika, eşleme ve bağlama kodları 10 dakika geçerlidir.",
           "Kötüye kullanımı önlemek için IP adresin ve giriş denediğin e-posta adresi istek sınırlarında en çok bir gün tutulur.",
+          "Webde \"Cubby uygulamasıyla gir\" kodu istediğinde tarayıcının adı (ör. Chrome · Windows) ve IP adresinden tahmin edilen yaklaşık konum (şehir, bölge, ülke) kodla birlikte en çok 10 dakika tutulur. Bunlar yalnız kodu uygulamada onaylarken sana gösterilir; tanımadığın bir yer görürsen onaylamazsın. IP adresinin kendisi saklanmaz.",
         ],
       },
       {
@@ -122,6 +123,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         items: [
           "Email sign-in codes last 10 minutes; pairing and linking codes last 10 minutes.",
           "To prevent abuse, your IP address and the email you tried to sign in with are kept in rate limits for at most a day.",
+          "When you ask for a \"Sign in with the Cubby app\" code on the web, your browser's name (e.g. Chrome · Windows) and an approximate location guessed from your IP address (city, region, country) are kept with the code for at most 10 minutes. They're only shown to you when you approve the code in the app, so you can refuse if the place doesn't look like yours. Your IP address itself isn't stored.",
         ],
       },
       {

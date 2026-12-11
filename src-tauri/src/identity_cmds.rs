@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State};
 
 use crate::commands::AppState;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::identity::{self, AccountCache, AccountView, HandleCheck, skin};
 use crate::p2p::P2p;
 use crate::settings::SettingsStore;
@@ -278,6 +278,25 @@ pub async fn link_status(app: AppHandle) -> AppResult<PairStatus> {
 }
 
 /// Webdeki "Cubby uygulamasıyla gir" kodu onaylanır; o tarayıcı bu hesapla girer. Hesabın adını döner.
+/// Onaydan önce: kodu isteyen tarayıcının yaklaşık yeri ve adı (oltalamaya karşı gösterilir).
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WebLoginFrom {
+    pub city: Option<String>,
+    pub region: Option<String>,
+    pub country: Option<String>,
+    #[serde(default)]
+    pub agent: String,
+    /// Kodun istendiği an (ms).
+    pub at: Option<f64>,
+}
+
+#[tauri::command]
+pub async fn weblogin_peek(app: AppHandle, code: String) -> AppResult<WebLoginFrom> {
+    let v = call(&app, "weblogin.peek", json!({ "code": code }), None).await?;
+    serde_json::from_value(v).map_err(|e| AppError::msg(e.to_string()))
+}
+
 #[tauri::command]
 pub async fn weblogin_approve(app: AppHandle, code: String) -> AppResult<String> {
     let v = call(&app, "weblogin.approve", json!({ "code": code }), None).await?;

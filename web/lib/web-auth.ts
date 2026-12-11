@@ -14,6 +14,7 @@ import {
   uniqueLabel,
   type AppLogin,
   type Kv,
+  type LoginFrom,
   type LinkRecord,
 } from "./account-api.js";
 import { accountByDevice, accountById, addDevice, listDevices, type Account } from "./accounts.js";
@@ -201,10 +202,46 @@ async function sha256Hex(s: string): Promise<string> {
 }
 
 /** Tarayıcıya gösterilecek kod ve çereze konacak gizli değer. */
-export async function startAppLogin(kv: Kv): Promise<{ code: string; secret: string }> {
+/** "Chrome · Windows" gibi kısa ad. */
+export function agentOf(req: Request): string {
+  const ua = req.headers.get("user-agent") ?? "";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
+  return [browser, os].filter(Boolean).join(" · ");
+}
+
+/** Başlık değeri: URL kodluysa çözülür, kısaltılır; boşsa yok. */
+function geo(req: Request, name: string): string | undefined {
+  const raw = req.headers.get(name);
+  if (!raw) return undefined;
+  let v = raw;
+  try {
+    v = decodeURIComponent(raw);
+  } catch {
+    // Bozuk kodlama: olduğu gibi.
+  }
+  v = v.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 64);
+  return v || undefined;
+}
+
+/**
+ * İsteğin yaklaşık yeri ve tarayıcısı. Yer, Vercel'in IP'den çıkardığı başlıklardan gelir (yerelde
+ * yoktur); IP adresinin kendisi alınmaz.
+ */
+export function loginFrom(req: Request, now: number): LoginFrom {
+  return {
+    city: geo(req, "x-vercel-ip-city"),
+    region: geo(req, "x-vercel-ip-country-region"),
+    country: geo(req, "x-vercel-ip-country"),
+    agent: agentOf(req),
+    at: now,
+  };
+}
+
+export async function startAppLogin(kv: Kv, from?: LoginFrom): Promise<{ code: string; secret: string }> {
   const code = newCode();
   const secret = randomToken();
-  const v: AppLogin = { secret: await sha256Hex(secret), account: null };
+  const v: AppLogin = { secret: await sha256Hex(secret), account: null, ...(from ? { from } : {}) };
   await kv.set(appLoginKey(code), v, { ex: LINK_TTL });
   return { code, secret };
 }

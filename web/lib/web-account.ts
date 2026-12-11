@@ -78,6 +78,8 @@ import {
   resolveProof,
   safeNext,
   startAppLogin,
+  agentOf,
+  loginFrom,
   type Proof,
 } from "./web-auth.js";
 
@@ -157,14 +159,6 @@ const loginOptions = (c: Ctx, extra: Partial<LoginOptions> = {}): LoginOptions =
   ...extra,
 });
 
-/** "Chrome · Windows" gibi kısa ad. */
-function agentOf(req: Request): string {
-  const ua = req.headers.get("user-agent") ?? "";
-  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
-  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
-  return [browser, os].filter(Boolean).join(" · ");
-}
-
 /** Oturumu açar (aynı hesapsa yeniler) ve dönüş adresine gider. */
 async function signIn(c: Ctx, accountId: string): Promise<Response> {
   const set: string[] = [clearCookie(NEXT), clearCookie(SIGNUP)];
@@ -242,7 +236,7 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       return html(loginPage(loginOptions(c, { again: true })));
 
     case "applogin": {
-      const { code, secret } = await startAppLogin(c.kv);
+      const { code, secret } = await startAppLogin(c.kv, loginFrom(c.req, c.now));
       const nonce = newNonce();
       return withCookies(html(appLoginPage({ lang: c.lang, origin: c.origin, me: c.me, code, nonce }), 200, nonce), [
         setCookie(APPLOGIN, secret, 600),

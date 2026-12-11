@@ -114,6 +114,17 @@ export interface AppLogin {
   /** Tarayıcının çerezindeki gizli değerin özeti: kodu gören başkası oturumu alamasın. */
   secret: string;
   account: string | null;
+  /** Kodu isteyen tarayıcı: onaylarken uygulamada gösterilir (oltalamaya karşı). IP saklanmaz. */
+  from?: LoginFrom;
+}
+
+/** Kodu isteyen tarayıcının yaklaşık yeri (IP'den, Vercel'in başlıkları) ve adı. */
+export interface LoginFrom {
+  city?: string;
+  region?: string;
+  country?: string;
+  agent: string;
+  at: number;
 }
 export const appLoginKey = (code: string) => `applogin:${code}`;
 
@@ -138,6 +149,7 @@ export const ACCOUNT_ACTIONS = [
   "pair.approve",
   "link.start",
   "link.status",
+  "weblogin.peek",
   "weblogin.approve",
   "invite.attach",
   "friends.list",
@@ -219,7 +231,10 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
   }
 
   if (p.action.startsWith("pair.")) return pair(p, me, { db: d, kv });
-  if (p.action.startsWith("link.") || p.action === "weblogin.approve") return link(p, me, { db: d, kv });
+  if (p.action.startsWith("link.") || p.action.startsWith("weblogin.")) {
+    if (me && limit && !(await limit("weblogin", me.id))) return fail("rate_limited", 429);
+    return link(p, me, { db: d, kv });
+  }
   if (p.action === "invite.attach") {
     const r = await attachInvite(kv, me?.id ?? null, p.code, p.owner, p.listed);
     if (r !== "ok") return fail(r, r === "not_found" ? 404 : r === "forbidden" ? 403 : r === "too_many" ? 409 : 400);
@@ -481,6 +496,16 @@ async function link(p: Payload, me: Account | null, { db: d, kv }: Deps): Promis
       await kv.del(linkDeviceKey(p.device));
       const a = await accountByDevice(d, p.device);
       return ok(a ? { status: "done", ...(await withDevices(d, a, p.device)) } : { status: "expired" });
+    }
+
+    // Onaydan önce: kodu isteyen tarayıcının yeri ve adı. Hiçbir şeyi değiştirmez.
+    case "weblogin.peek": {
+      if (!me) return fail("no_account", 404);
+      const code = normalizeCode(typeof p.code === "string" ? p.code : null);
+      const v = code ? await kv.get<AppLogin>(appLoginKey(code)) : null;
+      if (!code || !v || v.account) return fail("bad_code", 404);
+      const f = v.from;
+      return ok({ city: f?.city ?? null, region: f?.region ?? null, country: f?.country ?? null, agent: f?.agent ?? "", at: f?.at ?? null });
     }
 
     case "weblogin.approve": {
