@@ -39,7 +39,7 @@ export function html(body: string, status = 200, nonce?: string): Response {
       "referrer-policy": "no-referrer",
       "content-security-policy": `default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; ${
         nonce ? `script-src 'nonce-${nonce}'; ` : ""
-      }connect-src 'self'; base-uri 'none'; form-action 'self'`,
+      }connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
     },
   });
 }
