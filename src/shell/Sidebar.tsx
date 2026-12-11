@@ -135,7 +135,7 @@ function WorldRow({ instance }: { instance: Instance }) {
       status={status === "stopped" ? null : status}
       thumb={
         instance.cover ? (
-          <img src={mediaUrl(`thumb/${instance.id}`, instance.cover.version)} alt="" draggable={false} />
+          <img src={mediaUrl(`thumb/${instance.id}`, instance.cover.version)} alt="" className={styles.cover} draggable={false} />
         ) : (
           <LoaderLogo kind={instance.loader} size={20} />
         )
@@ -157,7 +157,7 @@ function JoinedRow({ view }: { view: JoinedView }) {
       friend
       thumb={
         view.world.cover ? (
-          <img src={mediaUrl(`joinedthumb/${view.world.id}`, view.world.cover.version)} alt="" draggable={false} />
+          <img src={mediaUrl(`joinedthumb/${view.world.id}`, view.world.cover.version)} alt="" className={styles.cover} draggable={false} />
         ) : (
           <LoaderLogo kind={view.world.loader} size={20} />
         )

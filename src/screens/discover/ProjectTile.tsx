@@ -85,7 +85,9 @@ export const ProjectTile = memo(function ProjectTile({
         <TileArt hit={hit} plugin={plugin} />
         {hit.image && (
           <span className={styles.tileIcon}>
-            <ModIcon icon={hit.icon} plugin={plugin} size={34} />
+            <span className={styles.tileIconRing}>
+              <ModIcon icon={hit.icon} plugin={plugin} size={34} />
+            </span>
           </span>
         )}
         {installed && (

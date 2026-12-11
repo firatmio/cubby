@@ -694,6 +694,7 @@
 }
 
 .tileMain {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -755,12 +756,23 @@
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
 
-/* Görselli kutucukta ikon, görselin sol alt köşesine biner. */
+/* Görselli kutucukta ikon, görselin sol alt köşesinin içinde durur: başlıkların hepsi aynı hizada
+   kalır (görselsiz kutucukta ikon zaten ortada). Katman görselle aynı oranda, onun üstünde. */
 .tileIcon {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 1;
-  align-self: flex-start;
-  margin: -22px 0 -6px 10px;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16 / 10;
+  padding: 8px;
+  pointer-events: none;
+}
+
+.tileIconRing {
+  display: flex;
   padding: 3px;
   border-radius: 13px;
   background: rgb(28, 28, 28);
