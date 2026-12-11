@@ -122,11 +122,20 @@ function AddFriend({ own, onDone }: { own: string; onDone: () => void }) {
       <div className={styles.hint}>{hint}</div>
       {note && <p className={styles.ok}>{note}</p>}
       {error && <p className={styles.bad}>{error}</p>}
-      <div className={styles.linkRow}>
-        <Button size="sm" variant="ghost" icon={copied ? Check : Link2} onClick={copyLink}>
+      <div className={styles.or} aria-hidden>
+        {t.or}
+      </div>
+      <div className={styles.linkBox}>
+        <span className={styles.linkIcon} aria-hidden>
+          <Link2 size={18} />
+        </span>
+        <span className={styles.linkText}>
+          <span className={styles.linkTitle}>{t.linkTitle}</span>
+          <span className={styles.dim}>{t.linkText}</span>
+        </span>
+        <Button size="sm" icon={copied ? Check : undefined} className={styles.linkCopy} onClick={copyLink}>
           {copied ? t.linkCopied : t.copyLink}
         </Button>
-        <span className={styles.dim}>{t.linkText}</span>
       </div>
     </section>
   );
