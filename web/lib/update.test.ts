@@ -7,6 +7,8 @@ import {
   latestInstallerRelease,
   parseVersion,
   pickRelease,
+  setupUiAssets,
+  setupUiBody,
   updateBody,
   type GhRelease,
 } from "./update.js";
@@ -118,5 +120,26 @@ describe("indiricinin son sürümü (/api/latest)", () => {
     expect(await fetchSignature(rel("v0.2.0"))).toBeNull();
     // Sürümde .sig hiç yoksa istek bile atılmaz.
     expect(await fetchSignature(rel("v0.2.0", false, { assets: [rel("v0.2.0").assets[0]] }))).toBeNull();
+  });
+});
+
+describe("arayüzlü kurulum (/api/setup-ui)", () => {
+  const ui = (assets: GhRelease["assets"]) => rel("installer", false, { assets });
+  const exe = { id: 4242, name: "CubbySetupUI.exe", browser_download_url: "https://github.com/firatmio/cubby/releases/download/installer/CubbySetupUI.exe", size: 1_800_000 };
+  const sig = { name: "CubbySetupUI.exe.sig", browser_download_url: "https://github.com/firatmio/cubby/releases/download/installer/CubbySetupUI.exe.sig" };
+  const stub = { name: "CubbySetup.exe", browser_download_url: "https://github.com/firatmio/cubby/releases/download/installer/CubbySetup.exe" };
+
+  test("yalnız tam adlı program ve imzası seçilir", () => {
+    expect(setupUiAssets(ui([stub, exe, sig]))).toEqual({ exe, sig });
+    expect(setupUiAssets(ui([stub, exe]))).toBeNull();
+    expect(setupUiAssets(ui([stub, sig]))).toBeNull();
+    expect(setupUiAssets(ui([{ ...exe, name: "cubbysetupui.exe.zip" }, sig]))).toBeNull();
+  });
+
+  test("yanıt: sürüm ekin kimliği, indiricinin kabul ettiği karakterlerle", () => {
+    const body = setupUiBody(exe, " imza\n");
+    expect(body).toEqual({ version: "ui-4242", url: exe.browser_download_url, signature: "imza", size: 1_800_000 });
+    expect(body.version).toMatch(/^[A-Za-z0-9.-]{1,40}$/);
+    expect(body.url.startsWith("https://github.com/firatmio/cubby/releases/download/")).toBe(true);
   });
 });

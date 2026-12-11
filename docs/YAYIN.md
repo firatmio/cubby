@@ -50,26 +50,41 @@ Komut sırasıyla:
 
 Uç 5 dakika önbelleklidir; kurulu uygulamalar açılıştan 20 sn sonra ve 6 saatte bir bakar.
 
-## İndirici kurulum (CubbySetup.exe)
+## İndirici kurulum (CubbySetup.exe ve CubbySetupUI.exe)
 
-Sitedeki indirme düğmesi (`/download/windows`) her zaman aynı küçük dosyayı verir: `installer/`'dan
-derlenen `CubbySetup.exe`, GitHub'da `installer` etiketli sürümde durur. Çalışınca sitenin
-`/api/latest` ucundan son sürümü öğrenir, kurulumu indirir, güncelleme anahtarıyla imzasını doğrular
-ve başlatır. Windows SmartScreen'in "bilinmeyen yayımcı" itibarı bu tek dosyada birikir; Cubby'nin
-yeni sürümleri onu sıfırlamaz. Tam kurulum dosyası `/download/windows/full`'da durur.
+Sitedeki indirme düğmesi (`/download/windows`) her zaman aynı küçük dosyayı verir. Kurulum iki
+aşamalıdır; iki dosya da GitHub'da `installer` etiketli sürümde durur:
+
+1. `CubbySetup.exe` (sabit indirici): sitenin `/api/setup-ui` ucundan arayüz programını öğrenir,
+   indirir, güncelleme anahtarıyla imzasını doğrular ve çalıştırır. Hızlı bağlantıda hiç pencere
+   açmaz. Windows SmartScreen'in "bilinmeyen yayımcı" itibarı bu dosyada birikir.
+2. `CubbySetupUI.exe` (Cubby'nin kendi kurulum ekranları): `/api/latest`'ten son sürümü indirir,
+   doğrular, NSIS kurulumunu sessizce (`/S`) çalıştırır, Cubby'yi açar. Cubby açıksa kapatılmasını
+   bekler (kendisi kapatmaz). Tarayıcıdan inmediği için SmartScreen ona bakmaz; istendiği kadar
+   değiştirilebilir.
+
+Tam kurulum dosyası `/download/windows/full`'da durur.
 
 ```powershell
-bun run release:installer --dry   # yalnız derler
-bun run release:installer         # derler ve installer sürümüne yükler
+bun run release:setup-ui --dry   # arayüzü derler ve imzalar, yüklemez
+bun run release:setup-ui         # derler, imzalar, .sig'iyle installer sürümüne yükler
+bun run release:setup --dry      # sabit indiriciyi derler, yüklemez
+bun run release:setup            # sabit indiriciyi derler ve yükler
 ```
 
-- Yalnız indirici değiştiğinde çalıştır: dosya her değiştiğinde (yeniden derleme dahil) itibar sıfırlanır.
-- İlk yayında sıra: önce `release:installer`, sonra site yayını (yoksa düğme boş dosyaya gider).
-- Yükledikten sonra bir kez: dosyayı Microsoft Security Intelligence'ın dosya gönderme sayfasına
-  "Software developer" seçeneğiyle gönder ve SmartScreen uyarısının kaldırılmasını iste. Dosya
-  değişmediği sürece bunu tekrarlamak gerekmez.
-- Yerel deneme (yalnız hata ayıklama derlemesi): `CUBBY_SETUP_ENDPOINT` ve `CUBBY_SETUP_ALLOW` ile
-  indirici yerel bir uca yönlendirilebilir; yayın derlemesinde adresler sabittir.
+- `release:setup-ui`: arayüzdeki her değişiklikte çalıştırılabilir; site 5 dk içinde yenisini verir.
+- `release:setup`: yalnız indiricinin kendisi ya da sabitleri (uç adresi, açık anahtar, izinli indirme
+  yeri) değiştiğinde. Dosya her değiştiğinde (yeniden derleme dahil) itibar sıfırlanır.
+- İlk yayında sıra: `release:setup-ui`, `release:setup`, sonra site yayını (yoksa düğme boş dosyaya
+  gider).
+- Yükledikten sonra bir kez: `CubbySetup.exe`'yi Microsoft Security Intelligence'ın dosya gönderme
+  sayfasına "Software developer" seçeneğiyle gönder ve SmartScreen uyarısının kaldırılmasını iste.
+  Dosya değişmediği sürece bunu tekrarlamak gerekmez.
+- Yerel deneme (yalnız hata ayıklama derlemesi; yayın derlemesinde adresler ve anahtar sabittir):
+  `CUBBY_SETUP_UI_ENDPOINT`, `CUBBY_SETUP_ENDPOINT`, `CUBBY_SETUP_ALLOW` ve `CUBBY_SETUP_PUBKEY`
+  ile iki aşama yerel bir uca ve test anahtarına yönlendirilebilir. `cargo run --example fake_setup`
+  hiçbir şey kurmayan sahte bir kurulum verir; `CubbySetupUI.exe --render-screens <klasör>` ekranları
+  PNG'ye yazar.
 
 ## Kanallar
 

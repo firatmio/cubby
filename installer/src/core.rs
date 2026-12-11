@@ -1,4 +1,4 @@
-//! İndiricinin saf kısmı: sitenin yanıtını ayrıştırma, indirme adresinin izni, imza doğrulama ve
+//! Kurulumun saf kısmı (iki aşamada ortak): sitenin yanıtını ayrıştırma, indirme adresinin izni, imza doğrulama ve
 //! metinler. Pencere ve ağ yok; her platformda test edilir.
 
 use base64::Engine;
@@ -6,8 +6,10 @@ use base64::engine::general_purpose::STANDARD;
 use minisign_verify::{PublicKey, Signature};
 use serde::Deserialize;
 
-/// Son sürümü soran uç (sitede `web/api/latest.ts`).
-pub const ENDPOINT: &str = "https://cubby.quacomes.com/api/latest";
+/// 1. aşamanın sorduğu uç: arayüzlü kurulum programı (sitede `web/api/setup-ui.ts`).
+pub const SETUP_UI_ENDPOINT: &str = "https://cubby.quacomes.com/api/setup-ui";
+/// 2. aşamanın sorduğu uç: Cubby'nin son sürümü (sitede `web/api/latest.ts`).
+pub const LATEST_ENDPOINT: &str = "https://cubby.quacomes.com/api/latest";
 /// Kurulum yalnız buradan indirilir: Cubby'nin GitHub sürümleri.
 pub const ALLOWED_PREFIX: &str = "https://github.com/firatmio/cubby/releases/download/";
 /// Tam kurulum dosyası (indirici çalışmazsa elle indirmek için).
@@ -66,9 +68,9 @@ pub fn verify(data: &[u8], signature: &str, pubkey: &str) -> Result<(), Problem>
         .map_err(|_| Problem::BadSignature)
 }
 
-/// İndirilen kurulumun dosya adı (sürüm `parse_latest`'te denetlendi).
-pub fn file_name(l: &Latest) -> String {
-    format!("Cubby-{}-setup.exe", l.version)
+/// İndirilen dosyanın adı: `<önek>-<sürüm>.exe` (sürüm `parse_latest`'te denetlendi).
+pub fn file_name(prefix: &str, l: &Latest) -> String {
+    format!("{prefix}-{}.exe", l.version)
 }
 
 /// Pencerelerdeki metinler.
@@ -87,8 +89,8 @@ pub struct Texts {
 
 const TR: Texts = Texts {
     title: "Cubby",
-    asking: "Cubby'nin son sürümü aranıyor…",
-    downloading: "Cubby indiriliyor…",
+    asking: "Cubby kurulumu hazırlanıyor…",
+    downloading: "Cubby kurulumu indiriliyor…",
     verifying: "İndirilen dosya doğrulanıyor…",
     offline: "İnternete bağlanılamadı. Bağlantını kontrol edip tekrar dene.",
     server: "Cubby'nin sunucusu şu an yanıt vermiyor. Biraz sonra tekrar dene.",
@@ -100,8 +102,8 @@ const TR: Texts = Texts {
 
 const EN: Texts = Texts {
     title: "Cubby",
-    asking: "Looking for the latest Cubby…",
-    downloading: "Downloading Cubby…",
+    asking: "Getting Cubby setup ready…",
+    downloading: "Downloading Cubby setup…",
     verifying: "Checking the downloaded file…",
     offline: "Couldn't connect to the internet. Check your connection and try again.",
     server: "Cubby's server isn't responding right now. Try again in a moment.",
@@ -156,7 +158,7 @@ mod tests {
         let l = parse_latest(&body(&url), ALLOWED_PREFIX).unwrap();
         assert_eq!(l.version, "0.2.0-beta.9");
         assert_eq!(l.size, 6850511);
-        assert_eq!(file_name(&l), "Cubby-0.2.0-beta.9-setup.exe");
+        assert_eq!(file_name("Cubby-setup", &l), "Cubby-setup-0.2.0-beta.9.exe");
     }
 
     #[test]

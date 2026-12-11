@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "release": "bun scripts/release.ts",
-    "release:installer": "bun scripts/release-installer.ts",
+    "release:setup": "bun scripts/release-setup.ts",
+    "release:setup-ui": "bun scripts/release-setup.ts --ui",
     "ci": "bun scripts/ci.ts",
     "build:companion": "bun scripts/build-companion.ts",
     "build": "tsc && vite build",

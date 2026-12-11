@@ -3,6 +3,7 @@
 export const REPO = "firatmio/cubby";
 
 export interface GhAsset {
+  id?: number;
   name: string;
   browser_download_url: string;
   size?: number;
@@ -75,7 +76,11 @@ export function latestInstallerRelease(releases: GhRelease[]): GhRelease | null 
 /** Kurulum dosyasının minisign imzası (`.sig` içeriği); inmezse null. */
 export async function fetchSignature(r: GhRelease): Promise<string | null> {
   const sig = installerAssets(r)?.sig;
-  if (!sig) return null;
+  return sig ? fetchSigText(sig) : null;
+}
+
+/** Bir `.sig` ekinin içeriği; inmezse null. */
+export async function fetchSigText(sig: GhAsset): Promise<string | null> {
   try {
     const res = await fetch(sig.browser_download_url, { headers: { "user-agent": "cubby-update" } });
     return res.ok ? (await res.text()).trim() : null;
@@ -89,6 +94,31 @@ export function latestBody(r: GhRelease, signature: string) {
   const exe = installerAssets(r)!.exe;
   return {
     version: r.tag_name.replace(/^v/i, ""),
+    url: exe.browser_download_url,
+    signature: signature.trim(),
+    size: exe.size ?? 0,
+  };
+}
+
+/** İndiricinin durduğu sabit GitHub sürümü (`CubbySetup.exe` ve arayüzü). */
+export const SETUP_TAG = "installer";
+/** 2. aşama: Cubby'nin kendi arayüzüyle kurulum. Güncelleme anahtarıyla imzalı. */
+export const SETUP_UI_NAME = "CubbySetupUI.exe";
+
+/** `installer` sürümündeki arayüz programı ve imzası. */
+export function setupUiAssets(r: GhRelease): { exe: GhAsset; sig: GhAsset } | null {
+  const exe = r.assets.find((a) => a.name === SETUP_UI_NAME);
+  const sig = r.assets.find((a) => a.name === `${SETUP_UI_NAME}.sig`);
+  return exe && sig ? { exe, sig } : null;
+}
+
+/**
+ * `/api/setup-ui` yanıtı: sabit indirici bununla arayüz programını indirip doğrular. Sürüm adı ekin
+ * kimliği: her yüklemede değişir, geçici dosya adı da böylece eskisiyle karışmaz.
+ */
+export function setupUiBody(exe: GhAsset, signature: string) {
+  return {
+    version: `ui-${exe.id ?? 0}`,
     url: exe.browser_download_url,
     signature: signature.trim(),
     size: exe.size ?? 0,

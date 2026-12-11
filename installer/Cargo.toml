@@ -1,16 +1,26 @@
 [package]
 name = "cubby-setup"
 version = "1.0.0"
-description = "Cubby indirici kurulum: son sürümü indirir, imzasını doğrular, kurulumu başlatır"
+description = "Cubby kurulumu: sabit indirici ve Cubby arayüzlü kurulum"
 authors = ["firatmio"]
 edition = "2024"
 license = "GPL-3.0-only"
 publish = false
 build = "build.rs"
 
+[lib]
+name = "cubby_setup"
+path = "src/lib.rs"
+
+# 1. aşama: sitedeki sabit dosya (değişirse SmartScreen itibarı sıfırlanır).
 [[bin]]
 name = "CubbySetup"
-path = "src/main.rs"
+path = "src/bin/setup.rs"
+
+# 2. aşama: Cubby'nin kendi arayüzüyle kurulum (imzalı, istenildiği kadar değişebilir).
+[[bin]]
+name = "CubbySetupUI"
+path = "src/bin/ui/main.rs"
 
 [dependencies]
 base64 = "0.22"
@@ -20,6 +30,30 @@ serde_json = "1"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [target.'cfg(windows)'.dependencies]
+windows-numerics = "0.2"
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Imaging",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Controls",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Globalization",
