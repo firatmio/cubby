@@ -69,9 +69,22 @@
   transition: transform 0.9s ease;
 }
 
+/* Piksel hale: bulanıklaştırılmaz, yavaşça nabız atar. */
 .art :global(.glow) {
-  filter: blur(9px);
-  opacity: 0.4;
+  opacity: 0.75;
+  animation: emblemGlow 3s ease-in-out infinite;
+}
+
+@keyframes emblemGlow {
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art :global(.glow) {
+    animation: none;
+  }
 }
 
 /* ---- Vitrin ---- */

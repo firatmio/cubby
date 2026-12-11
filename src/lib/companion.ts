@@ -171,7 +171,8 @@ function swatchAsset(def: ColorDef): string {
 function trophyAsset(id: string, tier: number): string {
   const t = TROPHIES.find((x) => x.id === id);
   const k = key("trophy", id, tier);
-  if (t) void svgAsset(k, trophyArt(t, tier), 96);
+  // 108 = 36 piksellik ızgaranın tam 3 katı: pikseller oyunda eşit boyda kalır.
+  if (t) void svgAsset(k, trophyArt(t, tier), 108);
   return k;
 }
 

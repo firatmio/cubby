@@ -2,6 +2,10 @@
  * Amblemlerin tanımları: dereceler, şekiller, piksel motifler, kupalar ve özel rozetler. Bir amblemi
  * değiştirmek için yalnız bu dosyaya dokunulur; çizim `emblems.ts`'te.
  *
+ * Amblemler Minecraft eşyası gibi tek bir piksel ızgarasıdır (`GRID`, 36×43). Şekil ızgarada bir
+ * maske, kenar ve zemin ondan hesaplanır; motif ortaya basılır, dış hattı ve gölgesi kendiliğinden
+ * eklenir.
+ *
  * Elle çizilmiş görsel: SVG'yi `public/emblems/` altına koy ve tanımın `art` alanına yaz. Kupalarda
  * `art` dereceye göre bir dizidir (`art: [, , "/emblems/miner-3.svg"]` yalnız Altın'ı değiştirir); özel
  * rozette tek dosyadır. Görselin oranı 120×144 olmalı (kendi çizimimizle aynı).
@@ -55,116 +59,340 @@ export const TIERS: Tier[] = [
   },
 ];
 
-/** (60,66) merkezli düzgün çokgen ya da yıldız; viewBox 0 0 120 144. */
-function poly(n: number, r: number, rot: number): string {
-  const p: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = ((rot - 90 + (i * 360) / n) * Math.PI) / 180;
-    p.push(`${(60 + r * Math.cos(a)).toFixed(1)} ${(66 + r * Math.sin(a)).toFixed(1)}`);
+/** Piksel ızgarası: genişlik, yükseklik ve şekillerin merkezi. */
+export const GRID = { w: 36, h: 43, cx: 18, cy: 19.5 } as const;
+const { cx: CX, cy: CY } = GRID;
+/** 120×144 eski koordinatlardan ızgaraya (1 piksel = 10/3 birim). */
+const U = 10 / 3;
+
+/** Nokta çokgenin içinde mi (çift-tek kuralı). */
+export function inPoly(px: number, py: number, pts: number[][]): boolean {
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) ins = !ins;
   }
-  return `M${p.join(" L")} Z`;
+  return ins;
 }
-function star(n: number, r1: number, r2: number): string {
-  const p: string[] = [];
-  for (let i = 0; i < n * 2; i++) {
+const regular = (n: number, r: number, rot: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = ((rot - 90 + (i * 360) / n) * Math.PI) / 180;
+    return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+  });
+const starPts = (n: number, r1: number, r2: number) =>
+  Array.from({ length: n * 2 }, (_, i) => {
     const r = i % 2 ? r2 : r1;
     const a = ((-90 + (i * 180) / n) * Math.PI) / 180;
-    p.push(`${(60 + r * Math.cos(a)).toFixed(1)} ${(66 + r * Math.sin(a)).toFixed(1)}`);
-  }
-  return `M${p.join(" L")} Z`;
-}
+    return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+  });
+const scaled = (pts: number[][]) => pts.map(([x, y]) => [x / U, y / U]);
+const poly = (pts: number[][]) => (x: number, y: number) => inPoly(x, y, pts);
 
-/** Amblemin dış hatları (SVG yolu, 120×144 içinde). */
+/** Amblemin dış hattı: ızgarada (piksel merkezi) içeride mi. */
+export type Shape = (x: number, y: number) => boolean;
+
 export const SHAPES = {
-  shield: "M60 12 L104 24 V62 C104 92 84 112 60 124 C36 112 16 92 16 62 V24 Z",
-  kite: "M60 8 L102 28 L96 80 L60 126 L24 80 L18 28 Z",
-  oct: poly(8, 53, 22.5),
-  arch: "M20 120 V64 A40 40 0 0 1 100 64 V120 Z",
-  circle: "M60 16 A50 50 0 1 1 59.99 16 Z",
-  house: "M60 10 L108 52 V122 H12 V52 Z",
-  crest: "M60 10 L106 34 L94 104 L60 124 L26 104 L14 34 Z",
-  hex: poly(6, 55, 0),
-  rosette: star(18, 55, 48),
-  roundsq: "M36 18 H84 A22 22 0 0 1 106 40 V92 A22 22 0 0 1 84 114 H36 A22 22 0 0 1 14 92 V40 A22 22 0 0 1 36 18 Z",
-  flake: star(12, 56, 44),
-} as const;
+  shield: (x, y) => {
+    const dx = Math.abs(x - CX);
+    if (y > 35 || y < 5.2 + (dx / 13) * 1.6) return false;
+    if (y <= 20) return dx <= 13;
+    const t = (y - 20) / 15;
+    return dx <= 13 * Math.sqrt(Math.max(0, 1 - t * t)) * (1 - t * 0.25);
+  },
+  kite: poly(scaled([[60, 10], [102, 28], [96, 80], [60, 124], [24, 80], [18, 28]])),
+  oct: poly(regular(8, 15, 22.5)),
+  arch: (x, y) => y <= 35.5 && x >= 5.5 && x <= 30.5 && (y >= 19 || Math.hypot(x - CX, y - 19) <= 12.5),
+  circle: (x, y) => Math.hypot(x - CX, y - CY) <= 14,
+  house: poly(scaled([[60, 12], [106, 52], [106, 120], [14, 120], [14, 52]])),
+  crest: poly(scaled([[60, 10], [106, 34], [94, 104], [60, 124], [26, 104], [14, 34]])),
+  hex: poly(regular(6, 15.5, 0)),
+  rosette: poly(starPts(12, 15.5, 13)),
+  roundsq: (x, y) => {
+    const dx = Math.abs(x - CX);
+    const dy = Math.abs(y - CY);
+    if (dx > 13 || dy > 13) return false;
+    return dx <= 8 || dy <= 8 || Math.hypot(dx - 8, dy - 8) <= 5;
+  },
+  flake: poly(starPts(6, 16, 12.5)),
+} satisfies Record<string, Shape>;
 export type ShapeName = keyof typeof SHAPES;
 
 /**
  * Piksel motifler: her satır bir piksel sırası, harf renk anahtarı, "." boş. `tier` varsa motif
- * dereceye göre renk değiştirir (taş kazma, elmas kazma…). `size` piksel boyu (varsayılan 5.1).
+ * dereceye göre renk değiştirir (taş kazma, elmas kazma…). Her renk bölgesinin sol üstü açılır, sağ
+ * altı koyulur; `flat` motif tonlarını kendisi taşır (yumurta) ve bu gölgeleme yapılmaz.
  */
 export interface Motif {
   px: string[];
   colors: Record<string, string>;
   tier?: Record<string, string>[];
-  size?: number;
+  flat?: boolean;
 }
 
 export const MOTIFS = {
   pick: {
-    px: ["....kkkk....", "..kkddddkk..", ".kd..ww..dk.", ".k...ww...k.", ".....ww.....", ".....ww.....", ".....ww.....", ".....ww.....", ".....ww.....", ".....WW....."],
-    colors: { k: "#7ff3e6", d: "#1fb3a8", w: "#a87442", W: "#5e3d1d" },
+    px: [
+      "....mmmmmmm....",
+      "..mmmmmmmmmmm..",
+      ".mmmm.mwm.mmmm.",
+      "mmm...www...mmm",
+      "mm....www....mm",
+      "m.....www.....m",
+      "......www......",
+      "......ggg......",
+      "......www......",
+      "......www......",
+      "......ggg......",
+      "......www......",
+      "......www......",
+      "......eee......",
+    ],
+    colors: { m: "#4fe0d6", w: "#b07a45", g: "#6b4527", e: "#8a8a8a" },
     tier: [
-      { k: "#b5b5b5", d: "#6d6d6d" },
-      { k: "#f4f4f4", d: "#a9b0b6" },
-      { k: "#ffe27a", d: "#d9a32a" },
-      { k: "#8ff5ea", d: "#1fb3a8" },
-      { k: "#6e6472", d: "#3a323d" },
+      { m: "#9a9a9a" },
+      { m: "#e6e9ec" },
+      { m: "#f5c842" },
+      { m: "#4fe0d6" },
+      { m: "#4a3f52" },
     ],
   },
   sword: {
-    px: ["..........SS", ".........SsS", "........SsS.", ".......SsS..", "......SsS...", "..g..SsS....", "...gsS......", "....G.......", "...w.g......", "..w...g.....", ".w..........", "W..........."],
-    colors: { S: "#1fb3a8", s: "#bff8f2", g: "#f2c94c", G: "#b8862b", w: "#a87442", W: "#5e3d1d" },
+    px: [
+      "...............mm",
+      "..............mmm",
+      ".............mmm.",
+      "............mmm..",
+      "...........mmm...",
+      "..........mmm....",
+      ".........mmm.....",
+      "........mmm......",
+      "..gg...mmm.......",
+      "...gg.mmm........",
+      "....gg...........",
+      ".....gg..........",
+      ".....wwg.........",
+      "....ww.gg........",
+      "...ww...gg.......",
+      "ppww.............",
+      "ppp..............",
+    ],
+    colors: { m: "#4fe0d6", g: "#f2c94c", w: "#8a5a32", p: "#f2c94c" },
     tier: [
-      { S: "#6d6d6d", s: "#c4c4c4" },
-      { S: "#9aa3aa", s: "#ffffff" },
-      { S: "#d9a32a", s: "#fff1a0" },
-      { S: "#1fb3a8", s: "#bff8f2" },
-      { S: "#3a323d", s: "#8a7f90" },
+      { m: "#9a9a9a" },
+      { m: "#e6e9ec" },
+      { m: "#f5c842", g: "#c9d1d9", p: "#c9d1d9" },
+      { m: "#4fe0d6" },
+      { m: "#4a3f52" },
     ],
   },
+  compass: {
+    px: [
+      ".......ggg.......",
+      "....ggggggggg....",
+      "...gggffrffggg...",
+      "..gggfffrfffggg..",
+      ".gggfffrrrfffggg.",
+      ".ggffffrrrffffgg.",
+      ".gfffffrrrfffffg.",
+      "ggfffffrrrfffffgg",
+      "ggtfffffcffffftgg",
+      "ggfffffwwwfffffgg",
+      ".gfffffwwwfffffg.",
+      ".ggffffwwwffffgg.",
+      ".gggfffwwwfffggg.",
+      "..gggfffwfffggg..",
+      "...gggffwffggg...",
+      "....ggggggggg....",
+      ".......ggg.......",
+    ],
+    colors: { g: "#e0ad44", f: "#2c4a34", r: "#ff5a5f", w: "#e8edf2", c: "#ffe9a0", t: "#8fb39a" },
+  },
   egg: {
-    px: ["....bbbb....", "...bhbbbb...", "..bhbbbpbb..", "..bbbbbbbb..", ".bbbpbbbbbb.", ".bhbbbbbpbb.", ".bbbbbbbbbb.", ".bbbbpbbbbb.", ".bpbbbbbbpb.", "..bbbbbbbb..", "..bbbpbbbb..", "....bbbb...."],
-    colors: { b: "#140b22", p: "#c27bff", h: "#4a2d70" },
+    px: [
+      "...............",
+      "...............",
+      ".....hhllb.....",
+      "....hhlllbb....",
+      "...hwllllbbb...",
+      "..hwwlllbqbbb..",
+      "..hhllllbbbbb..",
+      "..hlpllbbbbbb..",
+      ".hplpllbbbbbbd.",
+      ".lplllqbbbbbbd.",
+      ".qllpbbbpbbbdd.",
+      ".llllbbbbbbbqd.",
+      ".lllbbbbbbbddd.",
+      ".lllbbbbbpdqdd.",
+      ".llbbbbbbddddq.",
+      "..pbbpbbbdddd..",
+      "...bbbbbpddd...",
+      "....bbbbddd....",
+    ],
+    colors: { h: "#8a5fd0", l: "#56338f", b: "#341d5c", d: "#1d0f36", p: "#b26cff", q: "#f0d0ff", w: "#f3e6ff" },
+    flat: true,
   },
   portal: {
-    px: ["oooooooo", "oqppqppo", "oppqppqo", "oqppppqo", "opqppqpo", "oppqpppo", "oqpppqpo", "oppqppqo", "opqppppo", "oooooooo"],
-    colors: { o: "#100a18", p: "#8b3dff", q: "#dcaaff" },
-  },
-  compass: {
-    px: ["....gggg....", "..ggffffgg..", ".gfffrrfffg.", ".gfffrrfffg.", "gffffrrffffg", "gffffccffffg", "gffffccffffg", "gffffwwffffg", ".gfffwwfffg.", ".gffffffffg.", "..ggffffgg..", "....gggg...."],
-    colors: { g: "#d9a441", f: "#24402d", r: "#e5484d", c: "#ffffff", w: "#c9d1d9" },
+    px: [
+      "ooooooooooooo",
+      "ooooooooooooo",
+      "oopppqppqppoo",
+      "ooqppqpppppoo",
+      "ooqppppppqqoo",
+      "ooppppqqpppoo",
+      "oopqqpppppqoo",
+      "oopppppqpppoo",
+      "ooppqppppqpoo",
+      "ooppppqpqppoo",
+      "oopqpqpppppoo",
+      "ooqppppppqpoo",
+      "ooppppqpqppoo",
+      "oopqpqppppqoo",
+      "ooqppppqpppoo",
+      "ooooooooooooo",
+      "ooooooooooooo",
+    ],
+    colors: { o: "#1f1630", p: "#8a3cff", q: "#e8c4ff" },
   },
   house: {
-    px: [".....rr.....", "....rrrr....", "...rrrrrr...", "..rrrrrrrr..", ".rrrrrrrrrr.", "..wwwwwwww..", "..wyywwyyw..", "..wyywwyyw..", "..wwwddwww..", "..wwwddwww..", "..wwwddwww.."],
-    colors: { r: "#d0603f", w: "#ecc98e", y: "#ffe066", d: "#6b3e1f" },
+    px: [
+      "........r...cc...",
+      ".......rrr..cc...",
+      "......rrrrr.cc...",
+      ".....rrrrrrrcc...",
+      "....rrrrrrrrcc...",
+      "...rrrrrrrrrrr...",
+      "..rrrrrrrrrrrrr..",
+      "rrrrrrrrrrrrrrrrr",
+      "..wwwwwwwwwwwww..",
+      "..wyyywwwwwyyyw..",
+      "..wyyywdddwyyyw..",
+      "..wyyywdddwyyyw..",
+      "..wwwwwdddwwwww..",
+      "..wwwwwdddwwwww..",
+      "..wwwwwdddwwwww..",
+      "..wwwwwdddwwwww..",
+    ],
+    colors: { r: "#d0603f", c: "#8f4a32", w: "#e9c48a", d: "#6b3e1f", y: "#ffe066" },
   },
   moon: {
-    px: ["....yyyy....", "..yyyy......", ".yyyy.......", ".yyy.....*..", "yyyy........", "yyyy........", "yyyy....*...", "yyyyy.......", ".yyyyy....y.", ".yyyyyyyyyy.", "..yyyyyyyy..", "....yyyy...."],
-    colors: { y: "#ffe9a8", "*": "#ffffff" },
+    px: [
+      ".................",
+      ".......y.........",
+      "....yyy........s.",
+      "...yyy...........",
+      "..yyyy...........",
+      ".yyyy............",
+      ".yydy............",
+      ".yyyy........s...",
+      "yyyyyy...........",
+      "yyyydy...........",
+      ".ydyyyy..........",
+      ".yyyyyyy......s..",
+      ".yyyyyyyyy...yy..",
+      "..yyydyyyyyyyy...",
+      "...yyyyyyyysy....",
+      "....yyyyyyyy.....",
+      ".......yy........",
+    ],
+    colors: { y: "#ffe9a8", d: "#e3c873", s: "#ffffff" },
   },
   crown: {
-    px: ["y....y....y", "yy..yyy..yy", "yyyyyyyyyyy", "yyrryyyrryy", "yyyyyyyyyyy", "yyyyyyyyyyy"],
-    size: 5.8,
-    colors: { y: "#ffd44d", r: "#e5484d" },
+    px: [
+      "s......s......s",
+      "yy....yyy....yy",
+      "yyy..yyyyy..yyy",
+      "yyyyyyyyyyyyyyy",
+      "yyyyyyyyyyyyyyy",
+      "yrryyyybyyyyrry",
+      "yrryyybbbyyyrry",
+      "yyyyyyybyyyyyyy",
+      "yyyyyyyyyyyyyyy",
+      "ddddddddddddddd",
+    ],
+    colors: { y: "#ffd44d", d: "#c98f1c", r: "#e5484d", b: "#4aa3ff", s: "#fff6c9" },
   },
   code: {
-    px: ["..c....s.c..", ".c....s...c.", "c....s.....c", ".c..s.....c.", "..cs.....c.."],
-    size: 5.6,
-    colors: { c: "#c6ffd9", s: "#ffffff" },
+    px: [
+      "..........ss.....",
+      "....cc....ssc....",
+      "...cc....ss.cc...",
+      "..cc.....ss..cc..",
+      ".cc.....ss....cc.",
+      "cc......ss.....cc",
+      ".cc.....ss....cc.",
+      "..cc...ss....cc..",
+      "...cc..ss...cc...",
+      "....ccss...cc....",
+      "......ss.........",
+    ],
+    colors: { c: "#9dffc0", s: "#ffffff" },
   },
+  // Çift genişlik (16): rozetin ortası iki pikselin arasında, yıldız tam ortaya oturur.
   star: {
-    px: [".....y.....", ".....y.....", "....yyy....", "yyyyyyyyyyy", ".yyyyyyyyy.", "..yyyyyyy..", "...yyyyy...", "..yyy.yyy..", "..yy...yy..", ".yy.....yy.", ".y.......y."],
-    colors: { y: "#fff3b0" },
+    px: [
+      ".......yy.......",
+      ".......wy.......",
+      "......ywyy......",
+      "......yyyy......",
+      ".....wyyyyy.....",
+      "yyyyyyyyyyyyyyyy",
+      ".yyyyyyyyyyyyyy.",
+      "..yyyyyyyyyyyy..",
+      "...yyyyyyyyyy...",
+      "....yyyyyyyy....",
+      "....yyyyyyyy....",
+      "...yyyyyyyyyy...",
+      "...yyyyyyyyyy...",
+      "..yyyyy..yyyyy..",
+      "..yyy......yyy..",
+      "..y..........y..",
+    ],
+    colors: { y: "#ffd84d", w: "#fff8d0" },
   },
   flask: {
-    px: ["...wwww...", "....ww....", "....ww....", "...w..w...", "..w....w..", ".wggggggw.", "wgglgggggw", "wggggglggw", "wggggggggw", ".wwwwwwww."],
-    colors: { w: "#e8f4ff", g: "#6cc04a", l: "#d6ffbd" },
+    px: [
+      ".....kkkkk.....",
+      ".....kkkkk.....",
+      "......ggg......",
+      "......ggg......",
+      "......ggg......",
+      "......ggg......",
+      "......ggg......",
+      ".....gggg......",
+      "....gggggg.....",
+      "...llllllll....",
+      "..llllllllll...",
+      ".lllllllbllll..",
+      "lllllbllllllll.",
+      "lllllllllllllll",
+      "llllbllllblllll",
+      "lllllllllllllll",
+      "...............",
+    ],
+    colors: { k: "#a06a3a", g: "#cfe6ff", l: "#6cc04a", b: "#d6ffbd" },
   },
   snow: {
-    px: ["w....w....w", ".w...w...w.", "..w..w..w..", "...w.w.w...", "....www....", "wwwwwwwwwww", "....www....", "...w.w.w...", "..w..w..w..", ".w...w...w.", "w....w....w"],
-    colors: { w: "#e6fbff" },
+    px: [
+      "........w........",
+      ".......www.......",
+      "........w........",
+      "...w....w....w...",
+      ".w......w......w.",
+      "..ww....w....ww..",
+      "..w.ww..w..ww.w..",
+      "......wwcww......",
+      ".......ccc.......",
+      "......wwcww......",
+      "..w.ww..w..ww.w..",
+      "..ww....w....ww..",
+      ".w......w......w.",
+      "...w....w....w...",
+      "........w........",
+      ".......www.......",
+      "........w........",
+    ],
+    colors: { w: "#e6fbff", c: "#9fe6ff" },
   },
 } satisfies Record<string, Motif>;
 export type MotifName = keyof typeof MOTIFS;

@@ -6,7 +6,7 @@
 
 import type { Lang } from "./i18n.js";
 import { esc } from "./theme.js";
-import { MOTIFS, SHAPES, SHELF_MAX, SPECIALS, TIERS, TROPHIES, type MotifName, type ShapeName, type SpecialDef, type TrophyDef } from "./emblems-data.js";
+import { GRID, MOTIFS, SHAPES, SHELF_MAX, SPECIALS, TIERS, TROPHIES, type Motif, type MotifName, type ShapeName, type SpecialDef, type TrophyDef } from "./emblems-data.js";
 
 /** Hesabın amblem durumu: kupa değerleri, sahip olduğu özel rozetler, vitrinde seçtikleri (sırayla). */
 export interface EmblemState {
@@ -32,70 +32,292 @@ interface EmblemOptions {
 
 let uid = 0;
 
-function motifSvg(name: MotifName, tier?: number): string {
-  const m = MOTIFS[name] as { px: string[]; colors: Record<string, string>; tier?: Record<string, string>[]; size?: number };
+const { w: W, h: H, cx: CX, cy: CY } = GRID;
+/** Izgaranın bir pikseli 120×144 görünümde kaç birim. */
+const PX = 10 / 3;
+/** Motif dış hattı ve kurdele kenarı. */
+const OUTLINE = "#120d18";
+
+type Cell = { c: string; a?: number } | null;
+type Grid = Cell[][];
+
+const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const toHex = (v: number[]) => `#${v.map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("")}`;
+/** `k < 1` koyulaştırır, `k > 1` beyaza doğru açar. */
+const shade = (c: string, k: number) => toHex(rgb(c).map((v) => (k >= 1 ? v + (255 - v) * (k - 1) : v * k)));
+const mix = (a: string, b: string, t: number) => {
+  const y = rgb(b);
+  return toHex(rgb(a).map((v, i) => v + (y[i] - v) * t));
+};
+/** Her çizimde aynı çıkan sözde rastgele (zemin dokusu). */
+function hash(x: number, y: number, s: number): number {
+  let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+const N8 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
+const N4 = N8.slice(0, 4);
+
+/**
+ * Motifi zeminin ortasına basar: dış hat, sağ-alt gölge, renk bölgelerinin ışığı. Motifin çizili
+ * kısmı şeklin ortasına (`mid`) oturur; boş kenarları hesaba katılmaz.
+ */
+function stamp(g: Grid, m: Motif, tier: number | undefined, fieldDark: string, inField: (x: number, y: number) => boolean, mid: [number, number]) {
   const pal = { ...m.colors, ...(m.tier && tier != null ? m.tier[tier] : {}) };
   const h = m.px.length;
   const w = m.px[0].length;
-  const sz = m.size ?? 5.1;
-  const ox = 60 - (w * sz) / 2;
-  const oy = 66 - (h * sz) / 2;
-  let fg = "";
-  let sh = "";
+  let x0 = w;
+  let x1 = 0;
+  let y0 = h;
+  let y1 = 0;
   m.px.forEach((row, y) =>
     [...row].forEach((ch, x) => {
-      const c = pal[ch];
-      if (!c) return;
-      const a = `x="${(ox + x * sz).toFixed(2)}" y="${(oy + y * sz).toFixed(2)}" width="${(sz + 0.3).toFixed(2)}" height="${(sz + 0.3).toFixed(2)}"`;
-      fg += `<rect ${a} fill="${c}"/>`;
-      sh += `<rect ${a}/>`;
+      if (ch === ".") return;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x + 1);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y + 1);
     }),
   );
-  return `<g shape-rendering="crispEdges"><g transform="translate(1.8 2.2)" fill="#000" opacity=".38">${sh}</g>${fg}</g>`;
+  // Tek ve çift genişlik yarım piksel kayabilir; eşitlikte sola ve yukarı yuvarlanır.
+  const ox = Math.ceil(mid[0] - (x0 + x1) / 2 - 0.5);
+  const oy = Math.ceil(mid[1] - (y0 + y1) / 2 - 0.5);
+  const at = (x: number, y: number) => (y >= 0 && y < h && x >= 0 && x < w ? m.px[y][x] : ".");
+  const filled = (x: number, y: number) => at(x, y) !== ".";
+  for (let y = -1; y <= h; y++)
+    for (let x = -1; x <= w; x++) {
+      const gx = ox + x;
+      const gy = oy + y;
+      if (filled(x, y) || !inField(gx, gy)) continue;
+      if (N4.some(([a, b]) => filled(x + a, y + b))) g[gy][gx] = { c: OUTLINE };
+      else if (filled(x - 1, y - 1) || filled(x - 2, y - 2)) g[gy][gx] = { c: fieldDark };
+    }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const ch = at(x, y);
+      const base = pal[ch];
+      if (!base) continue;
+      const same = (a: number, b: number) => at(x + a, y + b) === ch;
+      let c = base;
+      if (!m.flat) {
+        if (!same(1, 0) || !same(0, 1)) c = shade(base, 0.74);
+        else if (!same(-1, 0) || !same(0, -1)) c = shade(base, 1.28);
+      }
+      g[oy + y][ox + x] = { c };
+    }
 }
 
-function laurelSvg(c: string): string {
-  let l = "";
-  for (let i = 0; i < 6; i++) {
-    const d = 118 + i * 17;
-    const a = (d * Math.PI) / 180;
-    const x = (60 + 55 * Math.cos(a)).toFixed(1);
-    const y = (70 + 52 * Math.sin(a)).toFixed(1);
-    l += `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="9.5" transform="rotate(${d + 90} ${x} ${y})" fill="${c}" stroke="rgba(0,0,0,.4)" stroke-width="1"/>`;
+/** Levhadaki Roma rakamları (5 piksel boy). */
+const FONT: Record<string, string[]> = {
+  I: ["#", "#", "#", "#", "#"],
+  V: ["#...#", "#...#", ".#.#.", ".#.#.", "..#.."],
+};
+
+/** Amblemin piksel ızgarası: hale, kurdele, defne, metal kenar, zemin, motif, mücevher, levha. */
+function pixelGrid(o: EmblemOptions): { g: Grid; inside: (x: number, y: number) => boolean } {
+  const g: Grid = Array.from({ length: H }, () => Array<Cell>(W).fill(null));
+  const shape = SHAPES[o.shape];
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && shape(x + 0.5, y + 0.5);
+  // Kenardan uzaklık (8 komşu): 0 dış çizgi, 1-2 metal, 3 zeminin gölgesi, sonrası zemin.
+  const d: number[][] = Array.from({ length: H }, () => Array<number>(W).fill(-1));
+  const q: [number, number][] = [];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (inside(x, y) && N8.some(([a, b]) => !inside(x + a, y + b))) {
+        d[y][x] = 0;
+        q.push([x, y]);
+      }
+  for (let i = 0; i < q.length; i++) {
+    const [x, y] = q[i];
+    for (const [a, b] of N8) {
+      const nx = x + a;
+      const ny = y + b;
+      if (inside(nx, ny) && d[ny][nx] === -1) {
+        d[ny][nx] = d[y][x] + 1;
+        q.push([nx, ny]);
+      }
+    }
   }
-  return `<g>${l}</g><g transform="translate(120 0) scale(-1 1)">${l}</g>`;
+
+  // Hale: şeklin dışında, uzaklaştıkça seyrelen piksel halkası.
+  if (o.aura) {
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (inside(x, y)) continue;
+        let best = 9;
+        for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (inside(x + a, y + b)) best = Math.min(best, Math.max(Math.abs(a), Math.abs(b)));
+        if (best === 1) g[y][x] = { c: o.aura, a: 0.7 };
+        else if (best === 2 && (x + y) % 2 === 0) g[y][x] = { c: o.aura, a: 0.5 };
+        else if (best === 3 && (x + y) % 4 === 0) g[y][x] = { c: o.aura, a: 0.35 };
+      }
+  }
+  // Kurdele: şeklin arkasında iki kuyruk, uçları çentikli.
+  if (o.ribbon) {
+    for (const [x0, x1] of [[10, 14], [21, 25]]) {
+      for (let y = 26; y < H; y++)
+        for (let x = x0; x <= x1; x++) {
+          if (y >= H - 3 && Math.abs(x - (x0 + x1) / 2) < y - (H - 4)) continue;
+          const edge = x === x0 || x === x1 || y === H - 1;
+          g[y][x] = { c: edge ? OUTLINE : x === x0 + 1 ? shade(o.ribbon, 1.25) : x === x1 - 1 ? shade(o.ribbon, 0.7) : o.ribbon };
+        }
+    }
+  }
+  // Defne: iki yanda kesintisiz dal; dala dizili, iki tonlu yapraklar (dışa ve içe sırayla).
+  if (o.laurel) {
+    const put = (x: number, y: number, c: string) => {
+      if (x >= 0 && y >= 0 && x < W && y < H && !inside(x, y)) g[y][x] = { c };
+    };
+    const stem = shade(o.laurel, 0.5);
+    const dark = shade(o.laurel, 0.72);
+    const lite = shade(o.laurel, 1.22);
+    for (const side of [-1, 1]) {
+      const seen = new Set<string>();
+      const path: [number, number][] = [];
+      for (let t = 206; t >= 96; t -= 2) {
+        const a = (t * Math.PI) / 180;
+        const p: [number, number] = [Math.round(CX - 0.5 - side * Math.cos(a) * 15.4), Math.round(CY + 1 + Math.sin(a) * 15)];
+        if (!seen.has(`${p}`)) {
+          seen.add(`${p}`);
+          path.push(p);
+        }
+      }
+      for (const [x, y] of path) put(x, y, stem);
+      path.forEach(([x, y], i) => {
+        if (i % 3 !== 1) return;
+        const dx = side * ((i / 3) % 2 < 1 ? 1 : -1);
+        put(x + dx, y - 1, lite);
+        put(x + 2 * dx, y - 1, dark);
+        put(x + dx, y - 2, lite);
+        put(x + 2 * dx, y - 2, lite);
+        put(x + 2 * dx, y - 3, dark);
+      });
+      const [ex, ey] = path[0];
+      put(ex, ey - 1, lite);
+      put(ex, ey - 2, dark);
+    }
+  }
+
+  // Metal kenar (ışık sol üstten: dış eğim açık, iç eğim koyu) ve zemin.
+  const [ml, mm, md] = o.metal;
+  const field = toHex(rgb(o.field).map((v) => v * 1.55 + 6));
+  const fieldDark = shade(field, 0.62);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = d[y][x];
+      if (k < 0) continue;
+      const dx = x + 0.5 - CX;
+      const dy = y + 0.5 - CY;
+      const nl = (-dx - dy) / ((Math.hypot(dx, dy) || 1) * Math.SQRT2);
+      let c: string;
+      if (k === 0) c = o.edge;
+      else if (k === 1) c = nl > 0.93 && hash(x, y, 3) > 0.4 ? "#ffffff" : nl > 0.2 ? ml : nl < -0.2 ? md : mm;
+      else if (k === 2) c = nl > 0.2 ? md : nl < -0.2 ? mix(ml, mm, 0.4) : mm;
+      else if (k === 3) c = nl > 0 ? fieldDark : shade(field, 1.12);
+      else {
+        const r = hash(x, y, 7);
+        c = r < 0.1 ? shade(field, 0.86) : r > 0.95 ? shade(field, 1.1) : field;
+      }
+      g[y][x] = { c };
+    }
+  // Şeklin ortası: kapladığı alanın sınırları (kalkan ve armada tepe ile dip eşit değil).
+  let sx0: number = W;
+  let sx1 = 0;
+  let sy0: number = H;
+  let sy1 = 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (d[y][x] >= 0) {
+        sx0 = Math.min(sx0, x);
+        sx1 = Math.max(sx1, x + 1);
+        sy0 = Math.min(sy0, y);
+        sy1 = Math.max(sy1, y + 1);
+      }
+  const mid: [number, number] = [(sx0 + sx1) / 2, (sy0 + sy1) / 2];
+  stamp(g, MOTIFS[o.motif] as Motif, o.tier, fieldDark, (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[y][x] >= 3, mid);
+
+  // Mücevher: şeklin tepesinde.
+  if (o.gem) {
+    const top = d.findIndex((row) => row.some((v) => v >= 0));
+    ["..o..", ".oao.", "oabbo", ".obo.", "..o.."].forEach((row, y) =>
+      [...row].forEach((ch, x) => {
+        const gy = top - 2 + y;
+        if (ch !== "." && gy >= 0) g[gy][16 + x] = { c: ch === "o" ? OUTLINE : ch === "a" ? o.gem![0] : o.gem![1] };
+      }),
+    );
+  }
+  // Levha: altta, ortalanmış Roma rakamı.
+  if (o.plate) {
+    const glyphs = [...o.plate].map((ch) => FONT[ch]).filter(Boolean);
+    const tw = glyphs.reduce((n, gl) => n + gl[0].length, 0) + glyphs.length - 1;
+    const pw = Math.max(15, tw + 8);
+    const ph = 9;
+    const x0 = Math.round(CX - pw / 2);
+    const y0 = H - ph;
+    for (let y = 0; y < ph; y++)
+      for (let x = 0; x < pw; x++) {
+        if ((x === 0 || x === pw - 1) && (y === 0 || y === ph - 1)) continue;
+        const border = x === 0 || x === pw - 1 || y === 0 || y === ph - 1;
+        g[y0 + y][x0 + x] = { c: border ? o.edge : y === 1 ? ml : y === ph - 2 ? md : mm };
+      }
+    let cx = x0 + Math.round((pw - tw) / 2);
+    for (const gl of glyphs) {
+      gl.forEach((row, y) => [...row].forEach((ch, x) => ch === "#" && (g[y0 + 2 + y][cx + x] = { c: o.ink ?? OUTLINE })));
+      cx += gl[0].length + 1;
+    }
+  }
+  return { g, inside };
 }
 
-/** Tek amblemin SVG'si: hale, kurdele, defne, metal gövde, iç alan, piksel motif, parıltı, mücevher, levha. */
+/** Yatay piksel dizileri renk başına tek yolda: `M x y h n v1 h -n z`. */
+function runs(g: Grid, keep: (c: NonNullable<Cell>) => boolean): string {
+  const paths = new Map<string, string>();
+  for (let y = 0; y < H; y++) {
+    let x = 0;
+    while (x < W) {
+      const c = g[y][x];
+      if (!c || !keep(c)) {
+        x++;
+        continue;
+      }
+      let n = 1;
+      while (x + n < W && g[y][x + n]?.c === c.c && g[y][x + n]?.a === c.a) n++;
+      const k = c.a ? `${c.c}|${c.a}` : c.c;
+      paths.set(k, `${paths.get(k) ?? ""}M${x} ${y}h${n}v1h-${n}z`);
+      x += n;
+    }
+  }
+  return [...paths]
+    .map(([k, d]) => {
+      const [c, a] = k.split("|");
+      return `<path fill="${c}"${a ? ` fill-opacity="${a}"` : ""} d="${d}"/>`;
+    })
+    .join("");
+}
+
+/**
+ * Tek amblemin SVG'si (görünüm 120×144, içi 36×43 piksel). Hale `glow`, parıltı `shine` sınıfında;
+ * parıltı yalnız şeklin üstünde kayar.
+ */
 export function emblemSvg(o: EmblemOptions): string {
   const id = `em${++uid}`;
-  const [a, b, c] = o.metal;
-  const s = SHAPES[o.shape];
-  const inset = (k: number) => `<g transform="translate(60 66) scale(${k}) translate(-60 -66)">`;
-  return `<svg viewBox="0 0 120 144" class="emb-svg${o.aura ? " aura" : ""}" aria-hidden="true"><defs>
-<linearGradient id="${id}m" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>
-<radialGradient id="${id}h" cx=".5" cy=".25" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="${id}c"><path d="${s}"/></clipPath>${
-    o.gem ? `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.gem[0]}"/><stop offset="1" stop-color="${o.gem[1]}"/></linearGradient>` : ""
-  }</defs>
-${o.aura ? `<circle class="glow" cx="60" cy="66" r="54" fill="${o.aura}"/>` : ""}${
-    o.ribbon
-      ? `<path d="M42 98 L30 142 L42 134 L50 144 L60 104 Z" fill="${o.ribbon}" stroke="rgba(0,0,0,.35)"/><path d="M78 98 L90 142 L78 134 L70 144 L60 104 Z" fill="${o.ribbon}" stroke="rgba(0,0,0,.35)"/>`
-      : ""
-  }${o.laurel ? laurelSvg(o.laurel) : ""}
-<path d="${s}" fill="url(#${id}m)" stroke="${o.edge}" stroke-width="3" stroke-linejoin="round"/>
-${inset(0.9)}<path d="${s}" fill="none" stroke="${a}" stroke-opacity=".75" stroke-width="1.6"/></g>
-${inset(0.76)}<path d="${s}" fill="${o.field}" stroke="${o.edge}" stroke-width="3.5" stroke-linejoin="round"/><path d="${s}" fill="url(#${id}h)"/></g>
-${motifSvg(o.motif, o.tier)}
-<g clip-path="url(#${id}c)"><rect class="shine" x="-70" y="-10" width="38" height="170" fill="url(#${id}s)"/></g>${
-    o.gem ? `<path d="M60 0 L69 9 L60 21 L51 9 Z" fill="url(#${id}g)" stroke="${o.edge}" stroke-width="1.5"/>` : ""
-  }${
-    o.plate
-      ? `<path d="M30 122 H90 L84 131 L90 140 H30 L36 131 Z" fill="url(#${id}m)" stroke="${o.edge}" stroke-width="2"/><text x="60" y="135" text-anchor="middle" font-family="Inter Variable, Inter, sans-serif" font-size="11" font-weight="800" fill="${o.ink}">${o.plate}</text>`
-      : ""
+  const { g, inside } = pixelGrid(o);
+  let clip = "";
+  for (let y = 0; y < H; y++) {
+    let x = 0;
+    while (x < W) {
+      if (!inside(x, y)) {
+        x++;
+        continue;
+      }
+      let n = 1;
+      while (x + n < W && inside(x + n, y)) n++;
+      clip += `M${x} ${y}h${n}v1h-${n}z`;
+      x += n;
+    }
   }
-</svg>`;
+  const s = PX.toFixed(4);
+  const glow = o.aura ? `<g class="glow"><g transform="scale(${s})">${runs(g, (c) => !!c.a)}</g></g>` : "";
+  return `<svg viewBox="0 0 120 144" class="emb-svg${o.aura ? " aura" : ""}" shape-rendering="crispEdges" aria-hidden="true"><defs><clipPath id="${id}c"><path transform="scale(${s})" d="${clip}"/></clipPath></defs>${glow}<g transform="scale(${s})">${runs(g, (c) => !c.a)}</g><g clip-path="url(#${id}c)"><rect class="shine" x="-70" y="-10" width="30" height="170" fill="#fff" fill-opacity=".22"/></g></svg>`;
 }
 
 /** Değere göre ulaşılan derece: -1 (henüz yok) … 4 (Netherite). */
@@ -241,8 +463,8 @@ export const EMBLEM_STYLE = `
 .emb:hover .shine{transform:skewX(-20deg) translateX(260px);transition:transform .9s ease}
 .emb-svg.aura .shine{animation:sweep 4.5s ease-in-out infinite}
 @keyframes sweep{0%,55%{transform:skewX(-20deg) translateX(0)}100%{transform:skewX(-20deg) translateX(260px)}}
-.emb .glow{filter:blur(9px);opacity:.4;transform-origin:60px 66px;animation:glow 3s ease-in-out infinite}
-@keyframes glow{50%{opacity:.75;transform:scale(1.07)}}
+.emb .glow{opacity:.75;animation:glow 3s ease-in-out infinite}
+@keyframes glow{50%{opacity:1}}
 .emb.off svg,.emb.off img{filter:grayscale(1) brightness(.42);opacity:.6}
 .tip{position:relative}
 .tip[data-tip]:hover::after,.tip[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);z-index:6;width:max-content;max-width:260px;padding:9px 12px;border-radius:12px;background:var(--surface-3);color:var(--text);font-size:13px;font-weight:500;line-height:1.4;text-align:left;transform:translateX(-50%);box-shadow:0 10px 28px rgba(0,0,0,.45)}
