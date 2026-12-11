@@ -1,0 +1,48 @@
+/* Arkadaşın bilgisayarından gelecek modlar: göze batan uyarı. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--warning-soft);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-sm);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--warning);
+}
+
+.head strong {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.box > p {
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.list span {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}

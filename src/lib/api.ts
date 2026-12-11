@@ -146,6 +146,16 @@ export interface ProfileView {
   offline: boolean;
 }
 
+/** Webden "Uygulamayla gir" kodunu isteyen tarayıcı: yaklaşık yer (IP'den) ve adı. */
+export interface WebLoginFrom {
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  agent: string;
+  /** Kodun istendiği an (ms). */
+  at: number | null;
+}
+
 export interface ProfileState extends ProfileView {
   /** Oyundaki ad (önerilen `@ad` için). */
   playerName: string | null;
@@ -402,11 +412,22 @@ export interface ModItem {
   size: number;
 }
 
+/** Modrinth'te olmayan, arkadaşın bilgisayarından gelecek mod: oyuncu onaylamadan kurulmaz. */
+export interface HostMod {
+  title: string;
+  size: number;
+  sha1: string;
+  /** Yalnız önerilen modlar kurulursa gelir. */
+  recommended: boolean;
+}
+
 export interface ModCheck {
   launcher: Launcher | null;
   /** Olmadan girilemeyecek, eksik olanlar */
   required: ModItem[];
   recommended: ModItem[];
+  /** Eksiklerden Modrinth'te olmayan ve henüz onaylanmamış olanlar. */
+  fromHost: HostMod[];
 }
 
 export interface JoinProgress {
@@ -924,9 +945,12 @@ export const api = {
   updateWhatsNew: () => invoke<WhatsNew | null>("update_whats_new"),
   /** Panoda davet kodu ya da linki varsa yalnız kod (panonun kendisi gelmez). */
   clipboardInviteCode: () => invoke<string | null>("clipboard_invite_code"),
-  joinWorld: (code: string, force: boolean, installRecommended: boolean) =>
-    invoke<JoinedView>("join_world", { code, force, installRecommended }),
-  updateJoinedMods: (id: string) => invoke<JoinedView>("update_joined_mods", { id }),
+  /** `trust`: oyuncunun onayladığı, arkadaşın bilgisayarından gelecek modların sha1'leri. */
+  joinWorld: (code: string, force: boolean, installRecommended: boolean, trust: string[]) =>
+    invoke<JoinedView>("join_world", { code, force, installRecommended, trust }),
+  updateJoinedMods: (id: string, trust: string[]) => invoke<JoinedView>("update_joined_mods", { id, trust }),
+  /** Güncellemeden önce onay gereken (Modrinth'te olmayan, yeni) modlar. */
+  joinedHostMods: (id: string) => invoke<HostMod[]>("joined_host_mods", { id }),
   playJoined: (id: string) => invoke<LaunchResult>("play_joined", { id }),
   sharedView: (id: string) => invoke<SharedView>("shared_view", { id }),
   setShared: (id: string, members: string[]) => invoke<SharedView>("set_shared", { id, members }),
@@ -952,6 +976,7 @@ export const api = {
   linkStart: (label: string) => invoke<LinkStart>("link_start", { label }),
   linkStatus: () => invoke<PairStatus>("link_status"),
   /** Webdeki "Cubby uygulamasıyla gir" kodu; hesabın adını döner. */
+  webloginPeek: (code: string) => invoke<WebLoginFrom>("weblogin_peek", { code }),
   webloginApprove: (code: string) => invoke<string>("weblogin_approve", { code }),
   deviceRename: (target: string, label: string) => invoke<ProfileView>("device_rename", { target, label }),
   deviceRemove: (target: string) => invoke<ProfileView>("device_remove", { target }),

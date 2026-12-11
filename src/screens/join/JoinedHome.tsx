@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { Download, Hourglass, ListPlus, Network, Play, Power, RefreshCw, Send, Square, Trash2 } from "lucide-react";
-import { api, errorMessage, type JoinedView, type JoinStatus, type LaunchResult, type SharedProgress } from "../../lib/api";
+import { api, errorMessage, type HostMod, type JoinedView, type JoinStatus, type LaunchResult, type SharedProgress } from "../../lib/api";
 import { listen } from "../../lib/events";
 import { useServerStatus } from "../../store/appStore";
 import { getT, useT } from "../../i18n";
@@ -13,6 +13,7 @@ import { useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { ToolButton } from "../../ui/ToolButton";
+import { HostMods } from "./HostMods";
 import hero from "../home/Hero.module.css";
 import { CopyButton, InfoDock, InfoItem } from "../home/InfoCards";
 import bar from "../home/ActionBar.module.css";
@@ -119,6 +120,9 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
   const [launch, setLaunch] = useState<LaunchResult | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  /** Güncellemede gelecek, Modrinth'te olmayan yeni modlar: onay bekliyor. */
+  const [hostMods, setHostMods] = useState<HostMod[] | null>(null);
+  const [trustHost, setTrustHost] = useState(false);
   const id = view.world.id;
   const t = useT();
 
@@ -200,7 +204,14 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
           className={bar.power}
           onClick={() =>
             run("mods", async () => {
-              upsertJoined(await api.updateJoinedMods(id));
+              // Arkadaşın bilgisayarından gelecek yeni modlar varsa önce onay.
+              const pending = await api.joinedHostMods(id);
+              if (pending.length) {
+                setTrustHost(false);
+                setHostMods(pending);
+                return;
+              }
+              upsertJoined(await api.updateJoinedMods(id, []));
               setMessage({ tone: "info", text: t.joined.modsSynced });
             })
           }
@@ -289,6 +300,36 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
           }
         >
           <p>{st.downloadText}</p>
+        </Dialog>
+      )}
+
+      {hostMods && (
+        <Dialog
+          title={t.join.hostUpdateTitle}
+          onClose={() => setHostMods(null)}
+          actions={
+            <>
+              <Button variant="ghost" onClick={() => setHostMods(null)}>
+                {t.common.cancel}
+              </Button>
+              <Button
+                variant="primary"
+                loading={busy === "mods"}
+                disabled={!trustHost}
+                onClick={() =>
+                  run("mods", async () => {
+                    upsertJoined(await api.updateJoinedMods(id, hostMods.map((m) => m.sha1)));
+                    setHostMods(null);
+                    setMessage({ tone: "info", text: t.joined.modsSynced });
+                  })
+                }
+              >
+                {t.join.hostUpdateGo}
+              </Button>
+            </>
+          }
+        >
+          <HostMods mods={hostMods} trusted={trustHost} onTrust={setTrustHost} disabled={busy === "mods"} />
         </Dialog>
       )}
 

@@ -1056,11 +1056,15 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
           recommended: [
             { title: "Just Enough Items (JEI)", size: 2_388_519 },
             { title: "Fabric API", size: 1_772_377 },
+            { title: "Mehmet's Tweaks", size: 84_210 },
           ],
+          fromHost: [{ title: "Mehmet's Tweaks", size: 84_210, sha1: "4b1d0c0ffee0000000000000000000000000beef", recommended: true }],
         },
         modsError: null,
       };
     case "join_world": {
+      if (args.installRecommended && !(args.trust as string[]).includes("4b1d0c0ffee0000000000000000000000000beef"))
+        throw "[HOST_MODS] Bazı modlar Modrinth'ten değil, arkadaşının bilgisayarından geliyor. Kurmadan önce onaylaman gerekiyor.";
       const id = `join-${Date.now()}`;
       const titles = ["Farmer's Delight", ...(args.installRecommended ? ["Just Enough Items (JEI)", "Fabric API"] : [])];
       for (let i = 0; i < titles.length; i++) {
@@ -1173,7 +1177,12 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       return null;
     case "open_game_log":
       return null;
+    case "joined_host_mods":
+      await sleep(400);
+      return [{ title: "Mehmet's Map Helper", size: 51_200, sha1: "7e57000000000000000000000000000000000001", recommended: false }];
     case "update_joined_mods": {
+      if (!(args.trust as string[]).includes("7e57000000000000000000000000000000000001"))
+        throw "[HOST_MODS] Bazı modlar Modrinth'ten değil, arkadaşının bilgisayarından geliyor. Kurmadan önce onaylaman gerekiyor.";
       const j = joined.find((x) => x.world.id === args.id)!;
       await sleep(900);
       (j.world as Record<string, unknown>).modsRev = (j.status as Record<string, unknown>).modsRev;
@@ -1694,6 +1703,9 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       if (!p.devices.length) p.devices.push({ key: MOCK_SELF, label: "Bilgisayarım", addedAt: Date.now() / 1000, lastSeen: Date.now() / 1000, self: true });
       return { status: "done", view: mockProfileSave(p) };
     }
+    case "weblogin_peek":
+      if (args.code !== "K7M2QX") throw "[BAD_CODE] Kod bulunamadı ya da süresi doldu. Diğer bilgisayarda yeni kod al.";
+      return { city: "İstanbul", region: "34", country: "TR", agent: "Chrome · Windows", at: Date.now() - 60_000 };
     case "weblogin_approve":
       if (args.code !== "K7M2QX") throw "[BAD_CODE] Kod bulunamadı ya da süresi doldu. Diğer bilgisayarda yeni kod al.";
       return mockProfileLoad().account?.handle ?? "";

@@ -428,6 +428,17 @@ pub struct ModItem {
     size: u64,
 }
 
+/// Modrinth'te olmayan, ev sahibinin bilgisayarından gelecek bir mod (oyuncu onaylamalı).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct HostMod {
+    title: String,
+    size: u64,
+    sha1: String,
+    /// Yalnız önerilen modlar kurulursa gelir.
+    recommended: bool,
+}
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ModCheck {
@@ -436,6 +447,84 @@ pub struct ModCheck {
     required: Vec<ModItem>,
     /// Önerilen, eksik olanlar.
     recommended: Vec<ModItem>,
+    /// Eksiklerden Modrinth'te olmayan ve henüz onaylanmamış olanlar.
+    from_host: Vec<HostMod>,
+}
+
+/// Modrinth'te birebir aynı dosyası (sha1 ve sha512) olan modların indirme adresi (sha1 → url).
+/// Ev sahibinin yazdığı `version_id`'ye güvenilmez; dosya özetiyle aranır. Modrinth'e
+/// ulaşılamazsa boş döner: hepsi ev sahibinden sayılır (güvenli taraf).
+async fn modrinth_urls(
+    http: &reqwest::Client,
+    list: &[ClientMod],
+) -> std::collections::HashMap<String, String> {
+    let sha1s: Vec<String> = list.iter().map(|m| m.sha1.clone()).collect();
+    let found = crate::modrinth::Modrinth::new(http)
+        .version_files(&sha1s)
+        .await
+        .unwrap_or_default();
+    modrinth_matches(list, &found)
+}
+
+fn modrinth_matches(
+    list: &[ClientMod],
+    found: &std::collections::HashMap<String, crate::modrinth::Version>,
+) -> std::collections::HashMap<String, String> {
+    list.iter()
+        .filter_map(|m| {
+            let f = found.get(&m.sha1)?.files.iter().find(|f| {
+                f.hashes.sha1.eq_ignore_ascii_case(&m.sha1)
+                    && f.hashes.sha512.eq_ignore_ascii_case(&m.sha512)
+            })?;
+            Some((m.sha1.clone(), f.url.clone()))
+        })
+        .collect()
+}
+
+/// Bir modun nereden ineceği.
+#[derive(Debug, PartialEq)]
+enum ModSource {
+    Modrinth(String),
+    Host,
+    /// Modrinth'te yok ve oyuncu onaylamadı: indirilmez.
+    Refused,
+}
+
+fn mod_source(
+    sha1: &str,
+    urls: &std::collections::HashMap<String, String>,
+    trusted: &[String],
+) -> ModSource {
+    if let Some(url) = urls.get(sha1) {
+        ModSource::Modrinth(url.clone())
+    } else if trusted.iter().any(|t| t.eq_ignore_ascii_case(sha1)) {
+        ModSource::Host
+    } else {
+        ModSource::Refused
+    }
+}
+
+/// Onay isteyen hata: arayüz bu kodla onay penceresini gösterir.
+fn unconfirmed_error() -> AppError {
+    AppError::msg(format!(
+        "[HOST_MODS] {}",
+        tx!(
+            "Bazı modlar Modrinth'ten değil, arkadaşının bilgisayarından geliyor. Kurmadan önce onaylaman gerekiyor.",
+            "Some mods come from your friend's computer, not Modrinth. You need to confirm them before they're installed."
+        )
+    ))
+}
+
+/// Kurulacak modlardan Modrinth'te olmayan ve onaylanmamış olanlar `trust`'ta yoksa hata.
+/// Onaylananlar (yalnız gerçekten gereken ve listede gösterilenler) döner.
+fn confirm_host_mods(pending: &[HostMod], trust: &[String]) -> AppResult<Vec<String>> {
+    if pending
+        .iter()
+        .any(|m| !trust.iter().any(|t| t.eq_ignore_ascii_case(&m.sha1)))
+    {
+        return Err(unconfirmed_error());
+    }
+    Ok(pending.iter().map(|m| m.sha1.clone()).collect())
 }
 
 /// Katılınan dünyanın profil anahtarı/klasörü: host + dünyadan türetilir (önizlemede de aynı çıkar).
@@ -454,6 +543,8 @@ fn missing_mods(
     host: &str,
     world: &str,
     list: &[ClientMod],
+    urls: &std::collections::HashMap<String, String>,
+    trusted: &[String],
 ) -> ModCheck {
     let target = crate::client_cmds::target(app).ok();
     let launcher = target.as_ref().map(crate::client_cmds::Target::launcher);
@@ -476,8 +567,20 @@ fn missing_mods(
         title: m.title.clone(),
         size: m.size,
     };
+    let from_host = list
+        .iter()
+        .filter(|m| !have.contains(&m.sha1))
+        .filter(|m| mod_source(&m.sha1, urls, trusted) == ModSource::Refused)
+        .map(|m| HostMod {
+            title: m.title.clone(),
+            size: m.size,
+            sha1: m.sha1.clone(),
+            recommended: m.need == Need::Recommended,
+        })
+        .collect();
     ModCheck {
         launcher,
+        from_host,
         required: list
             .iter()
             .filter(|m| m.need == Need::Required && !have.contains(&m.sha1))
@@ -522,16 +625,26 @@ pub async fn preview_invite(
             .parse()
             .map_err(|_| AppError::msg(tx!("Davet bozuk.", "Broken invite.")))?;
         match p2p.manifest(host, &invite.world, &invite.token).await {
-            Ok(list) => (
-                Some(missing_mods(
-                    &app,
-                    &invite.name,
-                    &invite.host,
-                    &invite.world,
-                    &list,
-                )),
-                None,
-            ),
+            Ok(list) => {
+                let urls = modrinth_urls(&app.state::<AppState>().http, &list).await;
+                let trusted = joins
+                    .find(&invite.host, &invite.world)
+                    .await
+                    .map(|w| w.trusted)
+                    .unwrap_or_default();
+                (
+                    Some(missing_mods(
+                        &app,
+                        &invite.name,
+                        &invite.host,
+                        &invite.world,
+                        &list,
+                        &urls,
+                        &trusted,
+                    )),
+                    None,
+                )
+            }
             Err(e) => (None, Some(e.to_string())),
         }
     } else {
@@ -682,10 +795,13 @@ async fn install_client_mods(
         .parse()
         .map_err(|_| AppError::msg(tx!("Davet bozuk.", "Broken invite.")))?;
     let (world, token, id) = (w.world.clone(), w.token.clone(), w.id.clone());
+    let urls = Arc::new(modrinth_urls(&http, &wanted_mods).await);
+    let trusted = Arc::new(w.trusted.clone());
     let all = Arc::new(wanted_mods);
     let mut index = 0usize;
     let app2 = app.clone();
     crate::client::sync(&mods_dir, &key, &wanted, shared, move |want, dest| {
+        let (urls, trusted) = (urls.clone(), trusted.clone());
         let (http, p2p, all, world, token, id, app) = (
             http.clone(),
             p2p.clone(),
@@ -724,24 +840,22 @@ async fn install_client_mods(
                     count,
                 },
             );
-            // Modrinth'te aynı dosya varsa oradan (hızlı, arkadaşının bağlantısını yormaz).
-            if let Some(vid) = &m.version_id {
-                let api = crate::modrinth::Modrinth::new(&http);
-                if let Ok(v) = api.version(vid).await
-                    && let Some(f) = v.files.iter().find(|f| f.hashes.sha512 == m.sha512)
-                {
-                    let ok = crate::download::download_file(
+            // Modrinth'te aynı dosya varsa oradan (doğrulanmış, arkadaşının bağlantısını yormaz).
+            // Yoksa yalnız oyuncunun onayladığı jar arkadaşının bilgisayarından gelir.
+            match mod_source(&m.sha1, &urls, &trusted) {
+                ModSource::Modrinth(url) => {
+                    return crate::download::download_file(
                         &http,
-                        &f.url,
+                        &url,
                         &dest,
                         Some((crate::hash::HashAlgo::Sha512, &m.sha512)),
                         |_, _| {},
                     )
-                    .await;
-                    if ok.is_ok() {
-                        return Ok(());
-                    }
+                    .await
+                    .map(|_| ());
                 }
+                ModSource::Refused => return Err(unconfirmed_error()),
+                ModSource::Host => {}
             }
             p2p.fetch_file(host, &world, &token, &m.file, &dest, m.size)
                 .await?;
@@ -813,6 +927,7 @@ pub async fn join_world(
     code: String,
     force: bool,
     install_recommended: bool,
+    trust: Vec<String>,
 ) -> AppResult<JoinedView> {
     let invite = invite_from(&app, &code).await?;
     if invite.host == app.state::<Arc<P2p>>().id() {
@@ -827,23 +942,55 @@ pub async fn join_world(
             "Minecraft is running. If you don't close it, the server-list entry we added may be lost; close the game first."
         )));
     }
-    // Katılırken yazılan kod hemen görünsün (ping sonra güncel tutar).
-    let typed = short_invite::normalize(&code).map(|c| short_invite::format(&c));
-    let mut joined = joins.inner().join(&app, &invite, typed).await?;
-    // Modlu dünya: oyuncuda gereken modlar varsa profile kur (yoksa sunucu listesi ana klasöre).
-    if invite.loader.is_modded() {
+    // Modlu dünya: kurulacak modların listesi. Modrinth'te olmayanlar (arkadaşının bilgisayarından
+    // gelecekler) oyuncu onaylamadan kurulmaz; kayıt da açılmaz.
+    let manifest = if invite.loader.is_modded() {
         let p2p = app.state::<Arc<P2p>>().inner().clone();
         let host = invite
             .host
             .parse()
             .map_err(|_| AppError::msg(tx!("Davet bozuk.", "Broken invite.")))?;
-        if let Ok(list) = p2p.manifest(host, &invite.world, &invite.token).await {
-            let wants_any = list
-                .iter()
-                .any(|m| m.need == Need::Required || install_recommended);
-            if wants_any {
-                joined = install_client_mods(&app, &joined, list, install_recommended).await?;
-            }
+        p2p.manifest(host, &invite.world, &invite.token).await.ok()
+    } else {
+        None
+    };
+    let mut approved = Vec::new();
+    if let Some(list) = &manifest {
+        let urls = modrinth_urls(&app.state::<AppState>().http, list).await;
+        let trusted = joins
+            .find(&invite.host, &invite.world)
+            .await
+            .map(|w| w.trusted)
+            .unwrap_or_default();
+        let check = missing_mods(
+            &app,
+            &invite.name,
+            &invite.host,
+            &invite.world,
+            list,
+            &urls,
+            &trusted,
+        );
+        let pending: Vec<HostMod> = check
+            .from_host
+            .into_iter()
+            .filter(|m| !m.recommended || install_recommended)
+            .collect();
+        approved = confirm_host_mods(&pending, &trust)?;
+    }
+    // Katılırken yazılan kod hemen görünsün (ping sonra güncel tutar).
+    let typed = short_invite::normalize(&code).map(|c| short_invite::format(&c));
+    let mut joined = joins.inner().join(&app, &invite, typed).await?;
+    if !approved.is_empty() {
+        joined = joins.update(&joined.id, |x| add_trusted(x, approved)).await?;
+    }
+    // Oyuncuda gereken modlar varsa profile kur (yoksa sunucu listesi ana klasöre).
+    if let Some(list) = manifest {
+        let wants_any = list
+            .iter()
+            .any(|m| m.need == Need::Required || install_recommended);
+        if wants_any {
+            joined = install_client_mods(&app, &joined, list, install_recommended).await?;
         }
     }
     if joined.profile.is_none() {
@@ -1132,6 +1279,7 @@ pub async fn update_joined_mods(
     app: AppHandle,
     joins: Joins<'_>,
     id: String,
+    trust: Vec<String>,
 ) -> AppResult<JoinedView> {
     let w = joins.get(&id).await?;
     let p2p = app.state::<Arc<P2p>>().inner().clone();
@@ -1140,12 +1288,128 @@ pub async fn update_joined_mods(
         .parse()
         .map_err(|_| AppError::msg(tx!("Davet bozuk.", "Broken invite.")))?;
     let list = p2p.manifest(host, &w.world, &w.token).await?;
-    let updated =
-        install_client_mods(&app, &w, list, w.with_recommended || w.profile.is_none()).await?;
+    let with_recommended = w.with_recommended || w.profile.is_none();
+    let pending = host_mods_of(&app, &w, &list, with_recommended).await;
+    let approved = confirm_host_mods(&pending, &trust)?;
+    let w = if approved.is_empty() {
+        w
+    } else {
+        joins.update(&w.id, |x| add_trusted(x, approved)).await?
+    };
+    let updated = install_client_mods(&app, &w, list, with_recommended).await?;
     Ok(view(&joins, updated).await)
+}
+
+/// Güncellemeden önce: yeni gelen, Modrinth'te olmayan ve onaylanmamış modlar (arayüz onay ister).
+#[tauri::command]
+pub async fn joined_host_mods(
+    app: AppHandle,
+    joins: Joins<'_>,
+    id: String,
+) -> AppResult<Vec<HostMod>> {
+    let w = joins.get(&id).await?;
+    let p2p = app.state::<Arc<P2p>>().inner().clone();
+    let host = w
+        .host
+        .parse()
+        .map_err(|_| AppError::msg(tx!("Davet bozuk.", "Broken invite.")))?;
+    let list = p2p.manifest(host, &w.world, &w.token).await?;
+    let with_recommended = w.with_recommended || w.profile.is_none();
+    Ok(host_mods_of(&app, &w, &list, with_recommended).await)
+}
+
+async fn host_mods_of(
+    app: &AppHandle,
+    w: &JoinedWorld,
+    list: &[ClientMod],
+    with_recommended: bool,
+) -> Vec<HostMod> {
+    let urls = modrinth_urls(&app.state::<AppState>().http, list).await;
+    missing_mods(app, &w.name, &w.host, &w.world, list, &urls, &w.trusted)
+        .from_host
+        .into_iter()
+        .filter(|m| !m.recommended || with_recommended)
+        .collect()
+}
+
+fn add_trusted(w: &mut JoinedWorld, sha1s: Vec<String>) {
+    for s in sha1s {
+        if !w.trusted.iter().any(|t| t.eq_ignore_ascii_case(&s)) {
+            w.trusted.push(s.to_ascii_lowercase());
+        }
+    }
 }
 
 #[tauri::command]
 pub fn take_pending_invite(pending: State<'_, PendingInvite>) -> Option<String> {
     pending.0.lock().unwrap_or_else(|e| e.into_inner()).take()
+}
+
+#[cfg(test)]
+mod host_mod_tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn m(sha1: &str, sha512: &str, need: Need) -> ClientMod {
+        ClientMod {
+            file: format!("{sha1}.jar"),
+            title: sha1.to_uppercase(),
+            sha1: sha1.into(),
+            sha512: sha512.into(),
+            size: 10,
+            // Ev sahibinin yazdığı sürüm kimliği; kaynağı belirlemez.
+            project_id: Some("P".into()),
+            version_id: Some("V".into()),
+            need,
+        }
+    }
+
+    fn version(sha1: &str, sha512: &str) -> crate::modrinth::Version {
+        serde_json::from_value(serde_json::json!({
+            "id": "v", "project_id": "p", "version_number": "1", "version_type": "release",
+            "date_published": "2026-01-01T00:00:00Z",
+            "files": [{ "url": format!("https://cdn.modrinth.com/{sha1}.jar"), "filename": "a.jar",
+                        "primary": true, "hashes": { "sha1": sha1, "sha512": sha512 } }]
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn modrinth_is_trusted_only_when_both_hashes_match() {
+        let list = [
+            m("aa", "a512", Need::Required),
+            // Aynı sha1, başka içerik (sha512 tutmuyor): Modrinth'ten sayılmaz.
+            m("bb", "evil", Need::Required),
+            m("cc", "c512", Need::Required),
+        ];
+        let found = HashMap::from([
+            ("aa".to_string(), version("aa", "a512")),
+            ("bb".to_string(), version("bb", "b512")),
+        ]);
+        let urls = modrinth_matches(&list, &found);
+        assert_eq!(urls.len(), 1);
+        assert_eq!(
+            mod_source("aa", &urls, &[]),
+            ModSource::Modrinth("https://cdn.modrinth.com/aa.jar".into())
+        );
+        assert_eq!(mod_source("bb", &urls, &[]), ModSource::Refused);
+        assert_eq!(mod_source("cc", &urls, &[]), ModSource::Refused);
+        assert_eq!(mod_source("cc", &urls, &["CC".into()]), ModSource::Host);
+    }
+
+    #[test]
+    fn host_mods_need_explicit_confirmation() {
+        let pending = vec![HostMod {
+            title: "X".into(),
+            size: 1,
+            sha1: "cc".into(),
+            recommended: false,
+        }];
+        let e = confirm_host_mods(&pending, &[]).unwrap_err().to_string();
+        assert!(e.starts_with("[HOST_MODS]"), "{e}");
+        // Başka bir jar'ı onaylamak bu jar'ı onaylamaz.
+        assert!(confirm_host_mods(&pending, &["dd".into()]).is_err());
+        assert_eq!(confirm_host_mods(&pending, &["cc".into()]).unwrap(), vec!["cc".to_string()]);
+        assert!(confirm_host_mods(&[], &[]).unwrap().is_empty());
+    }
 }

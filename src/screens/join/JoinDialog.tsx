@@ -10,6 +10,7 @@ import { Dialog } from "../../ui/Dialog";
 import { Progress } from "../../ui/Progress";
 import { Toggle } from "../../ui/Toggle";
 import { CodeInput } from "./CodeInput";
+import { HostMods } from "./HostMods";
 import styles from "./JoinDialog.module.css";
 
 function hostLine(s: JoinStatus): { ok: boolean; text: string } {
@@ -65,6 +66,8 @@ export function JoinDialog() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [withRecommended, setWithRecommended] = useState(true);
+  /** Arkadaşın bilgisayarından gelecek modlar için oyuncunun onayı. */
+  const [trustHost, setTrustHost] = useState(false);
   const progress = useAppStore((s) => s.joinProgress);
   const setJoinProgress = useAppStore((s) => s.setJoinProgress);
   const tt = useT();
@@ -76,6 +79,7 @@ export function JoinDialog() {
     setBusy(true);
     setError(null);
     try {
+      setTrustHost(false);
       setPreview(await api.previewInvite(value));
     } catch (e) {
       setPreview(null);
@@ -126,7 +130,7 @@ export function JoinDialog() {
     setError(null);
     try {
       setJoinProgress(null);
-      upsertJoined(await api.joinWorld(legacy ?? code, false, withRecommended));
+      upsertJoined(await api.joinWorld(legacy ?? code, false, withRecommended, trustHost ? hostMods.map((m) => m.sha1) : []));
       close();
     } catch (e) {
       setError(errorMessage(e));
@@ -146,7 +150,10 @@ export function JoinDialog() {
   const ownWorld = preview?.own && preview.ownWorld && instances.some((i) => i.id === preview.ownWorld) ? preview.ownWorld : null;
 
   const denied = !!preview?.status.error;
-  const canJoin = !!preview && !preview.own && !denied && !preview.minecraftRunning && !!preview.minecraftDir;
+  // Kurulacaklardan arkadaşın bilgisayarından gelecekler (önerilenler yalnız seçiliyse).
+  const hostMods = (preview?.mods?.fromHost ?? []).filter((m) => !m.recommended || withRecommended);
+  const canJoin =
+    !!preview && !preview.own && !denied && !preview.minecraftRunning && !!preview.minecraftDir && (hostMods.length === 0 || trustHost);
 
   return (
     <Dialog
@@ -282,6 +289,11 @@ export function JoinDialog() {
                     <Item ok>{t.modsInstalled}</Item>
                   )}
                 </>
+              )}
+              {isModded(preview.loader) && hostMods.length > 0 && (
+                <li className={styles.optional}>
+                  <HostMods mods={hostMods} trusted={trustHost} onTrust={setTrustHost} disabled={busy} />
+                </li>
               )}
               {isModded(preview.loader) && !preview.mods && (
                 <Item ok={false}>

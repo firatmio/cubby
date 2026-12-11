@@ -63,6 +63,10 @@ pub struct JoinedWorld {
     /// Dünyanın davet kodu (`K7M-2QX`); katılırken yazılan ya da host'un bildirdiği.
     #[serde(default)]
     pub code: Option<String>,
+    /// Oyuncunun onayladığı, Modrinth'te olmayan (ev sahibinin bilgisayarından gelen) jar'ların
+    /// sha1'leri. Listede olmayan böyle bir jar indirilmez.
+    #[serde(default)]
+    pub trusted: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -605,6 +609,7 @@ impl JoinManager {
                 with_recommended: false,
                 cover: None,
                 code,
+                trusted: Vec::new(),
             };
             worlds.push(w.clone());
             w
@@ -683,6 +688,7 @@ mod tests {
             with_recommended: false,
             cover: None,
             code: None,
+            trusted: Vec::new(),
         };
         // Kimse açık değilse davetteki sahip.
         assert_eq!(m.target(&w).unwrap(), Target::Remote(host.parse().unwrap()));
