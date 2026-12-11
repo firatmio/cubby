@@ -37,22 +37,11 @@
   border-radius: var(--radius);
 }
 
-.section {
+/* Ayar satırları: solda ad ve "?" (açıklama balonda), sağda eylemler; aralarında ince çizgi. */
+.rows {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.sectionHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sectionHead h4 {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-2);
+  margin-top: var(--sp-1);
 }
 
 .devices {

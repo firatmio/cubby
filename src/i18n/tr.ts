@@ -1093,6 +1093,7 @@ const tr = {
     readyLine: (v: string) => `${v} hazır; yeniden başlatınca kurulur.`,
     dev: "Geliştirme sürümünde güncelleme yok.",
     checkNow: "Şimdi denetle",
+    betaPill: "Deneme",
     auto: "Güncellemeleri kendiliğinden indir",
     autoText: "Yeni sürüm arkada iner; ne zaman yeniden başlatacağına sen karar verirsin.",
     beta: "Deneme sürümlerini al",

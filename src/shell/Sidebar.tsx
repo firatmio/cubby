@@ -23,26 +23,11 @@ import { useSidebar } from "../store/sidebarStore";
 import { Avatar } from "../ui/Avatar";
 import { nameStyle } from "../ui/Cosmetic";
 import { StatusDot } from "../ui/Badge";
+import { CubbyLogo } from "../ui/CubbyLogo";
 import { LoaderLogo } from "../ui/LoaderLogo";
 import { useScrollFade } from "../ui/useScrollFade";
 import { dragWindow } from "./TitleBar";
 import styles from "./Sidebar.module.css";
-
-/** Cubby'nin C'si (`web/public/logo.svg`'nin zeminsiz hâli; `web/lib/theme.ts` LOGO ile aynı). */
-function Logo() {
-  return (
-    <svg viewBox="12 12 76 76" width={22} height={22} aria-hidden>
-      <path
-        d="M72 28H44A16 16 0 0 0 28 44V56A16 16 0 0 0 44 72H72"
-        fill="none"
-        stroke="var(--text)"
-        strokeWidth={15}
-        strokeLinecap="round"
-      />
-      <rect x="66" y="43" width="14" height="14" rx="5" fill="var(--accent)" />
-    </svg>
-  );
-}
 
 function NavItem({ page, icon: Icon, label, badge }: { page: Page; icon: LucideIcon; label: string; badge?: number }) {
   const active = useAppStore((s) => s.page === page && s.view === "home");
@@ -246,7 +231,7 @@ export function Sidebar() {
     >
       <div className={styles.brand} onMouseDown={dragWindow}>
         <span className={styles.logo}>
-          <Logo />
+          <CubbyLogo />
         </span>
         <span className={styles.fade}>Cubby</span>
         <button

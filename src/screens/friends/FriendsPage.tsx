@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Link2, Send, Trash2, UserPlus, Users, X } from "lucide-react";
+import { Check, Copy, Link2, Send, Trash2, UserPlus, Users, X } from "lucide-react";
 import { useT } from "../../i18n";
 import { api, errorMessage, type Friend, type FriendPerson, type FriendsView } from "../../lib/api";
 import { formatCode } from "../../lib/inviteCode";
@@ -125,7 +125,7 @@ function AddFriend({ own, onDone }: { own: string; onDone: () => void }) {
       <div className={styles.or} aria-hidden>
         {t.or}
       </div>
-      <div className={styles.linkBox}>
+      <button type="button" className={styles.linkBox} data-copied={copied || undefined} onClick={copyLink}>
         <span className={styles.linkIcon} aria-hidden>
           <Link2 size={18} />
         </span>
@@ -133,10 +133,11 @@ function AddFriend({ own, onDone }: { own: string; onDone: () => void }) {
           <span className={styles.linkTitle}>{t.linkTitle}</span>
           <span className={styles.dim}>{t.linkText}</span>
         </span>
-        <Button size="sm" icon={copied ? Check : undefined} className={styles.linkCopy} onClick={copyLink}>
+        <span className={styles.linkCopy} aria-live="polite">
+          {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
           {copied ? t.linkCopied : t.copyLink}
-        </Button>
-      </div>
+        </span>
+      </button>
     </section>
   );
 }

@@ -1087,6 +1087,7 @@ const en: Dict = {
     readyLine: (v: string) => `${v} is ready; it installs when you restart.`,
     dev: "No updates in a development build.",
     checkNow: "Check now",
+    betaPill: "Beta",
     auto: "Download updates automatically",
     autoText: "New versions download in the background; you decide when to restart.",
     beta: "Get preview versions",

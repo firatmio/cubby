@@ -11,7 +11,8 @@ import { Card } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
 import { IconButton } from "../../ui/IconButton";
 import { Field, Input } from "../../ui/Input";
-import { Toggle } from "../../ui/Toggle";
+import { SettingBlock, SettingRow } from "../../ui/SettingRow";
+import { Switch } from "../../ui/Switch";
 import { CodeInput } from "../join/CodeInput";
 import { HandleHint, HandleInput } from "../../shell/Welcome";
 import { useHandleCheck } from "../../shell/useHandleCheck";
@@ -79,7 +80,7 @@ export function ProfileCard() {
   const skinUrl = account.avatar === "skin" ? avatarUrl("skin", account.id, account.avatarVersion, state?.web ?? null) : null;
 
   return (
-    <Card title={t.cardTitle} description={t.cardTextDevice}>
+    <Card title={t.cardTitle}>
       <div className={styles.head}>
         <Avatar profile={account} size={48} />
         <div className={styles.who}>
@@ -108,102 +109,98 @@ export function ProfileCard() {
         />
       )}
 
-      <div className={styles.section}>
-        <div className={styles.sectionHead}>
-          <h4>{t.webTitle}</h4>
-        </div>
-        <p className={sections.dim}>{account.hasLogin ? t.webManageText : t.webConvertText}</p>
-        <div className={sections.row}>
-          {account.hasLogin ? (
-            <Button size="sm" icon={ExternalLink} onClick={() => state?.web && openExternal(`${state.web}/account`)}>
-              {t.webManage}
-            </Button>
-          ) : (
-            <Button size="sm" variant="primary" icon={Link2} disabled={busy || !!state?.offline} onClick={() => openWelcome("link")}>
-              {t.webConvert}
-            </Button>
-          )}
-          {!approving && (
-            <Button size="sm" variant="ghost" icon={Globe} disabled={busy || !!state?.offline} onClick={() => setApproving(true)}>
-              {t.webApprove}
-            </Button>
-          )}
-        </div>
-        {approving && (
-          <ApproveWeb
-            busy={busy}
-            onCancel={() => setApproving(false)}
-            onApprove={async (code) => {
-              setBusy(true);
-              setError(null);
-              setNote(null);
-              try {
-                const handle = await api.webloginApprove(code);
-                setNote(t.webApproved(handle));
-                setApproving(false);
-              } catch (e) {
-                setError(errorMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
-        )}
-      </div>
-
-      <div className={styles.section}>
-        <Toggle
-          checked={account.profilePublic}
-          onChange={(on) => run(() => api.profileUpdate({ public: on }))}
-          disabled={busy || !!state?.offline}
-          label={t.publicProfile}
-          description={t.publicProfileText}
-        />
-        {account.profilePublic && state?.web && (
-          <div className={sections.row}>
-            <Button size="sm" icon={ExternalLink} onClick={() => openExternal(`${state.web}/@${account.handle}`)}>
-              {t.openProfile}
-            </Button>
-          </div>
-        )}
-      </div>
-
-      <div className={styles.section}>
-        <div className={styles.sectionHead}>
-          <h4>{t.devices}</h4>
-          {!adding && (
-            <Button size="sm" variant="ghost" icon={Plus} onClick={() => setAdding(true)}>
-              {t.addDevice}
-            </Button>
-          )}
-        </div>
-        {adding && (
-          <AddDevice
-            busy={busy}
-            onCancel={() => setAdding(false)}
-            onAdd={(code) =>
-              run(
-                async () => {
-                  const r = await api.pairApprove(code);
-                  setNote(t.added(r.added));
-                  return r.view;
-                },
-                () => setAdding(false),
-              )
-            }
-          />
-        )}
-        <ul className={styles.devices}>
-          {(state?.devices ?? []).map((d) => (
-            <DeviceRow
-              key={d.key}
-              device={d}
+      <div className={styles.rows}>
+        <SettingBlock>
+          <SettingRow label={t.webTitle} help={account.hasLogin ? t.webManageText : t.webConvertText}>
+            {!approving && (
+              <Button size="sm" variant="ghost" icon={Globe} disabled={busy || !!state?.offline} onClick={() => setApproving(true)}>
+                {t.webApprove}
+              </Button>
+            )}
+            {account.hasLogin ? (
+              <Button size="sm" icon={ExternalLink} onClick={() => state?.web && openExternal(`${state.web}/account`)}>
+                {t.webManage}
+              </Button>
+            ) : (
+              <Button size="sm" variant="primary" icon={Link2} disabled={busy || !!state?.offline} onClick={() => openWelcome("link")}>
+                {t.webConvert}
+              </Button>
+            )}
+          </SettingRow>
+          {approving && (
+            <ApproveWeb
               busy={busy}
-              onRename={(label) => run(() => api.deviceRename(d.key, label))}
-              onRemove={() => setConfirm({ kind: "device", device: d })}
+              onCancel={() => setApproving(false)}
+              onApprove={async (code) => {
+                setBusy(true);
+                setError(null);
+                setNote(null);
+                try {
+                  const handle = await api.webloginApprove(code);
+                  setNote(t.webApproved(handle));
+                  setApproving(false);
+                } catch (e) {
+                  setError(errorMessage(e));
+                } finally {
+                  setBusy(false);
+                }
+              }}
             />
-          ))}
-        </ul>
+          )}
+        </SettingBlock>
+
+        <SettingBlock>
+          <SettingRow label={t.publicProfile} help={t.publicProfileText}>
+            {account.profilePublic && state?.web && (
+              <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openExternal(`${state.web}/@${account.handle}`)}>
+                {t.openProfile}
+              </Button>
+            )}
+            <Switch
+              checked={account.profilePublic}
+              onChange={(on) => run(() => api.profileUpdate({ public: on }))}
+              disabled={busy || !!state?.offline}
+              label={t.publicProfile}
+            />
+          </SettingRow>
+        </SettingBlock>
+
+        <SettingBlock>
+          <SettingRow label={t.devices} help={t.cardTextDevice}>
+            {!adding && (
+              <Button size="sm" variant="ghost" icon={Plus} onClick={() => setAdding(true)}>
+                {t.addDevice}
+              </Button>
+            )}
+          </SettingRow>
+          {adding && (
+            <AddDevice
+              busy={busy}
+              onCancel={() => setAdding(false)}
+              onAdd={(code) =>
+                run(
+                  async () => {
+                    const r = await api.pairApprove(code);
+                    setNote(t.added(r.added));
+                    return r.view;
+                  },
+                  () => setAdding(false),
+                )
+              }
+            />
+          )}
+          <ul className={styles.devices}>
+            {(state?.devices ?? []).map((d) => (
+              <DeviceRow
+                key={d.key}
+                device={d}
+                busy={busy}
+                onRename={(label) => run(() => api.deviceRename(d.key, label))}
+                onRemove={() => setConfirm({ kind: "device", device: d })}
+              />
+            ))}
+          </ul>
+        </SettingBlock>
       </div>
 
       {note && <p className={sections.ok}>{note}</p>}
