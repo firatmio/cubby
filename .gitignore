@@ -36,3 +36,5 @@ dist-ssr
 .serena/
 design/
 design/*/*
+scripts/out/
+__pycache__/
