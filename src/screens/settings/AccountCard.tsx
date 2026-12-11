@@ -6,6 +6,8 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import sections from "../instance/sections.module.css";
 import { SkinHead } from "../../ui/SkinHead";
+import { HelpTip } from "../../ui/HelpTip";
+import { SettingBlock, SettingList, SettingRow } from "../../ui/SettingRow";
 import { useAppStore } from "../../store/appStore";
 import styles from "./AccountCard.module.css";
 
@@ -46,25 +48,29 @@ export function AccountCard() {
   };
 
   return (
-    <Card
-      title={t.settings.account}
-      description={account ? t.settings.accountOn : t.settings.accountOff}
-    >
-      {account ? (
-        <div className={styles.row}>
-          <SkinHead url={account.skin} />
-          <span className={styles.name}>{account.name}</span>
-          <Button size="sm" variant="ghost" icon={LogOut} onClick={logout}>
-            {t.settings.logout}
-          </Button>
-        </div>
-      ) : (
-        <div className={sections.row}>
-          <Button size="sm" icon={LogIn} loading={busy} onClick={login}>
-            {busy ? t.settings.waitingBrowser : t.settings.login}
-          </Button>
-        </div>
-      )}
+    <Card>
+      <SettingList>
+        <SettingBlock>
+          {account ? (
+            <div className={styles.row}>
+              <SkinHead url={account.skin} />
+              <span className={styles.name}>
+                {account.name}
+                <HelpTip text={t.settings.accountOn} />
+              </span>
+              <Button size="sm" variant="ghost" icon={LogOut} onClick={logout}>
+                {t.settings.logout}
+              </Button>
+            </div>
+          ) : (
+            <SettingRow label={t.settings.account} help={t.settings.accountOff}>
+              <Button size="sm" icon={LogIn} loading={busy} onClick={login}>
+                {busy ? t.settings.waitingBrowser : t.settings.login}
+              </Button>
+            </SettingRow>
+          )}
+        </SettingBlock>
+      </SettingList>
       {error && <p className={error.calm ? sections.dim : sections.error}>{error.text}</p>}
     </Card>
   );

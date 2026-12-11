@@ -1,19 +1,30 @@
-.path {
-  overflow: hidden;
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--radius);
-  background: #232323;
-  color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  user-select: text;
+/* Kartın içinde kutu görünsün: kartla aynı zemin olmasın. Satırın sağında sabit genişlik. */
+.nameInput {
+  width: 200px;
+  height: var(--h-sm);
+  background: var(--surface-2);
 }
 
-/* Kartın içinde kutu görünsün: kartla aynı zemin olmasın. */
-.nameInput {
-  background: var(--surface-2);
+.select {
+  width: 240px;
+}
+
+.aboutVersion {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.about {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.legal {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
 }
 
 /* Bölüm menüsü (sayfanın solu). */
