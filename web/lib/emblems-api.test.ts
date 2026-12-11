@@ -2,7 +2,9 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { createAccount, type Account } from "./accounts.js";
 import { runAction, type Payload } from "./account-api.js";
 import type { Db } from "./db.js";
-import { LIMITS, emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
+import { LIMITS, REPORT_GAP_MS, emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
+import { creditState, playingKey, reconcile } from "./credits.js";
+import { meets } from "./cosmetics.js";
 import { SPECIALS } from "./emblems-data.js";
 import { testDb } from "./testdb.js";
 import { MemKv } from "./testkit.js";
@@ -22,66 +24,109 @@ describe("kupalar (PGlite)", () => {
     return { ...a, device };
   };
   const stranger = "f".repeat(64);
+  // Her test kendi Redis'i ve saatiyle; `rep` her raporda saati rapor aralığı kadar ilerletir.
+  let kv: MemKv;
+  let clock: number;
+  beforeEach(() => {
+    kv = new MemKv();
+    clock = Date.parse("2026-12-11T12:00:00+03:00");
+  });
+  const rep = (me: { id: string; device: string }, body: Record<string, unknown>) => {
+    clock += REPORT_GAP_MS;
+    return report(d, me.id, me.device, body, { kv, now: clock });
+  };
+  /** Misafirin kendi cihazı bu dünyada olduğunu söyler (`presence.beat` `play`). */
+  const playing = (a: { id: string }, code = "K7M2QX") => kv.set(playingKey(a.id), code);
 
-  test("değer kazanan oyuncunun hesabına yazılır, hesabı olmayan atlanır", async () => {
-    const [host, ali] = [await make("host"), await make("ali")];
-    const r = await report(d, host.id, host.device, {
+  test("değer kazanan oyuncunun hesabına yazılır; misafir doğrulanmalı, hesabı olmayan atlanır", async () => {
+    const [host, ali, can] = [await make("host"), await make("ali"), await make("can")];
+    await playing(ali);
+    const r = await rep(host, {
       world: "w1",
+      code: "K7M-2QX",
       players: [
         { self: true, stats: { miner: 12, explorer: 3 } },
         { device: ali.device, stats: { miner: 40, warrior: 150 } },
+        // Can'ın cihazı bu dünyada olduğunu söylemiyor: ev sahibinin uydurması olabilir.
+        { device: can.device, stats: { miner: 30 } },
         { device: stranger, stats: { miner: 999 } },
       ],
     });
     expect(r).toBe("ok");
     expect((await emblemState(d, host.id)).progress).toEqual({ miner: 12, explorer: 3 });
     expect((await emblemState(d, ali.id)).progress).toEqual({ miner: 40, warrior: 150 });
+    expect((await emblemState(d, can.id)).progress).toEqual({});
   });
 
   test("dünya başına en büyük değer tutulur, dünyalar toplanır, değer düşmez", async () => {
     const me = await make("me");
-    await report(d, me.id, me.device, { world: "a", players: [{ self: true, stats: { miner: 10 } }] });
-    await report(d, me.id, me.device, { world: "a", players: [{ self: true, stats: { miner: 4 } }] });
-    await report(d, me.id, me.device, { world: "b", players: [{ self: true, stats: { miner: 5 } }] });
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: 10 } }] });
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: 4 } }] });
+    await rep(me, { world: "b", players: [{ self: true, stats: { miner: 5 } }] });
     expect((await emblemState(d, me.id)).progress.miner).toBe(15);
   });
 
-  test("akıl sınırı: tek raporda en fazla artış ve en büyük değer", async () => {
+  test("sınırlar: tek raporda en fazla step, yeni dünya da step'ten başlar, günde en fazla day", async () => {
     const me = await make("me");
-    await report(d, me.id, me.device, { world: "a", players: [{ self: true, stats: { dragon: 5 } }] });
-    await report(d, me.id, me.device, { world: "a", players: [{ self: true, stats: { dragon: 5000 } }] });
-    expect((await emblemState(d, me.id)).progress.dragon).toBe(5 + LIMITS.dragon.step);
-    await report(d, me.id, me.device, { world: "c", players: [{ self: true, stats: { explorer: 10_000_000 } }] });
-    expect((await emblemState(d, me.id)).progress.explorer).toBe(LIMITS.explorer.max);
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: 5 } }] });
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: 5000 } }] });
+    expect((await emblemState(d, me.id)).progress.miner).toBe(5 + LIMITS.miner.step);
+    await rep(me, { world: "c", players: [{ self: true, stats: { explorer: 10_000_000 } }] });
+    expect((await emblemState(d, me.id)).progress.explorer).toBe(LIMITS.explorer.step);
+    // Gün boyu her raporda uydurulsa da günlük payı geçmez; ertesi gün kalanı gelir.
+    for (let i = 0; i < 40; i++) await rep(me, { world: "c", players: [{ self: true, stats: { explorer: 10_000_000 } }] });
+    expect((await emblemState(d, me.id)).progress.explorer).toBe(LIMITS.explorer.day);
+    clock += 86_400_000;
+    await rep(me, { world: "c", players: [{ self: true, stats: { explorer: 10_000_000 } }] });
+    expect((await emblemState(d, me.id)).progress.explorer).toBe(LIMITS.explorer.day + LIMITS.explorer.step);
   });
 
-  test("oyuncudan yalnız oyun kupaları; Cubby kupaları dünyanın sahibine", async () => {
-    const [host, ali, can] = [await make("host"), await make("ali"), await make("can")];
-    await report(d, host.id, host.device, {
+  test("rapor aralığı: arka arkaya gelen raporun değerleri sonrakine kalır", async () => {
+    const me = await make("me");
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: 3 } }] });
+    // Aynı anda ikinci rapor (saat ilerlemeden): yok sayılır.
+    await report(d, me.id, me.device, { world: "a", players: [{ self: true, stats: { miner: 9 } }] }, { kv, now: clock });
+    expect((await emblemState(d, me.id)).progress.miner).toBe(3);
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: 9 } }] });
+    expect((await emblemState(d, me.id)).progress.miner).toBe(9);
+  });
+
+  test("oyuncudan yalnız oyun kupaları; Cubby kupaları dünyanın sahibine, yalnız doğrulanan misafirler", async () => {
+    const [host, ali, can, eda] = [await make("host"), await make("ali"), await make("can"), await make("eda")];
+    await playing(ali);
+    await playing(can);
+    await rep(host, {
       world: "w",
-      players: [{ device: ali.device, stats: { crowd: 50, miner: 1 } }],
-      host: { crowd: 4, night: 1, guests: [ali.device, can.device, ali.device, host.device, stranger] },
+      code: "K7M2QX",
+      players: [{ device: ali.device, stats: { crowd: 50, miner: 1 } }, { device: can.device }],
+      // Eda'nın cihazı burada olduğunu söylemiyor: sayılmaz.
+      host: { crowd: 4, night: 1, guests: [ali.device, can.device, ali.device, host.device, eda.device, stranger] },
     });
     expect((await emblemState(d, ali.id)).progress).toEqual({ miner: 1 });
     // Ev sahibi: farklı arkadaşlar (kendisi ve hesapsız cihaz sayılmaz), ikinci rapor tekrar saymaz.
-    await report(d, host.id, host.device, { world: "w", host: { guests: [can.device] } });
-    expect((await emblemState(d, host.id)).progress).toEqual({ crowd: 4, night: 1, host: 2 });
+    await rep(host, { world: "w", code: "K7M2QX", players: [{ device: can.device }], host: { guests: [can.device] } });
+    // "Dolu ev": ev sahibi + iki doğrulanmış misafir = en çok 3.
+    expect((await emblemState(d, host.id)).progress).toEqual({ crowd: 3, night: 1, host: 2 });
   });
 
   test("Dolu ev en kalabalık dünyanın değeri, toplam değil", async () => {
     const me = await make("me");
-    await report(d, me.id, me.device, { world: "a", host: { crowd: 5 } });
-    await report(d, me.id, me.device, { world: "b", host: { crowd: 3 } });
-    expect((await emblemState(d, me.id)).progress.crowd).toBe(5);
+    const [ali, can] = [await make("ali"), await make("can")];
+    await playing(ali);
+    await playing(can);
+    const guests = [{ device: ali.device }, { device: can.device }];
+    await rep(me, { world: "a", code: "K7M2QX", players: guests, host: { crowd: 3 } });
+    await rep(me, { world: "b", code: "K7M2QX", players: guests.slice(0, 1), host: { crowd: 2 } });
+    expect((await emblemState(d, me.id)).progress.crowd).toBe(3);
   });
 
   test("geçersiz rapor reddedilir", async () => {
     const me = await make("me");
-    expect(await report(d, me.id, me.device, { world: "../x", players: [] })).toBe("bad_request");
-    expect(await report(d, me.id, me.device, { world: "a", players: "x" })).toBe("bad_request");
-    expect(await report(d, me.id, me.device, { world: "a", players: Array(65).fill({ self: true, stats: {} }) })).toBe("bad_request");
+    expect(await rep(me, { world: "../x", players: [] })).toBe("bad_request");
+    expect(await rep(me, { world: "a", players: "x" })).toBe("bad_request");
+    expect(await rep(me, { world: "a", players: Array(65).fill({ self: true, stats: {} }) })).toBe("bad_request");
     // Bozuk değerler atlanır.
-    await report(d, me.id, me.device, { world: "a", players: [{ self: true, stats: { miner: -3, warrior: "9", explorer: 2.7 } }] });
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: -3, warrior: "9", explorer: 2.7 } }] });
     expect((await emblemState(d, me.id)).progress).toEqual({ explorer: 2 });
   });
 
@@ -89,7 +134,7 @@ describe("kupalar (PGlite)", () => {
     const me = await make("me");
     expect((await emblemState(d, me.id)).specials).toEqual(["first"]);
     expect(await setShelf(d, me.id, ["miner"])).toBeNull();
-    await report(d, me.id, me.device, { world: "a", players: [{ self: true, stats: { miner: 1 } }] });
+    await rep(me, { world: "a", players: [{ self: true, stats: { miner: 1 } }] });
     expect(await setShelf(d, me.id, ["miner", "first", "miner"])).toEqual(["miner", "first"]);
     expect((await emblemState(d, me.id)).shelf).toEqual(["miner", "first"]);
     expect(await setShelf(d, me.id, Array(7).fill("miner"))).toBeNull();
@@ -135,5 +180,45 @@ describe("kupalar (PGlite)", () => {
     expect((await call("emblems.shelf", { keys: ["miner"] })).body).toEqual({ shelf: ["miner"] });
     expect((await call("emblems.shelf", { keys: ["dragon"] })).status).toBe(400);
     expect(((await call("friends.list")).body as { emblemsAt: number }).emblemsAt).toBeGreaterThan(0);
+  });
+
+  describe("saldırgan gözüyle", () => {
+    test("uydurma raporla kupa ve CC basılamaz (dünya adı değiştirerek de)", async () => {
+      const me = await make("me");
+      const huge = { miner: 1e9, explorer: 1e9, warrior: 1e9, dragon: 1e9, nether: 1e9 };
+      for (let i = 0; i < 50; i++) await rep(me, { world: `sahte-${i}`, players: [{ self: true, stats: huge }], host: { crowd: 200, night: 1e9 } });
+      const st = await emblemState(d, me.id);
+      for (const [id, l] of Object.entries(LIMITS)) if (st.progress[id] !== undefined && id !== "crowd") expect(st.progress[id]).toBeLessThanOrEqual(l.day);
+      // Misafir doğrulanmadan "Dolu ev" yalnız ev sahibinin kendisi.
+      expect(st.progress.crowd).toBe(1);
+      expect(st.progress.dragon).toBe(LIMITS.dragon.day);
+      // Kilitli eşya (Ejderha kupası 3. derece) bir günde açılamaz; CC bir günlük gerçek oyun kadar.
+      expect(meets({ trophy: "dragon", tier: 3 }, st)).toBe(false);
+      await reconcile(d, me.id, st, clock);
+      expect((await creditState(d, me.id, st, clock)).balance).toBeLessThan(700);
+    });
+
+    test("başkasının hesabına değer ve ev sahibi kupası yazılamaz", async () => {
+      const [me, victim] = [await make("me"), await make("victim")];
+      await rep(me, {
+        world: "w",
+        code: "K7M2QX",
+        players: [{ device: victim.device, stats: { miner: 50 } }],
+        host: { guests: [victim.device] },
+      });
+      expect((await emblemState(d, victim.id)).progress).toEqual({});
+      expect((await emblemState(d, me.id)).progress.host).toBeUndefined();
+    });
+
+    test("uygulama yolu: emblems.report eylemi de sınırlı", async () => {
+      const me = await make("me");
+      const deps = { db: d, kv: new MemKv() };
+      const r = await runAction(
+        { action: "emblems.report", device: me.device, ts: 0, nonce: "x", world: "w", players: [{ self: true, stats: { dragon: 99 } }] } as unknown as Payload,
+        {},
+        deps,
+      );
+      expect((r.body as { progress: Record<string, number> }).progress.dragon).toBe(LIMITS.dragon.step);
+    });
   });
 });

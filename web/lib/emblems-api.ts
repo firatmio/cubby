@@ -4,11 +4,17 @@
  * bağlantı Cubby'den geçer); hesabı olmayan oyuncu atlanır. Durum `emblems.me`, vitrin `emblems.shelf`.
  *
  * Değerler dünya başına en büyüğü olarak tutulur ve yalnız artar. Rapor uydurulabilir (cihaz kendi
- * imzalar); bu yüzden her kupada tek raporda en fazla artış ve en fazla değer sınırlıdır.
+ * imzalar; açık kaynak), bu yüzden uydurma yavaşlatılır ve sınırlanır:
+ * - başka bir hesabın değeri yalnız o hesabın kendi cihazı aynı dünyada olduğunu söylüyorsa yazılır
+ *   (`playingKey`, oynama süresindeki çapraz doğrulamanın aynısı);
+ * - tek raporda en fazla `step` artış (yeni dünya da `step`'ten başlar), günde en fazla `day`;
+ * - hesap başına iki rapor arasında en az `REPORT_GAP_MS` (arada gelenin değerleri sonraki rapora kalır;
+ *   değerler birikimli olduğu için gerçek oyuncu bir şey kaybetmez, yalnız biraz gecikir).
  */
 
 import { normalizeCode } from "./code.js";
-import { reportPlay } from "./credits.js";
+import { playingKey, reportPlay } from "./credits.js";
+import { dayOf } from "./credits-data.js";
 import type { Db } from "./db.js";
 import { SHELF_MAX, SPECIALS, TROPHIES } from "./emblems-data.js";
 import { ownedKeys, type EmblemState } from "./emblems.js";
@@ -17,18 +23,24 @@ import { ownedKeys, type EmblemState } from "./emblems.js";
 export const GAME_TROPHIES = TROPHIES.filter((t) => t.source === "game").map((t) => t.id);
 
 /**
- * Akıl sınırları: `step` tek raporda en fazla artış, `max` bir dünyadaki en büyük değer. Rapor en
- * sık 10 dakikada bir gelir; sınırlar gerçek oyunun çok üstünde ama uydurmayı sınırlar.
+ * Sınırlar: `step` tek raporda en fazla artış, `day` bir hesabın bir günde en fazla artışı (bütün
+ * dünyalarda), `max` bir dünyadaki en büyük değer. Gerçek oyunun üstünde ama uydurmayı günlere yayar.
  */
-export const LIMITS: Record<string, { step: number; max: number }> = {
-  miner: { step: 2_000, max: 1_000_000 },
-  explorer: { step: 500, max: 100_000 },
-  warrior: { step: 10_000, max: 10_000_000 },
-  dragon: { step: 10, max: 10_000 },
-  nether: { step: 500, max: 1_000_000 },
-  crowd: { step: 200, max: 200 },
-  night: { step: 2, max: 100_000 },
+export const LIMITS: Record<string, { step: number; day: number; max: number }> = {
+  miner: { step: 64, day: 300, max: 1_000_000 },
+  explorer: { step: 20, day: 150, max: 100_000 },
+  warrior: { step: 300, day: 3_000, max: 10_000_000 },
+  dragon: { step: 1, day: 1, max: 10_000 },
+  nether: { step: 10, day: 40, max: 1_000_000 },
+  crowd: { step: 200, day: 200, max: 200 },
+  night: { step: 1, day: 1, max: 100_000 },
 };
+
+/** Hesabın iki kupa raporu arasındaki en kısa süre (oyun 5 dakikada bir kaydeder). */
+export const REPORT_GAP_MS = 4 * 60_000;
+
+const reportGapKey = (account: string) => `emrep:${account}`;
+const dayGainKey = (account: string, day: string) => `emday:${account}:${day}`;
 
 /** Bir raporda en çok bu kadar oyuncu ve ağırlanan cihaz. */
 export const MAX_REPORT_PLAYERS = 64;
@@ -48,28 +60,49 @@ function cleanStats(v: unknown, allowed: string[]): Record<string, number> | nul
   return out;
 }
 
-/** Değeri sınırlar içinde yazar: yeni satır en çok `max`, var olan en çok `step` kadar artar. */
-async function put(d: Db, account: string, world: string, stats: Record<string, number>) {
+/**
+ * Değerleri sınırlar içinde yazar: her kupa en çok `step` ve günün kalan payı kadar artar, `max`'ı
+ * geçmez. Gerçekten yazılan artış günün payından düşülür.
+ */
+async function put(d: Db, kv: KvLike, account: string, world: string, stats: Record<string, number>, now: number) {
   const ids = Object.keys(stats);
   if (!ids.length) return;
-  await d.query(
-    `with s as (
-       select * from unnest($3::text[], $4::bigint[], $5::bigint[], $6::bigint[]) as s(trophy, value, step, cap) where value > 0
-     )
-     insert into emblem_progress as p (account_id, trophy, world, value)
-     select $1::uuid, s.trophy, $2, least(s.value, s.cap) from s
-     on conflict (account_id, trophy, world) do update set
-       value = greatest(p.value, least(excluded.value, p.value + (select s.step from s where s.trophy = p.trophy))),
-       updated_at = case when excluded.value > p.value then now() else p.updated_at end`,
-    [account, world, ids, ids.map((k) => stats[k]), ids.map((k) => LIMITS[k].step), ids.map((k) => LIMITS[k].max)],
+  const rows = await d.query<{ trophy: string; value: string | number }>(
+    "select trophy, value from emblem_progress where account_id = $1::uuid and world = $2 and trophy = any($3::text[])",
+    [account, world, ids],
   );
+  const cur = new Map(rows.map((r) => [r.trophy, Number(r.value)]));
+  const key = dayGainKey(account, dayOf(now));
+  const gained = (await kv.get<Record<string, number>>(key)) ?? {};
+  const write: [string, number][] = [];
+  for (const id of ids) {
+    const l = LIMITS[id];
+    const was = cur.get(id) ?? 0;
+    const room = Math.max(0, Math.min(l.step, l.day - (gained[id] ?? 0)));
+    const value = Math.min(stats[id], was + room, l.max);
+    if (value <= was) continue;
+    gained[id] = (gained[id] ?? 0) + (value - was);
+    write.push([id, value]);
+  }
+  if (!write.length) return;
+  await d.query(
+    `insert into emblem_progress as p (account_id, trophy, world, value)
+     select $1::uuid, s.trophy, $2, s.value from unnest($3::text[], $4::bigint[]) as s(trophy, value)
+     on conflict (account_id, trophy, world) do update set
+       value = greatest(p.value, excluded.value),
+       updated_at = case when excluded.value > p.value then now() else p.updated_at end`,
+    [account, world, write.map((w) => w[0]), write.map((w) => w[1])],
+  );
+  await kv.set(key, gained, { ex: 2 * 86_400 });
 }
 
 export type ReportResult = "ok" | "bad_request";
 
-/** Oynama süresi için: Redis ve saat (verilmezse süre yazılmaz). */
-export interface PlayDeps {
-  kv: Parameters<typeof reportPlay>[1];
+type KvLike = Parameters<typeof reportPlay>[1] & { del?(key: string): Promise<unknown> };
+
+/** Redis (doğrulama, günlük pay, rapor aralığı, oynama süresi) ve saat. */
+export interface ReportDeps {
+  kv: KvLike;
   now: number;
 }
 
@@ -79,7 +112,8 @@ export interface PlayDeps {
  * `play`: son rapordan beri etkin dakika; `code` dünyanın davet kodu (misafirin kendi cihazıyla
  * karşılaştırılır, `credits.ts` `reportPlay`).
  */
-export async function report(d: Db, me: string, device: string, body: Record<string, unknown>, play?: PlayDeps): Promise<ReportResult> {
+export async function report(d: Db, me: string, device: string, body: Record<string, unknown>, deps: ReportDeps): Promise<ReportResult> {
+  const { kv, now } = deps;
   if (typeof body.world !== "string" || !WORLD.test(body.world)) return "bad_request";
   const world = `${device}:${body.world}`;
   const players = body.players ?? [];
@@ -94,6 +128,13 @@ export async function report(d: Db, me: string, device: string, body: Record<str
     const rows = await d.query<{ key: string; account_id: string }>("select key, account_id from devices where key = any($1::text[])", [keys]);
     for (const r of rows) owners.set(r.key, r.account_id);
   }
+  // Davet kodu: misafirin kendi cihazı bu dünyada olduğunu söylemeli (`presence.*` `play`).
+  const code = normalizeCode(typeof body.code === "string" ? body.code : null);
+  const others = [...new Set([...owners.values()].filter((a) => a !== me))];
+  const playing = code ? await Promise.all(others.map((a) => kv.get<string>(playingKey(a)))) : [];
+  const verified = new Set(others.filter((_, i) => playing[i] === code));
+  const trusted = (account: string | undefined): account is string => !!account && (account === me || verified.has(account));
+
   // Aynı hesap iki kez gelirse (iki cihaz) dünyadaki en büyük değer yazılır.
   const per = new Map<string, Record<string, number>>();
   const minutes: { account: string; minutes: number }[] = [];
@@ -101,25 +142,38 @@ export async function report(d: Db, me: string, device: string, body: Record<str
     const account = p?.self === true ? me : typeof p?.device === "string" ? owners.get(p.device) : undefined;
     if (account && typeof p?.play === "number" && Number.isFinite(p.play) && p.play > 0) minutes.push({ account, minutes: p.play });
     const stats = cleanStats(p?.stats, GAME_TROPHIES);
-    if (!account || !stats) continue;
+    if (!trusted(account) || !stats) continue;
     const cur = per.get(account) ?? {};
     for (const [k, v] of Object.entries(stats)) cur[k] = Math.max(cur[k] ?? 0, v);
     per.set(account, cur);
   }
-  for (const [account, stats] of per) await put(d, account, world, stats);
-  const code = normalizeCode(typeof body.code === "string" ? body.code : null);
-  if (play && code && minutes.length) await reportPlay(d, play.kv, me, world, code, minutes, play.now);
+  // Oynama süresinin kendi doğrulaması var (`reportPlay`): rapor aralığından etkilenmez.
+  if (code && minutes.length) await reportPlay(d, kv, me, world, code, minutes, now);
+
+  // Kupa değerleri: hesap başına en sık `REPORT_GAP_MS`'de bir.
+  const last = await kv.get<number>(reportGapKey(me));
+  if (typeof last === "number" && now - last < REPORT_GAP_MS && last <= now) return "ok";
+  await kv.set(reportGapKey(me), now, { ex: Math.ceil(REPORT_GAP_MS / 1000) });
+
+  for (const [account, stats] of per) await put(d, kv, account, world, stats, now);
 
   const host = body.host as { guests?: unknown; crowd?: unknown; night?: unknown } | undefined;
   if (host && typeof host === "object") {
     const own = cleanStats({ crowd: host.crowd, night: host.night }, ["crowd", "night"]);
-    if (own) await put(d, me, world, own);
+    // "Dolu ev": aynı anda en çok ev sahibi + doğrulanmış misafirler kadar kişi.
+    if (own?.crowd !== undefined) own.crowd = Math.min(own.crowd, 1 + verified.size);
+    if (own) await put(d, kv, me, world, own, now);
     if (Array.isArray(host.guests)) {
-      const guests = host.guests.filter((k): k is string => typeof k === "string" && DEVICE.test(k)).slice(0, MAX_REPORT_PLAYERS);
+      const keys = host.guests.filter((k): k is string => typeof k === "string" && DEVICE.test(k)).slice(0, MAX_REPORT_PLAYERS);
+      // Ev sahibi kupası: yalnız bu dünyada olduğu doğrulanan misafirler sayılır.
+      const rows = keys.length
+        ? await d.query<{ account_id: string }>("select account_id from devices where key = any($1::text[])", [keys])
+        : [];
+      const guests = [...new Set(rows.map((r) => r.account_id))].filter((a) => verified.has(a));
       if (guests.length) {
         await d.query(
           `insert into emblem_hosted (host_id, guest_id)
-           select distinct $1::uuid, account_id from devices where key = any($2::text[]) and account_id <> $1::uuid
+           select $1::uuid, g from unnest($2::uuid[]) as g where g <> $1::uuid
            on conflict do nothing`,
           [me, guests],
         );
