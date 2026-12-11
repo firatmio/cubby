@@ -71,7 +71,7 @@ export function UpdateCard({ settings, save }: { settings: AppSettings; save: (s
         <div className={styles.who}>
           <div className={styles.version}>
             Cubby {update?.current ?? ""}
-            {onBeta && <span className={styles.beta}>{t.betaPill}</span>}
+            {onBeta && <span className={styles.beta}>{update?.current.includes("alpha") ? t.alphaPill : t.betaPill}</span>}
           </div>
           <div className={styles.status}>
             <Icon size={14} aria-hidden className={tone === "busy" ? styles.spin : undefined} />

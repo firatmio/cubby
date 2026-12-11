@@ -1099,6 +1099,7 @@ const en: Dict = {
     dev: "No updates in a development build.",
     checkNow: "Check now",
     betaPill: "Beta",
+    alphaPill: "Alpha",
     auto: "Download updates automatically",
     autoText: "New versions download in the background; you decide when to restart.",
     beta: "Get preview versions",
