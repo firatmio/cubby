@@ -94,6 +94,14 @@
       "destination": "/api/download"
     },
     {
+      "source": "/api/latest",
+      "destination": "/api/update?what=latest"
+    },
+    {
+      "source": "/api/setup-ui",
+      "destination": "/api/update?what=ui"
+    },
+    {
       "source": "/download/windows/full",
       "destination": "/api/download?full=1"
     },
