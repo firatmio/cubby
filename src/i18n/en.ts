@@ -1539,7 +1539,7 @@ const en: Dict = {
     world: { name: "Summer camp", meta: "Minecraft 26.4 · 3 players", status: "Online", play: "Start and join" },
     invite: { label: "Invite code", joined: (name: string) => `${name} joined` },
     mods: { install: "Install", installed: "Installed", items: ["Minimap", "Fast startup", "Soft lighting"] },
-    trophy: { name: "First night", progress: "3 / 5 nights", cape: "Forest cape" },
+    trophy: { cape: "Cape · in the store" },
     settingsRow: "Tour",
     settingsDetail: "See what Cubby can do again",
     settingsShow: "Show",

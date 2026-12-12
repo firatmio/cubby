@@ -1545,7 +1545,7 @@ const tr = {
     world: { name: "Yaz kampı", meta: "Minecraft 26.4 · 3 oyuncu", status: "Açık", play: "Başlat ve katıl" },
     invite: { label: "Davet kodu", joined: (name: string) => `${name} katıldı` },
     mods: { install: "Kur", installed: "Kuruldu", items: ["Mini harita", "Hızlı açılış", "Yumuşak ışık"] },
-    trophy: { name: "İlk gece", progress: "3 / 5 gece", cape: "Orman pelerini" },
+    trophy: { cape: "Pelerin · mağazada" },
     settingsRow: "Tanıtım",
     settingsDetail: "Cubby'nin neler yaptığını yeniden gör",
     settingsShow: "Göster",

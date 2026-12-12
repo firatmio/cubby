@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Map, Moon, Play, Sparkles, Trophy, Zap } from "lucide-react";
-import { useT } from "../i18n";
+import { Check, Map, Play, Sparkles, Zap } from "lucide-react";
+import { useLang, useT } from "../i18n";
+import { artUrl } from "../lib/cosmeticArt";
 import { useProfile } from "../store/profileStore";
 import { Button } from "../ui/Button";
 import { Cells } from "../ui/CodeCells";
 import { CubbyLogo } from "../ui/CubbyLogo";
+import { SkinFlat } from "../ui/SkinFlat";
+import { Art } from "../screens/achievements/Art";
+import { TIERS, TROPHIES } from "../../web/lib/emblems-data";
+import { trophyArt } from "../../web/lib/emblems";
+import { cosmeticById } from "../../web/lib/cosmetics-data";
 import styles from "./Tour.module.css";
 
 /**
@@ -234,29 +240,46 @@ function ModsScene() {
   );
 }
 
+/** Başarımlar sayfasındaki gerçek kupa (Kâşif, Altın kademe) ve mağazadaki gerçek pelerin. */
+const SHOW_TROPHY = { id: "explorer", tier: 2, progress: 120 };
+const SHOW_CAPE = "cape.forest";
+
 function TrophyScene() {
+  const { lang } = useLang();
   const t = useT().tour.trophy;
+  const trophy = TROPHIES.find((x) => x.id === SHOW_TROPHY.id);
+  const cape = cosmeticById(SHOW_CAPE);
+  const capeSrc = cape?.slot === "cape" ? artUrl(cape.art) : null;
+  if (!trophy) return null;
+  const next = trophy.steps[SHOW_TROPHY.tier + 1];
   return (
     <div className={styles.scene}>
       <Rise i={0} className={styles.trophy}>
-        <span className={styles.badge}>
-          <Trophy size={26} />
-        </span>
+        <Art html={trophyArt(trophy, SHOW_TROPHY.tier)} size={64} />
         <div className={styles.trophyInfo}>
           <strong>
-            <Moon size={14} />
-            {t.name}
+            {trophy.name[lang]}
+            <span className={styles.tier}>{TIERS[SHOW_TROPHY.tier].name[lang]}</span>
           </strong>
-          <span className={styles.bar}>
+          <span className={styles.bar} style={{ ["--fill" as string]: `${(SHOW_TROPHY.progress / next) * 100}%` }}>
             <i />
           </span>
-          <span className={styles.small}>{t.progress}</span>
+          <span className={styles.small}>
+            {SHOW_TROPHY.progress} / {next} {trophy.unit[lang]}
+          </span>
         </div>
       </Rise>
-      <Rise i={1} className={styles.cape}>
-        <span className={styles.capeArt} />
-        <strong>{t.cape}</strong>
-      </Rise>
+      {cape && capeSrc && (
+        <Rise i={1} className={styles.cape}>
+          <span className={styles.capeArt}>
+            <SkinFlat src={capeSrc} kind="cape" height={56} />
+          </span>
+          <div className={styles.trophyInfo}>
+            <strong>{cape.name[lang]}</strong>
+            <span className={styles.small}>{t.cape}</span>
+          </div>
+        </Rise>
+      )}
     </div>
   );
 }

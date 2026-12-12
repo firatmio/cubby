@@ -330,18 +330,6 @@
   padding: var(--sp-5) var(--sp-4);
 }
 
-.badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  background: linear-gradient(160deg, #f6cf6a, #d9952b);
-  color: #3a2508;
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
-}
-
 .trophyInfo {
   display: flex;
   flex-direction: column;
@@ -365,7 +353,7 @@
 
 .bar i {
   display: block;
-  width: 60%;
+  width: var(--fill, 60%);
   height: 100%;
   animation: fill 0.7s ease 0.35s both;
   border-radius: inherit;
@@ -387,11 +375,20 @@
 
 /* Pelerin: yukarıdan aşağı genişleyen düz bir kumaş. */
 .capeArt {
-  width: 40px;
-  height: 56px;
-  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
-  background: linear-gradient(180deg, #3f7f2e, #2b5c1f);
-  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+}
+
+.tier {
+  margin-left: var(--sp-2);
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: rgba(240, 194, 75, 0.14);
+  color: #f0c24b;
+  font-size: var(--fs-xs);
+  font-weight: 600;
 }
 
 @media (max-height: 760px) {
