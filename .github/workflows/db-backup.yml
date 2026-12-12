@@ -1,0 +1,111 @@
+# Her gece Neon veritabanının şifreli yedeği. Kurulum ve geri yükleme: docs/YAYIN.md › Veritabanı yedeği.
+#
+# - pg_dump salt okunur bir rolle çalışır (NEON_BACKUP_URL).
+# - Döküm age ile açık anahtara şifrelenir; gizli anahtar yalnız bizde durur.
+# - Şifreli dosya gizli firatmio/cubby-backups reposuna gider. Son 30 dosya kalır; her seferinde
+#   tek commit'lik yetim bir dal zorla push edildiği için repo geçmişi büyümez.
+# - Ham döküm yalnız runner'ın geçici diskinde durur ve iş sonunda silinir.
+
+name: DB backup
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 00:00 UTC = 03:00 TR
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # age açık anahtarı (gizli değil). Gizli eşi: %USERPROFILE%\.cubby\backup.key
+  AGE_PUBLIC_KEY: age1-YER-TUTUCU-ACIK-ANAHTARI-BURAYA-YAZ
+  BACKUP_REPO: firatmio/cubby-backups
+  KEEP: 30
+
+jobs:
+  backup:
+    name: Dump, encrypt, push
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check configuration
+        env:
+          NEON_BACKUP_URL: ${{ secrets.NEON_BACKUP_URL }}
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          fail=0
+          if [[ "$AGE_PUBLIC_KEY" != age1* || "$AGE_PUBLIC_KEY" == *YER-TUTUCU* ]]; then
+            echo "::error::AGE_PUBLIC_KEY is still the placeholder"; fail=1
+          fi
+          [[ -n "$NEON_BACKUP_URL" ]] || { echo "::error::secret NEON_BACKUP_URL is missing"; fail=1; }
+          [[ -n "$BACKUP_REPO_TOKEN" ]] || { echo "::error::secret BACKUP_REPO_TOKEN is missing"; fail=1; }
+          exit $fail
+
+      - name: Install postgresql-client-17 and age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17 age
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          age --version
+
+      - name: Dump and encrypt
+        env:
+          NEON_BACKUP_URL: ${{ secrets.NEON_BACKUP_URL }}
+        run: |
+          umask 077
+          name="cubby-$(date -u +%F).dump.age"
+          raw="$RUNNER_TEMP/raw.dump"
+          /usr/lib/postgresql/17/bin/pg_dump --format=custom --no-owner --file="$raw" "$NEON_BACKUP_URL"
+          # Dökümün okunabildiğine ve tabloların içinde olduğuna bak.
+          tables=$(/usr/lib/postgresql/17/bin/pg_restore --list "$raw" | grep -c ' TABLE DATA ' || true)
+          echo "Tables with data: $tables, size: $(stat -c %s "$raw") bytes"
+          [[ "$tables" -gt 0 ]] || { echo "::error::dump has no table data"; exit 1; }
+          age -r "$AGE_PUBLIC_KEY" -o "$RUNNER_TEMP/$name" "$raw"
+          rm -f "$raw"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+
+      - name: Push to backup repo (orphan, last ${{ env.KEEP }})
+        env:
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$BACKUP_REPO_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          url="https://github.com/$BACKUP_REPO.git"
+          work="$RUNNER_TEMP/backups"
+          git init -q -b main "$work"
+          cd "$work"
+          git config user.name "cubby-backup"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config http.https://github.com/.extraheader "$auth"
+
+          # Var olan yedekleri al (boş repoda dal yoktur).
+          if git ls-remote --exit-code --heads "$url" main >/dev/null; then
+            git fetch -q --depth=1 "$url" main
+            git checkout -q FETCH_HEAD -- .
+          fi
+          mv "$RUNNER_TEMP/$NAME" "./$NAME"
+
+          # Tarih adda olduğu için ad sırası = zaman sırası. En yeni $KEEP dosya kalır.
+          ls -1 cubby-*.dump.age | sort | head -n -"$KEEP" | xargs -r rm -f --
+          ls -1 cubby-*.dump.age > /dev/null
+
+          git checkout -q --orphan fresh
+          git add -A
+          git commit -q -m "Yedek $NAME ($(ls -1 cubby-*.dump.age | wc -l) dosya)"
+          git push -q --force "$url" fresh:main
+          echo "Pushed $NAME; kept:"
+          ls -1 cubby-*.dump.age
+
+      - name: Remove local files
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/raw.dump" "$RUNNER_TEMP"/cubby-*.dump.age "$RUNNER_TEMP/backups"
