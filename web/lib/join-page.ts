@@ -54,7 +54,7 @@ export function joinPage(lang: Lang, origin: string, nonce: string, user: Header
   return documentHtml(
     {
       lang,
-      head: { title: `${t.title} — Cubby`, desc: t.desc, url: `${origin}/join`, image: `${origin}/icon.png` },
+      head: { title: `${t.title} • Cubby`, desc: t.desc, url: `${origin}/join`, image: `${origin}/icon.png` },
       path: "/join",
       header: { user, active: "join" },
       style: JOIN_CSS + SCENE_CSS + STYLE,

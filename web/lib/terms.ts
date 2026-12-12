@@ -128,7 +128,7 @@ export function termsPage(lang: Lang, origin: string, user: HeaderUser = null): 
   const license = lang === "tr" ? "Lisansın tam metni" : "Full license text";
   return layout(
     lang,
-    { title: `${t.title} — Cubby`, desc: t.lede, url: `${origin}/terms`, image: `${origin}/icon.png` },
+    { title: `${t.title} • Cubby`, desc: t.lede, url: `${origin}/terms`, image: `${origin}/icon.png` },
     { style: PROSE_STYLE, path: "/terms", plain: true, user },
     `<main class="prose">
 <h1>${e(t.title)}</h1>

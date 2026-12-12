@@ -4,7 +4,7 @@ export type Lang = "tr" | "en";
 
 export const TEXT = {
   tr: {
-    inviteTitle: (world: string) => `${world} — Cubby daveti`,
+    inviteTitle: (world: string) => `${world} • Cubby daveti`,
     hostInvites: (host: string) => `${host} seni çağırıyor`,
     statusOpenPlayers: (n: number) => `Açık · ${n} oyuncu oyunda`,
     statusOpenEmpty: "Açık · hemen girebilirsin",
@@ -33,7 +33,7 @@ export const TEXT = {
     desktopOnly: "Cubby bir bilgisayar uygulaması. Bu linki Minecraft oynadığın bilgisayarda aç.",
     notFoundTitle: "Davet bulunamadı",
     notFoundText: "Bu davet yenilenmiş ya da uzun süredir kullanılmıyor. Arkadaşından yeni bir davet iste.",
-    homeTitle: "Cubby — Arkadaşlarınla kendi Minecraft dünyan",
+    homeTitle: "Cubby • Arkadaşlarınla kendi Minecraft dünyan",
     homeDesc:
       "Cubby, terminalle uğraşmadan bir Minecraft sunucusu kurar ve çalıştırır, arkadaşlarını davet eder ve oyunu doğrudan dünyada açar.",
     homeHeading: "Arkadaşlarınla kendi Minecraft dünyan",
@@ -45,7 +45,7 @@ export const TEXT = {
     backHome: "Ana sayfaya dön",
   },
   en: {
-    inviteTitle: (world: string) => `${world} — Cubby invite`,
+    inviteTitle: (world: string) => `${world} • Cubby invite`,
     hostInvites: (host: string) => `${host} is inviting you`,
     statusOpenPlayers: (n: number) => `Open · ${n} ${n === 1 ? "player" : "players"} online`,
     statusOpenEmpty: "Open · you can join right now",
@@ -75,7 +75,7 @@ export const TEXT = {
     desktopOnly: "Cubby is a desktop app. Open this link on the computer you play Minecraft on.",
     notFoundTitle: "Invite not found",
     notFoundText: "This invite was renewed or hasn't been used for a long time. Ask your friend for a new one.",
-    homeTitle: "Cubby — Your own Minecraft world with your friends",
+    homeTitle: "Cubby • Your own Minecraft world with your friends",
     homeDesc:
       "Cubby sets up and runs a Minecraft server without any terminal work, invites your friends, and opens the game straight into the world.",
     homeHeading: "Your own Minecraft world with your friends",

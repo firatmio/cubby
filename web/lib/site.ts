@@ -25,7 +25,7 @@ interface Beat {
 
 const TEXT = {
   tr: {
-    title: "Cubby — Arkadaşlarınla kendi Minecraft dünyan",
+    title: "Cubby • Arkadaşlarınla kendi Minecraft dünyan",
     desc: "Cubby, Minecraft sunucunu senin bilgisayarında kurar ve açar; arkadaşların 6 karakterlik bir kodla girer. Port açmak yok, kiralık sunucu yok.",
     heroTitle: "Arkadaşlarınla Minecraft, kendi bilgisayarında.",
     heroLead: "Cubby sunucuyu senin bilgisayarında kurar ve açar. Arkadaşların 6 karakterlik bir kodla girer: port açmak yok, kiralık sunucu yok.",
@@ -163,7 +163,7 @@ const TEXT = {
     dlNote: "Windows \"bilinmeyen yayımcı\" derse: Ek bilgi › Yine de çalıştır.",
   },
   en: {
-    title: "Cubby — Your own Minecraft world with your friends",
+    title: "Cubby • Your own Minecraft world with your friends",
     desc: "Cubby sets up and runs your Minecraft server on your own computer; your friends join with a 6-character code. No port forwarding, no rented server.",
     heroTitle: "Minecraft with your friends, on your own computer.",
     heroLead: "Cubby sets up and opens the server on your computer. Your friends join with a 6-character code: no port forwarding, no rented server.",
@@ -508,8 +508,14 @@ h3.mid{font-size:clamp(28px,2.6vw,40px);line-height:1.05;letter-spacing:-.025em;
 .qs details{padding:18px 22px;border-radius:18px;background:var(--surface)}
 .qs summary{display:flex;justify-content:space-between;gap:16px;font-size:18px;font-weight:600;list-style:none;cursor:pointer}
 .qs summary::-webkit-details-marker{display:none}
-.qs summary::after{content:"+";color:var(--text-2);font-weight:400}.qs details[open] summary::after{content:"–"}
-.qs details p{max-width:60ch;margin-top:10px;color:var(--text-2)}
+.qs summary::after{content:"+";color:var(--text-2);font-weight:400;transition:transform .32s cubic-bezier(.2,.7,.2,1)}
+.qs:not(.js) details[open] summary::after{content:"–"}
+.qs details p{max-width:60ch;padding-top:10px;color:var(--text-2)}
+/* Betikle: yükseklik betikte canlanır, cevap belirir, + çarpıya döner. */
+.qs .a{overflow:hidden}
+.qs.js .a p{opacity:0;transition:opacity .24s ease}.qs.js details.on .a p{opacity:1;transition-delay:.06s}
+.qs.js details.on summary::after{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.qs summary::after,.qs.js .a p{transition:none}}
 /* Sayfanın sonu: kaydırdıkça gece şafağa döner (--p, betikte; betik yoksa 1). Gök katmanları sayfa
    rengiyle başlar, önceki bölümle dikiş olmaz. Zemin, kafalar ve sürprizler scene.ts'ten. */
 /* Son bölüm kumsal: kaydırdıkça ikindi göğü gün batımına döner, güneş denize iner, yıldızlar çıkar. */
@@ -555,6 +561,33 @@ const SCRIPT = String.raw`(()=>{
 const D=JSON.parse(document.getElementById("stext").textContent);
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+// SSS: aynı anda tek soru açık. Açılan büyürken kapanan aynı süre ve eğriyle küçülür, liste zıplamaz.
+// Yarıda tıklanırsa o anki yükseklikten döner. Betik yoksa düz <details> (name ile yine tek açık).
+{
+  const qs=$$(".qs details"),anim=new Map(),T=reduce?0:340,EASE="cubic-bezier(.2,.7,.2,1)";
+  const slide=(d,open)=>{
+    // Kapalı <details>'in içi gizli ama ölçülür; kapalıyken 0'dan başlar.
+    const a=$(".a",d),from=d.open?a.getBoundingClientRect().height:0;
+    anim.get(d)?.cancel();anim.delete(d);
+    d.classList.toggle("on",open);
+    if(open)d.open=true;
+    if(!T){d.open=open;return;}
+    const x=a.animate([{height:from+"px"},{height:(open?a.scrollHeight:0)+"px"}],{duration:T,easing:EASE});
+    anim.set(d,x);
+    x.onfinish=()=>{anim.delete(d);if(!open)d.open=false;};
+  };
+  qs.forEach((d)=>{
+    // Tarayıcının kendi "tek açık" davranışı kapananı anında gizlerdi; bunu betik üstlenir.
+    d.name="";d.classList.toggle("on",d.open);
+    $("summary",d).addEventListener("click",(ev)=>{
+      ev.preventDefault();
+      const open=!d.classList.contains("on");
+      if(open)qs.forEach((o)=>{if(o!==d&&o.classList.contains("on"))slide(o,false);});
+      slide(d,open);
+    });
+  });
+  $(".qs")?.classList.add("js");
+}
 const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const face=(n,s)=>{const bg="background-image:url('/heads/preset-"+n+".png')";return '<span class="face" style="width:'+s+'px;height:'+s+'px"><i style="'+bg+'"></i><i style="'+bg+'"></i></span>';};
 const feed=$("#feed");
@@ -746,7 +779,7 @@ ${joinWidgetHtml(lang)}
 
 <section class="faq features" id="faq">
 <div><h2 class="big">${e(t.faqTitle)}</h2><p class="lead muted">${e(t.faqLead[0])}<a href="mailto:${CONTACT}">${CONTACT}</a>${e(t.faqLead[1])}</p></div>
-<div class="qs">${t.faq.map(([q, a], i) => `<details${i === 0 ? " open" : ""}><summary>${e(q)}</summary><p>${e(a)}</p></details>`).join("")}</div>
+<div class="qs">${t.faq.map(([q, a], i) => `<details name="faq"${i === 0 ? " open" : ""}><summary>${e(q)}</summary><div class="a"><p>${e(a)}</p></div></details>`).join("")}</div>
 </section>
 
 <section class="dl" id="download">

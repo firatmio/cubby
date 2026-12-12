@@ -100,7 +100,7 @@ export function downloadPage(lang: Lang, origin: string, release: LatestRelease 
   return documentHtml(
     {
       lang,
-      head: { title: `${t.title} — Cubby`, desc: t.desc, url: `${origin}/download`, image: `${origin}/icon.png` },
+      head: { title: `${t.title} • Cubby`, desc: t.desc, url: `${origin}/download`, image: `${origin}/icon.png` },
       path: "/download",
       header: { user },
       style: SCENE_CSS + STYLE,

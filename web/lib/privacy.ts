@@ -155,7 +155,7 @@ export function privacyPage(lang: Lang, origin: string, user: HeaderUser = null)
     .join("\n");
   return layout(
     lang,
-    { title: `${t.title} — Cubby`, desc: t.lede, url: `${origin}/privacy`, image: `${origin}/icon.png` },
+    { title: `${t.title} • Cubby`, desc: t.lede, url: `${origin}/privacy`, image: `${origin}/icon.png` },
     { style: STYLE, path: "/privacy", plain: true, user },
     `<main class="prose">
 <h1>${e(t.title)}</h1>

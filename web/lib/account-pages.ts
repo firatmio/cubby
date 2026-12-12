@@ -125,7 +125,7 @@ function page(
 ): string {
   return layout(
     b.lang,
-    { title: `${title} — Cubby`, desc: title, url: b.origin, image: `${b.origin}/icon.png`, noindex: true },
+    { title: `${title} • Cubby`, desc: title, url: b.origin, image: `${b.origin}/icon.png`, noindex: true },
     { style: STYLE + (scene ? SCENE_CSS + SCENE_STYLE : "") + extraStyle, user: headerUser(b.me), script, plain: true },
     scene ? `<div class="auth">${sceneHtml("night", b.lang)}<main class="page narrow">${body}</main></div>` : `<main class="page narrow wide">${body}</main>`,
   );

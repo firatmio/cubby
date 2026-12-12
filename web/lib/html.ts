@@ -186,7 +186,7 @@ export function invitePage(v: InviteView): string {
   return layout(
     v.lang,
     {
-      title: v.host ? `${v.world} — ${t.hostInvites(v.host)}` : t.inviteTitle(v.world),
+      title: v.host ? `${v.world} • ${t.hostInvites(v.host)}` : t.inviteTitle(v.world),
       desc: t.inviteDesc(v.tech),
       url: joinUrl(v.origin, v.code),
       image: coverUrl ?? `${v.origin}/icon.png`,
@@ -258,7 +258,7 @@ export function notFoundPage(lang: Lang, origin: string, user: HeaderUser = null
   const e = escapeHtml;
   return layout(
     lang,
-    { title: `${t.pageNotFoundTitle} — Cubby`, desc: t.pageNotFoundText, url: origin, image: `${origin}/icon.png`, noindex: true },
+    { title: `${t.pageNotFoundTitle} • Cubby`, desc: t.pageNotFoundText, url: origin, image: `${origin}/icon.png`, noindex: true },
     { user },
     `<main class="page single">
 <section class="hero">
