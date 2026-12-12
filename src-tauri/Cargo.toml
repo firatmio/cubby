@@ -1,6 +1,6 @@
 [package]
 name = "cubby"
-version = "0.3.0-alpha.2"
+version = "0.3.0-alpha.3"
 description = "Cubby: arkadaşlarınla kendi Minecraft dünyan"
 authors = ["firatmio"]
 edition = "2024"
