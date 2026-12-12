@@ -39,6 +39,8 @@ pub struct ProfileState {
     pub view: AccountView,
     pub player_name: Option<String>,
     pub prompt_seen: bool,
+    /// İlk kullanım tanıtımı görüldü.
+    pub tour_seen: bool,
     /// Cubby sunucusunun adresi (yüklenen skin `…/avatar/<hesap>/<sürüm>`'den, hesap sayfası `…/account`).
     pub web: String,
 }
@@ -54,10 +56,12 @@ pub async fn profile_view(app: AppHandle, refresh: bool) -> AppResult<ProfileSta
             Err(e) => return Err(e),
         }
     }
+    let settings = app.state::<SettingsStore>().get();
     Ok(ProfileState {
         view,
         player_name: crate::invite_live::player_name(&app),
-        prompt_seen: app.state::<SettingsStore>().get().account_prompt_seen,
+        prompt_seen: settings.account_prompt_seen,
+        tour_seen: settings.tour_seen,
         web: crate::short_invite::web(),
     })
 }
@@ -68,6 +72,17 @@ pub fn profile_prompt_seen(settings: State<'_, SettingsStore>) -> AppResult<()> 
     let mut s = settings.get();
     if !s.account_prompt_seen {
         s.account_prompt_seen = true;
+        settings.set(s)?;
+    }
+    Ok(())
+}
+
+/// İlk kullanım tanıtımı bir kez kendiliğinden açılır.
+#[tauri::command]
+pub fn tour_seen(settings: State<'_, SettingsStore>) -> AppResult<()> {
+    let mut s = settings.get();
+    if !s.tour_seen {
+        s.tour_seen = true;
         settings.set(s)?;
     }
     Ok(())

@@ -1,0 +1,404 @@
+/* İlk kullanım tanıtımı: tam pencere; solda metin, sağda uygulamanın parçalarından bir sahne. */
+
+.backdrop {
+  /* Başlık çubuğu açık kalır: pencere sürüklenip kapatılabilsin. */
+  position: fixed;
+  inset: var(--titlebar-h) 0 0 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6) var(--edge) var(--sp-8);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* Vurgu renginde yumuşak bir ışık; sahnenin arkasında. */
+.glow {
+  position: absolute;
+  right: -12%;
+  top: 8%;
+  width: 62vw;
+  height: 62vw;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  pointer-events: none;
+}
+
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 100%);
+  height: min(560px, 100%);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+.count {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+
+.slide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(var(--sp-8), 6vw, 88px);
+  width: 100%;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--text-2);
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+}
+
+.stage {
+  display: flex;
+  justify-content: center;
+}
+
+.bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dots {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition:
+    width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.2s ease;
+}
+
+.dot[data-on] {
+  width: 28px;
+  background: var(--text);
+}
+
+.actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+/* --- Sahneler --- */
+
+.rise {
+  animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+:root[data-motion="off"] .rise,
+:root[data-motion="off"] .bar i {
+  animation: none;
+}
+
+.scene {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: min(380px, 100%);
+}
+
+.scene > * {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-tile);
+}
+
+.world {
+  overflow: hidden;
+}
+
+.cover {
+  position: relative;
+  height: 168px;
+  background: linear-gradient(180deg, #7cc4f2 0%, #b9e0f5 58%, #e9f3e0 100%);
+}
+
+/* Basit tepeler: kapak görseli yerine düz şekiller. */
+.hills {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 62%;
+  background:
+    radial-gradient(120% 90% at 18% 100%, #4f9a3a 58%, transparent 59%),
+    radial-gradient(110% 80% at 78% 100%, #6cc04a 56%, transparent 57%),
+    linear-gradient(transparent 70%, #3f7f2e 70%);
+}
+
+.status {
+  position: absolute;
+  left: var(--sp-3);
+  top: var(--sp-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.72);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.worldInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-4);
+}
+
+.worldInfo strong {
+  font-size: var(--fs-lg);
+}
+
+.worldInfo span,
+.small,
+.caption {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.scene > .playRow {
+  display: flex;
+  justify-content: flex-end;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--h-lg);
+  padding: 0 var(--sp-5);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 650;
+  box-shadow: var(--shadow-tile);
+}
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4);
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.code span[class] {
+  width: 40px;
+  height: 50px;
+  font-size: 22px;
+}
+
+.dash {
+  color: var(--text-3);
+  font-size: var(--fs-xl);
+}
+
+.joined,
+.mod {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-md);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.ok {
+  margin-left: auto;
+  color: var(--ok);
+}
+
+.modIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #151515;
+}
+
+.mod strong {
+  font-weight: 600;
+}
+
+.modState {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.modState[data-done] {
+  background: var(--accent-soft);
+  color: var(--ok);
+}
+
+.trophy {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-4);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #f6cf6a, #d9952b);
+  color: #3a2508;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+}
+
+.trophyInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1;
+}
+
+.trophyInfo strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-lg);
+}
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  width: 60%;
+  height: 100%;
+  animation: fill 0.7s ease 0.35s both;
+  border-radius: inherit;
+  background: var(--busy);
+}
+
+@keyframes fill {
+  from {
+    width: 0;
+  }
+}
+
+.cape {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+/* Pelerin: yukarıdan aşağı genişleyen düz bir kumaş. */
+.capeArt {
+  width: 40px;
+  height: 56px;
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #3f7f2e, #2b5c1f);
+  border-radius: 4px;
+}
+
+@media (max-height: 760px) {
+  .title {
+    font-size: var(--fs-2xl);
+  }
+  .lead {
+    font-size: var(--fs-md);
+  }
+}

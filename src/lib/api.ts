@@ -161,6 +161,7 @@ export interface ProfileState extends ProfileView {
   playerName: string | null;
   /** İlk açılış ekranı gösterildi. */
   promptSeen: boolean;
+  tourSeen: boolean;
   /** Cubby sunucusunun adresi. */
   web: string;
 }
@@ -323,6 +324,8 @@ export interface AppSettings {
   prismExe: string | null;
   /** Cubby hesabının ilk açılış ekranı gösterildi */
   accountPromptSeen?: boolean;
+  /** İlk kullanım tanıtımı gösterildi */
+  tourSeen?: boolean;
   /** TLauncher'ın exe'si (bulunamadıysa oyuncu seçer) */
   tlauncherExe: string | null;
   /** Arkadaşlar çevrimiçi olduğumu görmesin */
@@ -961,6 +964,7 @@ export const api = {
   joinOwnShared: (id: string) => invoke<string>("join_own_shared", { id }),
   profileView: (refresh: boolean) => invoke<ProfileState>("profile_view", { refresh }),
   profilePromptSeen: () => invoke<void>("profile_prompt_seen"),
+  tourSeen: () => invoke<void>("tour_seen"),
   handleCheck: (handle: string) => invoke<HandleCheck>("handle_check", { handle }),
   profileCreate: (handle: string, name: string, avatar: string, label: string) =>
     invoke<ProfileView>("profile_create", { handle, name, avatar, label }),

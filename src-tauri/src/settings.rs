@@ -39,6 +39,8 @@ pub struct AppSettings {
     pub tlauncher_exe: Option<PathBuf>,
     /// Cubby hesabının ilk açılış ekranı gösterildi (bir kez).
     pub account_prompt_seen: bool,
+    /// İlk kullanım tanıtımı gösterildi (bir kez; Ayarlar'dan yeniden açılabilir).
+    pub tour_seen: bool,
     /// Arkadaşlar çevrimiçi olduğumu ve hangi dünyada olduğumu görmesin.
     pub invisible: bool,
     /// Yeni arkadaşlık isteği ve dünya davetinde Windows bildirimi.
@@ -63,6 +65,7 @@ impl Default for AppSettings {
             prism_exe: None,
             tlauncher_exe: None,
             account_prompt_seen: false,
+            tour_seen: false,
             invisible: false,
             friend_notifications: true,
             in_game: true,

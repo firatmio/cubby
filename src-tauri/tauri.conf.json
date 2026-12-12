@@ -23,7 +23,9 @@
         "maximizable": true,
         "decorations": false,
         "shadow": true,
-        "center": true
+        "center": true,
+        "visible": false,
+        "backgroundColor": "#202020"
       }
     ],
     "security": {

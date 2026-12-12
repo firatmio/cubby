@@ -1517,6 +1517,39 @@ const tr = {
     cameOnline: (name: string) => `${name} çevrimiçi oldu`,
     joinedYou: (name: string) => `${name} dünyana girdi`,
   },
+  tour: {
+    label: "Cubby tanıtımı",
+    step: (i: number, n: number) => `${nTr(i)} / ${nTr(n)}`,
+    next: "İleri",
+    back: "Geri",
+    start: "Başla",
+    skip: "Geç",
+    steps: [
+      {
+        title: "Kendi dünyan, birkaç tıkla",
+        body: "Cubby, Minecraft sunucunu senin bilgisayarında kurar ve çalıştırır. Sürümü seç, dünyana bir ad ver, tek düğmeyle aç.",
+      },
+      {
+        title: "Arkadaşlarını çağır",
+        body: "Davet kodunu ya da bağlantıyı gönder; arkadaşın Cubby'den tek tıkla katılır. Port açmak, IP aramak yok.",
+      },
+      {
+        title: "Modlar ve eklentiler",
+        body: "Keşfet'te binlerce mod, eklenti ve paket var. Beğendiğini kur; Cubby uyumlu sürümü kendisi seçer.",
+      },
+      {
+        title: "Oynadıkça kazan",
+        body: "Dünyanda vakit geçirdikçe kupalar açılır. Kazandığın Cubby kredisiyle mağazadan skin ve pelerin alırsın.",
+      },
+    ],
+    world: { name: "Yaz kampı", meta: "Minecraft 26.4 · 3 oyuncu", status: "Açık", play: "Başlat ve katıl" },
+    invite: { label: "Davet kodu", joined: (name: string) => `${name} katıldı` },
+    mods: { install: "Kur", installed: "Kuruldu", items: ["Mini harita", "Hızlı açılış", "Yumuşak ışık"] },
+    trophy: { name: "İlk gece", progress: "3 / 5 gece", cape: "Orman pelerini" },
+    settingsRow: "Tanıtım",
+    settingsDetail: "Cubby'nin neler yaptığını yeniden gör",
+    settingsShow: "Göster",
+  },
 };
 
 export type Dict = typeof tr;

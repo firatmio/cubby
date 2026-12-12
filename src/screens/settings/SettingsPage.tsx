@@ -207,6 +207,8 @@ const ICONS: Record<SettingsSection, LucideIcon> = {
 /** Sürüm, bağlantılar ve lisans. */
 function About() {
   const t = useT().settings;
+  const tour = useT().tour;
+  const openTour = useProfile((s) => s.openTour);
   const version = useAppStore((s) => s.update?.current ?? null);
   const links: { label: string; detail: string; url: string }[] = [
     { label: t.website, detail: WEB.replace("https://", ""), url: WEB },
@@ -229,6 +231,13 @@ function About() {
         </div>
       </div>
       <div>
+        <SettingBlock>
+          <SettingRow label={tour.settingsRow} detail={tour.settingsDetail}>
+            <Button size="sm" variant="secondary" onClick={openTour}>
+              {tour.settingsShow}
+            </Button>
+          </SettingRow>
+        </SettingBlock>
         {links.map((l) => (
           <SettingBlock key={l.url}>
             <SettingRow label={l.label} detail={l.detail}>

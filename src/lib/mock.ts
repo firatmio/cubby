@@ -1641,7 +1641,10 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     case "friends_link":
       return `https://cubby.quacomes.com/@${mockProfileLoad().account?.handle ?? "firat"}/add`;
     case "profile_view":
-      return { ...mockProfileLoad(), offline: false, playerName: "Firat_Mio", promptSeen: localStorage.getItem("mockProfile") !== "none", web: "https://cubby.quacomes.com" };
+      return { ...mockProfileLoad(), offline: false, playerName: "Firat_Mio", promptSeen: localStorage.getItem("mockProfile") !== "none", tourSeen: localStorage.getItem("mockTour") !== "new", web: "https://cubby.quacomes.com" };
+    case "tour_seen":
+      localStorage.removeItem("mockTour");
+      return null;
     case "profile_prompt_seen":
       return null;
     case "handle_check": {

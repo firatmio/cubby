@@ -20,7 +20,9 @@ import { Backdrops } from "./shell/Backdrops";
 import { Pages } from "./shell/Pages";
 import { Sidebar } from "./shell/Sidebar";
 import { TitleBar } from "./shell/TitleBar";
+import { Tour } from "./shell/Tour";
 import { Welcome } from "./shell/Welcome";
+import { hideSplash } from "./shell/splash";
 import { bootProfile } from "./store/profileStore";
 import { useAppStore, useSelected, useSelectedJoined } from "./store/appStore";
 import { Dialog } from "./ui/Dialog";
@@ -59,7 +61,7 @@ export default function App() {
       else unbind = un;
     });
     const st = useAppStore.getState();
-    st.loadInstances().catch(console.error);
+    st.loadInstances().catch(console.error).finally(hideSplash);
     api.updateStatus().then(st.setUpdate).catch(console.error);
     st.loadJoined().catch(console.error);
     bootProfile().catch(console.error);
@@ -172,6 +174,7 @@ export default function App() {
         <AchievementToast />
         <AccountCelebration />
         <Welcome />
+        <Tour />
 
         {shuttingDown && (
           <Dialog title={t.app.shuttingDownTitle}>

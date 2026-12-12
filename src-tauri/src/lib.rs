@@ -269,6 +269,16 @@ pub fn run() {
                 if let Err(e) = app.deep_link().register_all() {
                     eprintln!("Davet linki şeması kaydedilemedi: {e}");
                 }
+                // Pencere gizli açılır, arayüz açılış ekranı boyanınca gösterir; gösteremezse burada gösterilir.
+                let main = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                    if let Some(w) = main.get_webview_window("main")
+                        && !w.is_visible().unwrap_or(true)
+                    {
+                        let _ = w.show();
+                    }
+                });
                 let handle = app.handle().clone();
                 app.deep_link().on_open_url(move |event| {
                     handle_invite_urls(&handle, event.urls().into_iter().map(|u| u.to_string()));
@@ -338,6 +348,7 @@ pub fn run() {
             companion::companion_event,
             identity_cmds::profile_view,
             identity_cmds::profile_prompt_seen,
+            identity_cmds::tour_seen,
             identity_cmds::handle_check,
             identity_cmds::profile_create,
             identity_cmds::profile_update,

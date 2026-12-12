@@ -4,9 +4,39 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cubby</title>
+    <!-- Açılış ekranı: React gelene kadar ilk boyamada görünür (betik yok; CSP satır içi stile izin verir). -->
+    <style>
+      html, body { margin: 0; background: #202020; }
+      #splash {
+        position: fixed; inset: 0; z-index: 2147483647;
+        display: grid; place-items: center; background: #202020;
+        transition: opacity 280ms ease;
+      }
+      #splash.out { opacity: 0; pointer-events: none; }
+      #splash svg { width: 72px; height: 72px; color: #f2f2f2; }
+      #splash .c {
+        stroke-dasharray: 130; stroke-dashoffset: 130;
+        animation: splash-draw 620ms cubic-bezier(0.65, 0, 0.35, 1) 60ms forwards;
+      }
+      #splash .k {
+        opacity: 0; transform: scale(0.4); transform-origin: 73px 50px;
+        animation: splash-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) 560ms forwards;
+      }
+      @keyframes splash-draw { to { stroke-dashoffset: 0; } }
+      @keyframes splash-pop { to { opacity: 1; transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .c, #splash .k { animation: none; stroke-dashoffset: 0; opacity: 1; transform: none; }
+      }
+    </style>
   </head>
 
   <body>
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="12 12 76 76">
+        <path class="c" d="M72 28H44A16 16 0 0 0 28 44V56A16 16 0 0 0 44 72H72" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" />
+        <rect class="k" x="66" y="43" width="14" height="14" rx="5" fill="#6CC04A" />
+      </svg>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

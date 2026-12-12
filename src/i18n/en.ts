@@ -1511,6 +1511,39 @@ const en: Dict = {
     cameOnline: (name: string) => `${name} came online`,
     joinedYou: (name: string) => `${name} joined your world`,
   },
+  tour: {
+    label: "Cubby tour",
+    step: (i: number, n: number) => `${nEn(i)} / ${nEn(n)}`,
+    next: "Next",
+    back: "Back",
+    start: "Get started",
+    skip: "Skip",
+    steps: [
+      {
+        title: "Your own world, in a few clicks",
+        body: "Cubby sets up and runs your Minecraft server on your own computer. Pick a version, name your world, open it with one button.",
+      },
+      {
+        title: "Bring your friends",
+        body: "Send the invite code or link; your friend joins from Cubby in one click. No port forwarding, no hunting for IPs.",
+      },
+      {
+        title: "Mods and plugins",
+        body: "Discover has thousands of mods, plugins and packs. Install what you like; Cubby picks the matching version for you.",
+      },
+      {
+        title: "Earn as you play",
+        body: "Trophies unlock as you spend time in your world. Spend the Cubby credits you earn on skins and capes in the store.",
+      },
+    ],
+    world: { name: "Summer camp", meta: "Minecraft 26.4 · 3 players", status: "Online", play: "Start and join" },
+    invite: { label: "Invite code", joined: (name: string) => `${name} joined` },
+    mods: { install: "Install", installed: "Installed", items: ["Minimap", "Fast startup", "Soft lighting"] },
+    trophy: { name: "First night", progress: "3 / 5 nights", cape: "Forest cape" },
+    settingsRow: "Tour",
+    settingsDetail: "See what Cubby can do again",
+    settingsShow: "Show",
+  },
 };
 
 export default en;
