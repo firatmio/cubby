@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 env:
-  # age açık anahtarı (gizli değil). Gizli eşi: %USERPROFILE%\.cubby\backup.key
-  AGE_PUBLIC_KEY: age1-YER-TUTUCU-ACIK-ANAHTARI-BURAYA-YAZ
+  # age açık anahtarı (gizli değil; ML-KEM-768 + X25519, age 1.4+ ister). Gizli eşi: %USERPROFILE%\.cubby\backup.key
+  AGE_PUBLIC_KEY: age1pq12r7rl49gwm7wvtd4c98c5qncrutn9qec97ys24zrgwguvxycg6y2r5h8xkj5tg3cwentg9shxd9sz9gqnpdlrnxjset2tgstqldpw955hk35sdvv49r2esu9x9yzqnysvkumkularp3s7p2nm7c37qxcs3srrx2cukkl43vs6evf8uv326ezefk78z7k73ygc7y9zr76y9n9jl43agz5r75grnp8w5qgt57mxn40hz96tks3a633tx7nhqrvrd08kx4w442l9znhdya2rq29dvfyajskvkgu63vefu6zy9clwndzcs23y8ps4yyq9xr9wt0nsqja5av7hkmuth9zhvcudg08etap4p9as6ahxtsj0yztzyf0qdvujqfmvp6wzvp2lg6605wp80mwtjts55rx7mwv7q24escsc0yvju2l6a5fnlazufxspmwycg2mudplfxfc2cy9r0agyvlshtcxk4gma3r98m2j0m3nzfs9ks9ud2ufjzkzslfqjej8ra0h2hee6qd8txjwupdtemytxe2fvqa2atzr096t9tjve8g8t5yggu7wjt9zxyvs6cfzla33f26pvc0gkfcsrmyaycsecv8fshemy8yepjlae4ta747gvjmc8hmjzhxpf9c0eap3gm3sa02kxsy9qw6nyaa497dthhzej84ve2vtystnmgrgsz5ccc2tpp088kvkcmc9zc4v0gpsdcxpeawngvkjry89rvpy87sgy8ensgdfxvzgzw0gwnygaa5ez7cmz558jqdh4r3ddxg304zc3v2tjgdt30d54gwmft8ecfnufmncjykjqc4av5957zpnmekwszvkw843v0d3drrzvygtgfvertkfwt020dhrkxv8rju4gesnwsdj0n3f9fcgw3a9vk3m0zr8f29k9c7ep4dustcnlyf3k4g9ssaek6lkdmwtq40t7qn57k2pltrz5f4nq57hp29jz0py8aj3e2ugv5thqrahervspd33q4smc4pyj7yhvfgsjxqwkkltsduy69v9gcrqwtxtw0yh3xxkxs5dtcqzpepvjnkg3q2a7v89k6za5laxcdfygm69rnkpwwfljggt9eysj2gc0qu5qlm4ux595f4rctn9g0ahwsvckjul50qlfyyt9erkgssqfn0hpdlu9232nvfe0d9nx3kp9nkqrxk09xz6ggcegmjeuphjnxxnwfqtv33w0dqy0396qwsqc796kumksdcwuxwfg0kx0p2gyrqajp9h3w8w20rg3q53a9ux5rga3vlcjxyql9drtnfypxrqyp9hvmh6ve928fclld43ppsjtpeqryy8f2ykrcwgn7f9g5zm3k9wzl9ndfqlg7gncnvttmk4hqu2wqem90zrs6vereacw0w3h7maccr4vs7a25sdatzkmazyqttevzq5qfkhq5323skzx3rhh5djgklqgc5j8vv6a99nuh7f3hq4v4drv2fkqd2899yh7vzut2vskpq4yufkj7xphrj2ft5ugrm7cscgdpyxekv8a99muesxqvsq3x9ey7l25je748fmvq2m8hlqffh4jgyuy454f3qhatfxzxssh8m76kdjw3j0q8dx9p7md0kqfy8fjg4qdu6pw4fx8cnjtrd8vpnxjzdt9ke4j85gqt26rg8vc7ztzs0xa2qp75rkwm9np0gt2avherruu3tdw5t9y6eqtzz54fc300zuk4axh0j6rwz8gu3d48fsdyy5l447ck9yztdzfam0z5nncex4x3r7hu6c7dec23r52lu34p5k2puszwx8eq4th983dn4nj4e5y5fah06872pfsptjjcwkk0zgrmlt4wqlvna2v9uxxvrjf9r4lg6mxj9dqht7uc56n5vgtpv7c9qgypxw2qgqk2x55ca6pj6fhcmamkc0l06cjwhs3s2a9qc24praf56uh4a3
   BACKUP_REPO: firatmio/cubby-backups
   KEEP: 30
 
@@ -48,12 +48,21 @@ jobs:
           [[ -n "$BACKUP_REPO_TOKEN" ]] || { echo "::error::secret BACKUP_REPO_TOKEN is missing"; fail=1; }
           exit $fail
 
+      # Ubuntu'nun age paketi eski; kuantum sonrası anahtarlar 1.4 ister. go install, sürümü Go
+      # sağlama veritabanıyla doğrular.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
       - name: Install postgresql-client-17 and age
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y -qq postgresql-client-17 age
+          sudo apt-get install -y -qq postgresql-client-17
+          go install filippo.io/age/cmd/age@v1.4.0
+          sudo install "$(go env GOPATH)/bin/age" /usr/local/bin/age
           /usr/lib/postgresql/17/bin/pg_dump --version
           age --version
 

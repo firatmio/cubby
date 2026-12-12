@@ -154,14 +154,15 @@ Actions › DB backup › **Run workflow** ile elle de çalışır.
 | --- | --- |
 | Gizli repo | `gh repo create firatmio/cubby-backups --private` |
 | age gizli anahtarı | `%USERPROFILE%\.cubby\backup.key` (**repoya girmez**) |
-| age açık anahtarı | `db-backup.yml` › `env.AGE_PUBLIC_KEY` (gizli değil) |
+| age açık anahtarı | `db-backup.yml` › `env.AGE_PUBLIC_KEY` (gizli değil; 2026-12-12'de üretildi) |
 | `NEON_BACKUP_URL` | `firatmio/cubby` › Settings › Secrets and variables › Actions |
 | `BACKUP_REPO_TOKEN` | aynı yer |
 
 1. age: `winget install FiloSottile.age`, sonra
    `age-keygen -o "$env:USERPROFILE\.cubby\backup.key"`. Ekrana yazan `Public key: age1…` satırı açık
    anahtardır; workflow'a yazılır. **`backup.key`'i bir parola yöneticisine yedekle.** Kaybolursa
-   hiçbir yedek açılamaz.
+   hiçbir yedek açılamaz. Anahtar kuantum sonrası (ML-KEM-768 + X25519) olduğu için şifrelemede de
+   çözmede de **age 1.4+** gerekir; workflow bu yüzden age'i `go install` ile kurar.
 2. Neon'da salt okunur rol: Neon konsolu › SQL Editor'de (parolayı kendin seç):
 
    ```sql
