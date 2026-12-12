@@ -1,14 +1,14 @@
 /* İlk kullanım tanıtımı: tam pencere; solda metin, sağda uygulamanın parçalarından bir sahne. */
 
 .backdrop {
-  /* Başlık çubuğu açık kalır: pencere sürüklenip kapatılabilsin. */
+  /* Bütün pencere; başlık çubuğu üstte kalır (TitleBar.module.css, :root[data-tour]). */
   position: fixed;
-  inset: var(--titlebar-h) 0 0 0;
+  inset: 0;
   z-index: 120;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--sp-6) var(--edge) var(--sp-8);
+  padding: calc(var(--titlebar-h) + var(--sp-6)) var(--edge) var(--sp-8);
   background: var(--bg);
   overflow: hidden;
 }

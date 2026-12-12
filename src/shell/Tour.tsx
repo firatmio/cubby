@@ -36,7 +36,14 @@ export function Tour() {
   );
 
   useEffect(() => {
-    if (open) setStep(0);
+    if (!open) return;
+    setStep(0);
+    // Tanıtım bütün pencereyi kaplar; başlık çubuğu (sürükleme, pencere düğmeleri) üstünde kalır.
+    const root = document.documentElement;
+    root.dataset.tour = "";
+    return () => {
+      delete root.dataset.tour;
+    };
   }, [open]);
 
   useEffect(() => {

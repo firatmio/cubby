@@ -15,6 +15,17 @@
   left: var(--sidebar-w);
 }
 
+/* Tanıtım açıkken bütün pencereyi kaplar; başlık çubuğu onun üstünde, baştan sona sürüklenir. */
+:global(:root[data-tour]) .bar {
+  left: 0;
+  z-index: 130;
+}
+
+/* Tanıtımın kendi logosu var; ad iki kez görünmesin. */
+:global(:root[data-tour]) .name {
+  visibility: hidden;
+}
+
 .name {
   color: var(--text-3);
   font-size: var(--fs-xs);
