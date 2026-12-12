@@ -31,6 +31,9 @@ web() {
   bun test
 }
 rust() {
+  # tauri.conf.json kaldırıcıyı kaynak olarak ister; Linux'ta derlenemez, denetim için boş dosya yeter.
+  mkdir -p /work/installer/target/release
+  [ -f /work/installer/target/release/CubbyUninstall.exe ] || : > /work/installer/target/release/CubbyUninstall.exe
   cd /work/src-tauri
   cargo fmt --check
   cargo clippy --all-targets -- -D warnings

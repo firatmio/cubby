@@ -10,11 +10,7 @@
 mod flow;
 
 #[cfg(windows)]
-mod draw;
-#[cfg(windows)]
-mod sys;
-#[cfg(windows)]
-mod window;
+mod app;
 
 fn main() {
     #[cfg(windows)]
@@ -24,13 +20,17 @@ fn main() {
             let args: Vec<String> = std::env::args().collect();
             if let Some(i) = args.iter().position(|a| a == "--render-screens") {
                 let dir = args.get(i + 1).map(String::as_str).unwrap_or(".");
-                if let Err(e) = window::render_screens(std::path::Path::new(dir)) {
+                if let Err(e) = app::render_screens(std::path::Path::new(dir)) {
                     eprintln!("{e:?}");
                     std::process::exit(1);
                 }
                 return;
             }
         }
-        window::run();
+        use cubby_setup::ui::{sys, window};
+        let t = flow::texts(sys::language());
+        window::run(windows::core::w!("CubbySetup"), t.app, |h| {
+            Box::new(app::Setup::new(h, t))
+        });
     }
 }

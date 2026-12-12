@@ -69,6 +69,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      # tauri.conf.json kaldırıcıyı kaynak olarak ister; denetim için boş dosya yeter (gerçeği
+      # sürüm derlemesinde beforeBuildCommand derler).
+      - name: Placeholder uninstaller
+        working-directory: .
+        shell: bash
+        run: mkdir -p installer/target/release && touch installer/target/release/CubbyUninstall.exe
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test

@@ -44,7 +44,7 @@ fn reg(value: PCWSTR) -> Option<String> {
 /// Cubby kuruluysa yeri, değilse NSIS'in varsayılanı (`%LOCALAPPDATA%\Cubby`).
 pub fn location() -> String {
     if let Some(l) = reg(w!("InstallLocation"))
-        .map(|r| crate::flow::install_location(&r))
+        .map(|r| crate::scene::install_location(&r))
         .filter(|l| !l.is_empty())
     {
         return l;
@@ -57,7 +57,7 @@ pub fn location() -> String {
 
 /// Kurulu Cubby'nin exe'si.
 pub fn cubby_exe() -> Option<PathBuf> {
-    let dir = reg(w!("InstallLocation")).map(|r| crate::flow::install_location(&r))?;
+    let dir = reg(w!("InstallLocation")).map(|r| crate::scene::install_location(&r))?;
     let name = reg(w!("MainBinaryName")).unwrap_or_else(|| "Cubby.exe".into());
     let path = Path::new(&dir).join(name);
     path.is_file().then_some(path)
@@ -108,6 +108,11 @@ pub fn open(target: &str) -> bool {
 /// Programı pencere göstermeden çalıştırır (sessiz kurulum; konsol penceresi de açılmaz), bitmesini
 /// bekler, çıkış kodunu döndürür.
 pub fn run_hidden(path: &Path, args: &str) -> Option<u32> {
+    run_wait(path, args, false)
+}
+
+/// Programı çalıştırır, bitmesini bekler, çıkış kodunu döndürür. `show`: penceresi görünsün mü.
+pub fn run_wait(path: &Path, args: &str, show: bool) -> Option<u32> {
     let file = HSTRING::from(path.as_os_str());
     let params = HSTRING::from(args);
     let mut info = SHELLEXECUTEINFOW {
@@ -116,7 +121,7 @@ pub fn run_hidden(path: &Path, args: &str) -> Option<u32> {
         lpVerb: w!("open"),
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: PCWSTR(params.as_ptr()),
-        nShow: SW_HIDE.0,
+        nShow: if show { SW_SHOWNORMAL.0 } else { SW_HIDE.0 },
         ..Default::default()
     };
     unsafe { ShellExecuteExW(&mut info) }.ok()?;
@@ -130,4 +135,37 @@ pub fn run_hidden(path: &Path, args: &str) -> Option<u32> {
         let _ = CloseHandle(info.hProcess);
         ok.then_some(code)
     }
+}
+
+/// Programı normal pencereyle başlatır, beklemez.
+pub fn launch(path: &Path, args: &str) -> bool {
+    let r = unsafe {
+        ShellExecuteW(
+            None::<HWND>,
+            w!("open"),
+            &HSTRING::from(path.as_os_str()),
+            &HSTRING::from(args),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    r.0 as isize > 32
+}
+
+/// Bu program kapandıktan birkaç saniye sonra `path`'i siler (geçici kopyanın kendini silmesi için;
+/// yeniden başlatmada silme kayıt defterine yazmayı ister, o da yönetici izni gerektirir). Konsol
+/// penceresi açılmaz.
+pub fn delete_after_exit(path: &Path) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // Yol tırnak içinde; tırnak yol adında olamaz.
+    let p = path.to_string_lossy();
+    if p.contains('"') {
+        return;
+    }
+    let script = format!("/d /s /c \"ping -n 4 127.0.0.1 >nul & del /f /q \"{p}\"\"");
+    let _ = std::process::Command::new("cmd.exe")
+        .raw_arg(script)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn();
 }

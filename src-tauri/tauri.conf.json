@@ -5,9 +5,9 @@
   "version": "0.3.0-alpha.1",
   "identifier": "com.quacomes.cubby",
   "build": {
-    "beforeDevCommand": "bun run dev",
+    "beforeDevCommand": "bun run build:uninstaller && bun run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run build",
+    "beforeBuildCommand": "bun run build:uninstaller && bun run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -69,7 +69,15 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "resources": {
+      "../installer/target/release/CubbyUninstall.exe": "CubbyUninstall.exe"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/hooks.nsh"
+      }
+    }
   },
   "plugins": {
     "deep-link": {

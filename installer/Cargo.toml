@@ -22,6 +22,11 @@ path = "src/bin/setup.rs"
 name = "CubbySetupUI"
 path = "src/bin/ui/main.rs"
 
+# Cubby'nin kendi arayüzüyle kaldırma (kurulum klasöründe, NSIS'i arka planda çalıştırır).
+[[bin]]
+name = "CubbyUninstall"
+path = "src/bin/uninstall/main.rs"
+
 [dependencies]
 base64 = "0.22"
 minisign-verify = "0.2"
@@ -45,6 +50,7 @@ windows = { version = "0.61", features = [
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Environment",
   "Win32_System_LibraryLoader",
   "Win32_System_Registry",
   "Win32_System_Threading",

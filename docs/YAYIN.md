@@ -86,6 +86,33 @@ bun run release:setup            # sabit indiriciyi derler ve yükler
   hiçbir şey kurmayan sahte bir kurulum verir; `CubbySetupUI.exe --render-screens <klasör>` ekranları
   PNG'ye yazar.
 
+## Kaldırma (CubbyUninstall.exe)
+
+Windows'un "Uygulamalar" listesinden Cubby kaldırılırken Cubby'nin kendi ekranı açılır; işi yine
+Tauri'nin NSIS kaldırıcısı yapar.
+
+- `CubbyUninstall.exe` kurulum klasörünün kökünde durur. `tauri.conf.json` › `bundle.resources`
+  onu `installer/target/release/`'den alır. `beforeBuildCommand` ve `beforeDevCommand` önce
+  `bun run build:uninstaller` ile derler; ayrıca bir şey yapmak gerekmez, dosya imzalı NSIS
+  paketinin içinde gelir.
+- `src-tauri/windows/hooks.nsh` (`NSIS_HOOK_POSTINSTALL`) kayıt defterindeki `UninstallString`'i
+  `CubbyUninstall.exe`'ye, `QuietUninstallString`'i `uninstall.exe /S`'ye çevirir. Her kurulumda ve
+  güncellemede yeniden yazılır.
+- Akış: kurulum klasöründen açılınca kendini `%TEMP%`'e kopyalar, oradan `--dir <klasör>` ile açılır
+  (klasör silinebilsin diye). Cubby açıksa kapatılmasını bekler. `uninstall.exe /S _?=<klasör>`'ü
+  gizli çalıştırıp bekler, sonra kalan `uninstall.exe`'yi ve boş klasörü siler. Kapanınca geçici
+  kopya kendini siler.
+- "Dünyalarımı ve ayarlarımı da sil" işaretliyse yalnız iki klasör silinir:
+  `%APPDATA%\com.quacomes.cubby` ve `%LOCALAPPDATA%\com.quacomes.cubby`.
+- Tauri'nin kurulumu eski sürümü kaldırırken `UninstallString`'i NSIS argümanlarıyla (`/UPDATE`,
+  `/P`, `/S`, `_?=`) çağırır. `CubbyUninstall.exe` bunları görünce pencere açmaz; argümanları olduğu
+  gibi `uninstall.exe`'ye verir, bekler ve çıkış kodunu döndürür.
+- CI'da (`src-tauri` denetimleri) dosya yerine boş bir yer tutucu konur; Tauri yalnız var olmasını ister.
+- Yerel deneme (yalnız hata ayıklama derlemesi): `cargo build --example fake_uninstall` hiçbir şey
+  kaldırmayan sahte bir `uninstall.exe` verir (`FAKE_LOG`, `FAKE_CODE`); `CUBBY_FAKE_APPDATA` ve
+  `CUBBY_FAKE_LOCALAPPDATA` veri silmeyi sahte klasörlere yönlendirir.
+  `CubbyUninstall.exe --render-screens <klasör>` ekranları PNG'ye yazar.
+
 ## Kanallar
 
 - **Kararlı:** pre-release olmayan en yeni sürüm.

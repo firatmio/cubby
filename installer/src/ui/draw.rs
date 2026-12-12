@@ -1,7 +1,7 @@
 //! Direct2D + DirectWrite ile çizim. Ölçüler eskizle aynı (480×320 DIP); DPI'yı çizim yüzeyi karşılar.
-//! Inter exe'nin içinde; yüklenemezse Segoe UI kullanılır.
+//! Inter exe'nin içinde; yüklenemezse Segoe UI kullanılır. Ne çizileceğini `Scene` söyler.
 
-use crate::flow::{Icon, Kind, Screen, Texts};
+use crate::scene::{Bar, Button, Icon, Kind, Scene};
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
@@ -19,20 +19,23 @@ const TEXT_2: u32 = 0xa0a0a0;
 const TEXT_3: u32 = 0x6b6b6b;
 const ACCENT: u32 = 0x6cc04a;
 const DANGER: u32 = 0xff6b6b;
+const DANGER_FILL: u32 = 0xe5484d;
 const WARNING: u32 = 0xf0b44c;
 const ON_PRIMARY: u32 = 0x151515;
 
 const FONTS: [&[u8]; 3] = [
-    include_bytes!("../../../fonts/Inter-Regular.ttf"),
-    include_bytes!("../../../fonts/Inter-Medium.ttf"),
-    include_bytes!("../../../fonts/Inter-SemiBold.ttf"),
+    include_bytes!("../../fonts/Inter-Regular.ttf"),
+    include_bytes!("../../fonts/Inter-Medium.ttf"),
+    include_bytes!("../../fonts/Inter-SemiBold.ttf"),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
     Close,
     Primary,
+    Secondary,
     Link,
+    Check,
 }
 
 #[derive(Clone, Copy, Default, Debug)]
@@ -65,37 +68,34 @@ impl Rect {
 pub struct Hits {
     pub close: Option<Rect>,
     pub primary: Option<Rect>,
+    pub secondary: Option<Rect>,
     pub link: Option<Rect>,
+    pub check: Option<Rect>,
 }
 
 impl Hits {
     pub fn at(&self, x: f32, y: f32) -> Option<Hit> {
         let on = |r: Option<Rect>| r.is_some_and(|r| r.contains(x, y));
-        if on(self.close) {
-            Some(Hit::Close)
-        } else if on(self.primary) {
-            Some(Hit::Primary)
-        } else if on(self.link) {
-            Some(Hit::Link)
-        } else {
-            None
-        }
+        [
+            (self.close, Hit::Close),
+            (self.primary, Hit::Primary),
+            (self.secondary, Hit::Secondary),
+            (self.link, Hit::Link),
+            (self.check, Hit::Check),
+        ]
+        .into_iter()
+        .find(|(r, _)| on(*r))
+        .map(|(_, h)| h)
     }
 }
 
-/// Bir karede çizilecek her şey.
-pub struct View<'a> {
-    pub t: &'a Texts,
-    pub screen: Screen,
-    pub location: &'a str,
-    /// İndirme oranı (0..1); toplam bilinmiyorsa `None`.
-    pub fraction: Option<f32>,
-    pub meta: (String, String),
-    /// Belirsiz çubuğun konumu (0..1, döngüsel).
-    pub phase: f32,
+/// Sahnenin dışında, o anki etkileşim: üzerine gelinen ve basılan yer, belirsiz çubuğun konumu.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Pointer {
     pub hover: Option<Hit>,
     pub pressed: Option<Hit>,
-    pub cubby_closed: bool,
+    /// Belirsiz çubuğun konumu (0..1, döngüsel).
+    pub phase: f32,
 }
 
 struct Fmt {
@@ -357,9 +357,7 @@ impl Gfx {
         Ok(())
     }
 
-    pub fn draw(&self, rt: &ID2D1RenderTarget, view: &View) -> Result<Hits> {
-        let t = view.t;
-        let s = view.screen;
+    pub fn draw(&self, rt: &ID2D1RenderTarget, s: &Scene, p: Pointer) -> Result<Hits> {
         let mut hits = Hits::default();
         unsafe {
             rt.SetTransform(&Matrix3x2::identity());
@@ -369,14 +367,13 @@ impl Gfx {
 
         // Başlık çubuğu: logo, ad, kapat.
         self.draw_logo(rt, 14.0, 10.0, 16.0)?;
-        let name = self.layout(t.app, &self.bar_label, 200.0)?;
+        let name = self.layout(s.app, &self.bar_label, 200.0)?;
         self.text(rt, &name, 38.0, 18.0 - 7.5, TEXT_2)?;
         let close = Rect::new(438.0, 4.0, 474.0, 32.0);
-        let closable = s.closable();
-        if closable {
+        if s.closable {
             hits.close = Some(close);
-            if view.hover == Some(Hit::Close) {
-                let a = if view.pressed == Some(Hit::Close) {
+            if p.hover == Some(Hit::Close) {
+                let a = if p.pressed == Some(Hit::Close) {
                     0.12
                 } else {
                     0.08
@@ -384,7 +381,7 @@ impl Gfx {
                 fill_round(rt, close, 6.0, 0xffffff, a)?;
             }
         }
-        let cross = brush(rt, if closable { TEXT_2 } else { TEXT_3 }, 1.0)?;
+        let cross = brush(rt, if s.closable { TEXT_2 } else { TEXT_3 }, 1.0)?;
         let (cx, cy, d) = (456.0, 18.0, 4.5);
         unsafe {
             rt.DrawLine(
@@ -404,10 +401,10 @@ impl Gfx {
         }
 
         // Gövde.
-        self.draw_icon(rt, s.icon(), 32.0, 50.0)?;
-        let title = self.layout(s.title(t), &self.title, 416.0)?;
+        self.draw_icon(rt, s.icon, 32.0, 50.0)?;
+        let title = self.layout(s.title, &self.title, 416.0)?;
         if let Ok(l1) = title.cast::<IDWriteTextLayout1>() {
-            let len = s.title(t).encode_utf16().count() as u32;
+            let len = s.title.encode_utf16().count() as u32;
             unsafe {
                 l1.SetCharacterSpacing(
                     0.0,
@@ -422,26 +419,61 @@ impl Gfx {
         }
         self.text(rt, &title, 32.0, 112.0, TEXT)?;
         let mut y = 112.0 + Self::height(&title)? + 8.0;
-        if let Some(p) = s.text(t) {
-            let l = self.layout(p, &self.body, 380.0)?;
-            self.text(rt, &l, 32.0, y, TEXT_2)?;
+        let mut below = y;
+        if let Some(text) = s.text {
+            let l = self.layout(text, &self.body, 380.0)?;
+            self.text(rt, &l, 32.0, y, if s.text_danger { DANGER } else { TEXT_2 })?;
+            below = y + Self::height(&l)?;
         }
-        if s.animated() {
+        if let Some(c) = s.check {
+            let top = below + 16.0;
+            let label = self.layout(c.label, &self.body, 360.0)?;
+            let lw = Self::width(&label)?;
+            let row = Rect::new(28.0, top - 4.0, 32.0 + 28.0 + lw + 6.0, top + 24.0);
+            hits.check = Some(row);
+            let on = p.hover == Some(Hit::Check);
+            let bx = Rect::new(32.0, top + 1.0, 50.0, top + 19.0);
+            if c.checked {
+                fill_round(rt, bx, 5.0, DANGER_FILL, 1.0)?;
+                let fg = brush(rt, 0xffffff, 1.0)?;
+                unsafe {
+                    // Onay işareti 44×44 simgede; kutunun ortasına küçültülür.
+                    let k = 0.42;
+                    rt.SetTransform(&Matrix3x2 {
+                        M11: k,
+                        M12: 0.0,
+                        M21: 0.0,
+                        M22: k,
+                        M31: bx.l + 9.0 - 22.0 * k,
+                        M32: bx.t + 9.0 - 22.0 * k,
+                    });
+                    rt.DrawGeometry(&self.check, &fg, 5.5, &self.round);
+                    rt.SetTransform(&Matrix3x2::identity());
+                }
+            } else {
+                fill_round(rt, bx, 5.0, if on { SURFACE_3 } else { SURFACE_2 }, 1.0)?;
+                stroke_round(rt, bx, 5.0, 0xffffff, if on { 0.32 } else { 0.18 })?;
+            }
+            self.text(
+                rt,
+                &label,
+                60.0,
+                top - 0.5,
+                if on || c.checked { TEXT } else { TEXT_2 },
+            )?;
+        }
+        if let Some(bar) = s.bar {
             y += 22.0;
             let track = Rect::new(32.0, y, 448.0, y + 8.0);
             fill_round(rt, track, 4.0, SURFACE_3, 1.0)?;
-            match (s, view.fraction) {
-                (Screen::Download, Some(f)) => {
+            match bar {
+                Bar::Fraction(f) => {
                     let w = (416.0 * f.clamp(0.0, 1.0)).max(8.0);
                     fill_round(rt, Rect::new(32.0, y, 32.0 + w, y + 8.0), 4.0, ACCENT, 1.0)?;
                 }
-                _ => self.indeterminate(rt, track, view.phase)?,
+                Bar::Indeterminate => self.indeterminate(rt, track, p.phase)?,
             }
             let my = y + 8.0 + 10.0;
-            let (left, right) = match s {
-                Screen::Install => (t.install_hint.to_string(), String::new()),
-                _ => view.meta.clone(),
-            };
             let tn = |text: &str| -> Result<IDWriteTextLayout> {
                 let l = self.layout(text, &self.meta, 416.0)?;
                 let len = text.encode_utf16().count() as u32;
@@ -456,89 +488,92 @@ impl Gfx {
                 };
                 Ok(l)
             };
-            self.text(rt, &tn(&left)?, 32.0, my, TEXT_2)?;
-            let r = tn(&right)?;
+            self.text(rt, &tn(&s.meta.0)?, 32.0, my, TEXT_2)?;
+            let r = tn(&s.meta.1)?;
             self.text(rt, &r, 448.0 - Self::width(&r)?, my, TEXT_2)?;
         }
 
-        // Alt: solda bilgi ya da bağlantı, sağda düğme.
+        // Alt: solda bilgi ya da bağlantı, sağda düğmeler.
         let mut left_edge = 456.0;
-        if let Some(b) = s.button(t, view.cubby_closed) {
-            let l = self.layout(b.label, &self.button, 300.0)?;
-            let tw = Self::width(&l)?;
-            let r = Rect::new(456.0 - tw - 44.0, 256.0, 456.0, 296.0);
+        if let Some(b) = s.primary {
+            let r = self.button(rt, b, left_edge, Hit::Primary, p)?;
             left_edge = r.l;
-            let on = view.hover == Some(Hit::Primary) && b.enabled;
-            let down = on && view.pressed == Some(Hit::Primary);
-            let (bg, fg) = match (b.kind, b.enabled) {
-                (_, false) => (SURFACE_3, TEXT_3),
-                (Kind::Primary, _) => (
-                    if down {
-                        0xd4d4d4
-                    } else if on {
-                        0xe8e8e8
-                    } else {
-                        0xffffff
-                    },
-                    ON_PRIMARY,
-                ),
-                (Kind::Ghost, _) => (
-                    if down {
-                        0x474747
-                    } else if on {
-                        SURFACE_3
-                    } else {
-                        SURFACE_2
-                    },
-                    TEXT,
-                ),
-            };
-            fill_round(rt, r, 12.0, bg, 1.0)?;
-            self.text(rt, &l, r.l + 22.0, 276.0 - 8.5, fg)?;
             if b.enabled {
                 hits.primary = Some(r);
             }
         }
+        if let Some(b) = s.secondary {
+            let right = if s.primary.is_some() {
+                left_edge - 8.0
+            } else {
+                left_edge
+            };
+            let r = self.button(rt, b, right, Hit::Secondary, p)?;
+            left_edge = r.l;
+            if b.enabled {
+                hits.secondary = Some(r);
+            }
+        }
         let max_left = left_edge - 16.0 - 32.0;
-        if let Some(link) = s.link(t) {
+        if let Some(link) = s.link {
             let l = self.layout(link, &self.link, max_left)?;
             let lw = Self::width(&l)?;
-            let on = view.hover == Some(Hit::Link);
+            let on = p.hover == Some(Hit::Link);
             let top = 276.0 - 8.0;
             self.text(rt, &l, 32.0, top, if on { TEXT } else { TEXT_2 })?;
             let under = brush(rt, 0xffffff, if on { 0.5 } else { 0.25 })?;
             let uy = top + 12.6 + 3.0;
             unsafe { rt.DrawLine(v(32.0, uy), v(32.0 + lw, uy), &under, 1.0, None) };
             hits.link = Some(Rect::new(28.0, top - 6.0, 36.0 + lw, top + 22.0));
-        } else {
-            let info = match s {
-                Screen::Start => Some(format!("{}{}", t.location, view.location)),
-                Screen::Waiting => Some(
-                    if view.cubby_closed {
-                        t.closed_status
-                    } else {
-                        t.wait_status
-                    }
-                    .to_string(),
-                ),
-                _ => None,
-            };
-            if let Some(info) = info {
-                let l = self.layout(&info, &self.small, max_left)?;
-                unsafe {
-                    l.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-                    let sign = self.dw.CreateEllipsisTrimmingSign(&self.small.f)?;
-                    let trim = DWRITE_TRIMMING {
-                        granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
-                        delimiter: 0,
-                        delimiterCount: 0,
-                    };
-                    l.SetTrimming(&trim, &sign)?;
-                }
-                self.text(rt, &l, 32.0, 276.0 - 7.5, TEXT_3)?;
+        } else if let Some(info) = &s.info {
+            let l = self.layout(info, &self.small, max_left)?;
+            unsafe {
+                l.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                let sign = self.dw.CreateEllipsisTrimmingSign(&self.small.f)?;
+                let trim = DWRITE_TRIMMING {
+                    granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                    delimiter: 0,
+                    delimiterCount: 0,
+                };
+                l.SetTrimming(&trim, &sign)?;
             }
+            self.text(rt, &l, 32.0, 276.0 - 7.5, TEXT_3)?;
         }
         Ok(hits)
+    }
+
+    /// Sağ kenarı `right` olan düğme; kapladığı yeri döndürür.
+    fn button(
+        &self,
+        rt: &ID2D1RenderTarget,
+        b: Button,
+        right: f32,
+        hit: Hit,
+        p: Pointer,
+    ) -> Result<Rect> {
+        let l = self.layout(b.label, &self.button, 300.0)?;
+        let tw = Self::width(&l)?;
+        let r = Rect::new(right - tw - 44.0, 256.0, right, 296.0);
+        let on = p.hover == Some(hit) && b.enabled;
+        let down = on && p.pressed == Some(hit);
+        let pick = |base: u32, hover: u32, press: u32| {
+            if down {
+                press
+            } else if on {
+                hover
+            } else {
+                base
+            }
+        };
+        let (bg, fg) = match (b.kind, b.enabled) {
+            (_, false) => (SURFACE_3, TEXT_3),
+            (Kind::Primary, _) => (pick(0xffffff, 0xe8e8e8, 0xd4d4d4), ON_PRIMARY),
+            (Kind::Ghost, _) => (pick(SURFACE_2, SURFACE_3, 0x474747), TEXT),
+            (Kind::Danger, _) => (pick(DANGER_FILL, 0xd63e43, 0xc2373c), 0xffffff),
+        };
+        fill_round(rt, r, 12.0, bg, 1.0)?;
+        self.text(rt, &l, r.l + 22.0, 276.0 - 8.5, fg)?;
+        Ok(r)
     }
 
     /// Kurulumun süresi bilinmez: çubukta uçları silik bir parça akar.
@@ -582,6 +617,17 @@ fn fill_round(rt: &ID2D1RenderTarget, r: Rect, radius: f32, c: u32, a: f32) -> R
         radiusY: radius,
     };
     unsafe { rt.FillRoundedRectangle(&rr, &brush(rt, c, a)?) };
+    Ok(())
+}
+
+fn stroke_round(rt: &ID2D1RenderTarget, r: Rect, radius: f32, c: u32, a: f32) -> Result<()> {
+    let inset = Rect::new(r.l + 0.5, r.t + 0.5, r.r - 0.5, r.b - 0.5);
+    let rr = D2D1_ROUNDED_RECT {
+        rect: inset.d2d(),
+        radiusX: radius,
+        radiusY: radius,
+    };
+    unsafe { rt.DrawRoundedRectangle(&rr, &brush(rt, c, a)?, 1.0, None) };
     Ok(())
 }
 

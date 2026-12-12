@@ -1,6 +1,8 @@
 //! Kurulum arayüzünün saf kısmı: ekranlar, düğmeler, geçişler, metinler ve biçimler. Pencere ve çizim
 //! burada yok; bu yüzden her şey testli.
 
+use cubby_setup::scene::{Bar, Button, Icon, Kind, Scene, is_turkish};
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Problem {
     Offline,
@@ -23,27 +25,6 @@ pub enum Screen {
     Failed(Problem),
     /// Cubby açık: kullanıcının kapatması bekleniyor (biz kapatmayız, açık dünya kaydedilmeden durabilir).
     Waiting,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Icon {
-    Logo,
-    Check,
-    Error,
-    Wait,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
-    Primary,
-    Ghost,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Button {
-    pub label: &'static str,
-    pub kind: Kind,
-    pub enabled: bool,
 }
 
 /// Ana düğmeye basılınca yapılacak iş.
@@ -185,7 +166,7 @@ pub const EN: Texts = Texts {
 
 /// Windows arayüz dili Türkçe ise Türkçe, değilse İngilizce.
 pub fn texts(lang_id: u16) -> &'static Texts {
-    if lang_id & 0x3ff == 0x1f { &TR } else { &EN }
+    if is_turkish(lang_id) { &TR } else { &EN }
 }
 
 impl Screen {
@@ -222,13 +203,7 @@ impl Screen {
 
     /// Sağ alttaki düğme; kurulum sürerken düğme yok.
     pub fn button(self, t: &Texts, cubby_closed: bool) -> Option<Button> {
-        let b = |label, kind, enabled| {
-            Some(Button {
-                label,
-                kind,
-                enabled,
-            })
-        };
+        let b = |label, kind, enabled| Some(Button::new(label, kind, enabled));
         match self {
             Screen::Start => b(t.install, Kind::Primary, true),
             Screen::Download => b(t.cancel, Kind::Ghost, true),
@@ -258,6 +233,47 @@ impl Screen {
     pub fn animated(self) -> bool {
         matches!(self, Screen::Download | Screen::Install)
     }
+}
+
+/// O anki indirme durumu (yalnız indirme ekranında anlamlı).
+#[derive(Clone, Default, Debug)]
+pub struct Live {
+    /// İndirilen oran; boyut henüz bilinmiyorsa `None` (çubuk akar).
+    pub fraction: Option<f32>,
+    /// Çubuğun altında solda ve sağda: boyut ve hız.
+    pub meta: (String, String),
+}
+
+/// Ekranın çizilecek hali.
+pub fn scene(s: Screen, t: &Texts, location: &str, cubby_closed: bool, live: &Live) -> Scene {
+    let mut sc = Scene::new(t.app, s.icon(), s.title(t));
+    sc.text = s.text(t);
+    sc.primary = s.button(t, cubby_closed);
+    sc.link = s.link(t);
+    sc.closable = s.closable();
+    match s {
+        Screen::Download => {
+            sc.bar = Some(live.fraction.map_or(Bar::Indeterminate, Bar::Fraction));
+            sc.meta = live.meta.clone();
+        }
+        Screen::Install => {
+            sc.bar = Some(Bar::Indeterminate);
+            sc.meta = (t.install_hint.to_string(), String::new());
+        }
+        Screen::Start => sc.info = Some(format!("{}{}", t.location, location)),
+        Screen::Waiting => {
+            sc.info = Some(
+                if cubby_closed {
+                    t.closed_status
+                } else {
+                    t.wait_status
+                }
+                .to_string(),
+            )
+        }
+        Screen::Done | Screen::Failed(_) => {}
+    }
+    sc
 }
 
 pub fn on_primary(s: Screen, cubby_closed: bool) -> Command {
@@ -312,14 +328,6 @@ pub fn speed(bytes_per_sec: f64, t: &Texts) -> String {
     format!("{} {}", mb(bytes_per_sec, t.tr), t.per_sec)
 }
 
-/// Kayıt defterindeki `InstallLocation` tırnaklı yazılıyor: `"C:\...\Cubby"`.
-pub fn install_location(raw: &str) -> String {
-    raw.trim()
-        .trim_matches('"')
-        .trim_end_matches('\\')
-        .to_string()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,15 +368,6 @@ mod tests {
         assert_eq!(progress(0, 0, &TR), "0,0 / 0,0 MB");
         assert_eq!(speed(655_360.0, &TR), "640 KB/sn");
         assert_eq!(speed(40_960.0, &EN), "40 KB/s");
-    }
-
-    #[test]
-    fn location_from_registry() {
-        assert_eq!(
-            install_location("\"C:\\Users\\Mehmet\\AppData\\Local\\Cubby\""),
-            "C:\\Users\\Mehmet\\AppData\\Local\\Cubby"
-        );
-        assert_eq!(install_location("C:\\Cubby\\ "), "C:\\Cubby");
     }
 
     #[test]
@@ -474,5 +473,33 @@ mod tests {
             );
             assert_eq!(s.closable(), s != Screen::Install);
         }
+    }
+
+    #[test]
+    fn scenes_follow_screens() {
+        let live = Live {
+            fraction: Some(0.5),
+            meta: ("1 / 2 MB".into(), "1 MB/sn".into()),
+        };
+        let sc = scene(Screen::Download, &TR, "C:\\Cubby", false, &live);
+        assert_eq!(sc.bar, Some(Bar::Fraction(0.5)));
+        assert_eq!(sc.meta.0, "1 / 2 MB");
+        let sc = scene(Screen::Download, &TR, "", false, &Live::default());
+        assert_eq!(sc.bar, Some(Bar::Indeterminate));
+        let sc = scene(Screen::Install, &TR, "", false, &live);
+        assert_eq!(sc.bar, Some(Bar::Indeterminate));
+        assert!(!sc.closable);
+        assert_eq!(sc.primary, None);
+        assert_eq!(sc.meta.0, TR.install_hint);
+        let sc = scene(Screen::Start, &EN, "C:\\Cubby", false, &live);
+        assert_eq!(sc.info.as_deref(), Some("Install to: C:\\Cubby"));
+        assert_eq!(sc.bar, None);
+        assert_eq!(sc.check, None);
+        let sc = scene(Screen::Waiting, &TR, "", true, &live);
+        assert_eq!(sc.info.as_deref(), Some(TR.closed_status));
+        assert!(sc.primary.unwrap().enabled);
+        let sc = scene(Screen::Failed(Problem::Offline), &TR, "", false, &live);
+        assert_eq!(sc.link, Some(TR.full_link));
+        assert_eq!(sc.info, None);
     }
 }

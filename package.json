@@ -11,6 +11,7 @@
     "release:setup-ui": "bun scripts/release-setup.ts --ui",
     "ci": "bun scripts/ci.ts",
     "build:companion": "bun scripts/build-companion.ts",
+    "build:uninstaller": "cd installer && cargo build --release --bin CubbyUninstall",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"
