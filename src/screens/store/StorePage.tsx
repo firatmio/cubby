@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Coins, Lock, Sparkles } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { useAppStore } from "../../store/appStore";
+import { useCatalog } from "../../store/catalogStore";
 import { useCredits } from "../../store/creditsStore";
 import { useEmblems } from "../../store/emblemsStore";
 import { useProfile } from "../../store/profileStore";
@@ -30,6 +31,8 @@ export function StorePage() {
   const t = useT().store;
   const tc = useT().credits;
   const lang = useLang((s) => s.lang);
+  // Siteden yeni katalog gelince liste yeniden çizilsin.
+  useCatalog((s) => s.version);
   const page = useAppStore((s) => s.page);
   const setPage = useAppStore((s) => s.setPage);
   const account = useProfile((s) => s.state?.account);

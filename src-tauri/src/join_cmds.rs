@@ -982,7 +982,9 @@ pub async fn join_world(
     let typed = short_invite::normalize(&code).map(|c| short_invite::format(&c));
     let mut joined = joins.inner().join(&app, &invite, typed).await?;
     if !approved.is_empty() {
-        joined = joins.update(&joined.id, |x| add_trusted(x, approved)).await?;
+        joined = joins
+            .update(&joined.id, |x| add_trusted(x, approved))
+            .await?;
     }
     // Oyuncuda gereken modlar varsa profile kur (yoksa sunucu listesi ana klasöre).
     if let Some(list) = manifest {
@@ -1409,7 +1411,10 @@ mod host_mod_tests {
         assert!(e.starts_with("[HOST_MODS]"), "{e}");
         // Başka bir jar'ı onaylamak bu jar'ı onaylamaz.
         assert!(confirm_host_mods(&pending, &["dd".into()]).is_err());
-        assert_eq!(confirm_host_mods(&pending, &["cc".into()]).unwrap(), vec!["cc".to_string()]);
+        assert_eq!(
+            confirm_host_mods(&pending, &["cc".into()]).unwrap(),
+            vec!["cc".to_string()]
+        );
         assert!(confirm_host_mods(&[], &[]).unwrap().is_empty());
     }
 }

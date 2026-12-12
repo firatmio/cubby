@@ -1,6 +1,7 @@
 //! `media://` protokolü: arayüze yalnızca kapak ve ekran görüntüsü önizlemelerini servis eder.
 //! Yollar: `/cover/<id>`, `/thumb/<id>`, `/joinedcover/<id>`, `/joinedthumb/<id>` (arkadaşın
-//! dünyasının kapağı), `/shot/<dosya>`. Başka hiçbir dosyaya erişilemez.
+//! dünyasının kapağı), `/shot/<dosya>`, `/cosmetic/<skins|capes|frames>/<ad>` (indirilmiş mağaza
+//! görseli, `catalog.rs`). Başka hiçbir dosyaya erişilemez.
 
 use std::path::{Path, PathBuf};
 
@@ -92,6 +93,9 @@ pub fn cover_file(app: &AppHandle, kind: &str, id: &str) -> Option<PathBuf> {
 
 /// Blocking: dosya okuma ve gerekirse küçültme.
 pub fn respond(app: &AppHandle, path: &str) -> Response<Vec<u8>> {
+    if let Some(rel) = path.strip_prefix("/cosmetic/") {
+        return crate::catalog::respond(app, rel).unwrap_or_else(not_found);
+    }
     let file = match parse(path) {
         Some(Target::Cover(id)) => paths::instance_dir(app, &id)
             .ok()

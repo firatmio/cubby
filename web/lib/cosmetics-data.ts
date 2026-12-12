@@ -2,6 +2,10 @@
  * Kozmetikler: avatar çerçeveleri, isim renkleri ve unvanlar. Bir eşyayı eklemek ya da fiyatını
  * değiştirmek için yalnız bu dosyaya dokunulur; çizim `cosmetics.ts`'te. Uygulama da bu dosyayı kullanır.
  *
+ * Yayın: yeni eşya ya da etkinlik için uygulama sürümü gerekmez. Siteyi yayınlamak yeter;
+ * uygulamalar `/catalog.json`'u (`catalog.ts`) ve görselleri birkaç saat içinde indirir. Yalnız yeni bir
+ * yuva ya da yeni çizim mantığı (alan) uygulama sürümü ister; eski uygulama onu atlar.
+ *
  * Kimlikler kalıcıdır (defterde ve `accounts.equipped`'te durur): bir eşya kaldırılırsa sahipleri
  * onu artık giyemez ama harcanan CC geri yazılmaz; kimliği yeniden başka bir eşyaya verme.
  *

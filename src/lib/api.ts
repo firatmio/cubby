@@ -990,6 +990,8 @@ export const api = {
   emblemsGet: () => invoke<EmblemsView | null>("emblems_get"),
   emblemsSetShelf: (keys: string[]) => invoke<string[]>("emblems_set_shelf", { keys }),
   creditsGet: () => invoke<CreditsView | null>("credits_get"),
+  /** Siteden son indirilen mağaza kataloğu (denetlenmemiş JSON; `web/lib/catalog.ts` `parseCatalog`). */
+  catalogGet: () => invoke<unknown>("catalog_get"),
   cosmeticsBuy: (id: string) => invoke<CreditsView>("cosmetics_buy", { id }),
   cosmeticsEquip: (slot: string, id: string | null) => invoke<CreditsView>("cosmetics_equip", { slot, id }),
   /** `accepted`: karşı taraf da istemişti, arkadaş olundu. */

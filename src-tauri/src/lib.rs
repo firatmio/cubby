@@ -5,6 +5,7 @@ mod i18n;
 mod achievements;
 mod auth;
 mod boost;
+mod catalog;
 mod client;
 mod client_cmds;
 mod commands;
@@ -257,6 +258,8 @@ pub fn run() {
                 friends::install(app.handle(), &data);
                 achievements::install(app.handle(), &data);
                 credits::install(app.handle(), &data);
+                // Mağaza kataloğu: yeni kozmetik ve etkinlikler sitenin yayınıyla gelir.
+                catalog::install(app.handle());
 
                 app.manage(PendingInvite::default());
                 app.manage(mods_cmds::ModIcons::default());
@@ -338,6 +341,7 @@ pub fn run() {
             achievements::emblems_get,
             achievements::emblems_set_shelf,
             credits::credits_get,
+            catalog::catalog_get,
             credits::cosmetics_buy,
             credits::cosmetics_equip,
             companion::companion_state,

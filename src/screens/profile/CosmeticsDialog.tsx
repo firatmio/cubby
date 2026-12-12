@@ -3,6 +3,7 @@ import { Check, ShoppingBag } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import type { Equipped } from "../../lib/api";
 import { useAppStore } from "../../store/appStore";
+import { useCatalog } from "../../store/catalogStore";
 import { useCredits } from "../../store/creditsStore";
 import { useEmblems } from "../../store/emblemsStore";
 import { useProfile } from "../../store/profileStore";
@@ -24,6 +25,7 @@ import styles from "./CosmeticsDialog.module.css";
 export function CosmeticsDialog({ onClose }: { onClose: () => void }) {
   const t = useT().credits;
   const lang = useLang((s) => s.lang);
+  useCatalog((s) => s.version);
   const account = useProfile((s) => s.state?.account);
   const emblems = useEmblems((s) => s.view);
   const loadEmblems = useEmblems((s) => s.load);

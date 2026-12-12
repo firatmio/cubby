@@ -1,17 +1,20 @@
+import { mediaUrl } from "./api";
+
 /**
- * Skin ve pelerin görselleri uygulamanın içinde (site ile aynı dosyalar, `web/public/skins|capes`):
- * mağaza çevrimdışı da çizer, oyuna giden görsel indirilmez. Katalogdaki `art` (`/skins/x.png`)
- * buradaki adrese çevrilir.
+ * Skin, pelerin ve çerçeve görselleri uygulamanın içinde (site ile aynı dosyalar, `web/public/…`):
+ * mağaza çevrimdışı da çizer. Sonradan siteye eklenen eşyanın görseli ise `catalog.rs` ile indirilir ve
+ * `media://cosmetic/…` adresinden gelir. Katalogdaki `art` (`/skins/x.png`) buradaki adrese çevrilir.
  */
-const FILES = import.meta.glob<string>(["../../web/public/skins/*.png", "../../web/public/capes/*.png"], {
+const FILES = import.meta.glob<string>(["../../web/public/skins/*.png", "../../web/public/capes/*.png", "../../web/public/frames/*.svg"], {
   eager: true,
   import: "default",
 });
 
 const BY_PATH = new Map(Object.entries(FILES).map(([file, url]) => [file.slice(file.indexOf("/public/") + 7), url]));
 
-/** `/skins/sprout.png` → uygulamadaki adres (bilinmiyorsa null). */
-export const artUrl = (art: string): string | null => BY_PATH.get(art) ?? null;
+/** `/skins/sprout.png` → uygulamadaki adres: gömülü dosya, yoksa indirilmiş olan (geçersiz yolda null). */
+export const artUrl = (art: string): string | null =>
+  BY_PATH.get(art) ?? (/^\/(skins|capes)\/[a-z0-9-]{1,40}\.png$|^\/frames\/[a-z0-9-]{1,40}\.svg$/.test(art) ? mediaUrl(`cosmetic${art}`) : null);
 
 const based = new Map<string, Promise<string>>();
 

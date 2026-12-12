@@ -9,6 +9,7 @@
  */
 import { getT, useLang, type Lang } from "../i18n";
 import { useAppStore } from "../store/appStore";
+import { useCatalog } from "../store/catalogStore";
 import { useCredits } from "../store/creditsStore";
 import { useEmblems, type TierUp } from "../store/emblemsStore";
 import { useFriends } from "../store/friendsStore";
@@ -54,6 +55,8 @@ function key(...parts: (string | number)[]): string {
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    // İndirilmiş kozmetik görseli media protokolünden gelir: tuvalden PNG alınabilsin diye CORS ile.
+    if (/^(https?:\/\/media\.localhost|media:)/.test(src)) img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(`görsel yüklenemedi: ${src.slice(0, 60)}`));
     img.src = src;
@@ -482,6 +485,7 @@ export function startCompanion(): () => void {
     useCredits.subscribe((s, p) => s.view !== p.view && schedule()),
     useProfile.subscribe((s, p) => s.state !== p.state && schedule()),
     useLang.subscribe(() => schedule()),
+    useCatalog.subscribe(() => schedule()),
   );
   return () => {
     subs.forEach((u) => u());

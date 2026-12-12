@@ -1,5 +1,6 @@
 import { listen as tauriListen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store/appStore";
+import { loadCatalog } from "../store/catalogStore";
 import { useCredits } from "../store/creditsStore";
 import { tierUps, useEmblems } from "../store/emblemsStore";
 import { useFriends } from "../store/friendsStore";
@@ -72,6 +73,8 @@ const EVENT_FRIENDS_OPEN = "friends://open";
 const EVENT_EMBLEMS = "emblems://changed";
 /** CC durumu değişti (credits.rs): `fresh` duyurulacak yeni kazançlar. */
 const EVENT_CREDITS = "credits://changed";
+/** Siteden yeni katalog ya da kozmetik görseli indi (catalog.rs). */
+const EVENT_CATALOG = "catalog://changed";
 /** Kısa davet kodu kendiliğinden yenilendi (join_cmds.rs). */
 export const EVENT_INVITE_SHORT = "invite://short";
 
@@ -179,6 +182,7 @@ export async function bindBackendEvents(): Promise<() => void> {
         companionTierUps(ups);
       }
     }),
+    listen<null>(EVENT_CATALOG, () => void loadCatalog()),
     listen<{ fresh: CreditRow[]; state: CreditsView }>(EVENT_CREDITS, ({ payload }) => {
       const cr = useCredits.getState();
       cr.setView(payload.state);

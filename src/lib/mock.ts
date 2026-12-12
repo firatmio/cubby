@@ -1542,6 +1542,14 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       }
       return { ...mockEmblems };
     }
+    case "catalog_get":
+      // localStorage.mockCatalog = "1": siteden yeni bir eşya ve etkinlik gelmiş gibi.
+      if (localStorage.getItem("mockCatalog") !== "1") return null;
+      return {
+        v: 1,
+        items: [{ id: "cape.mock-remote", slot: "cape", name: { tr: "Uzak pelerin", en: "Remote cape" }, price: 75, art: "/capes/gold.png", event: "mock-spring" }],
+        events: [{ id: "mock-spring", name: { tr: "Bahar denemesi", en: "Spring test" }, from: "2026-01-01", to: "2030-01-01" }],
+      };
     case "credits_get": {
       if (!mockProfileLoad().account) return null;
       if (mockEmblemsMode === "tierup" && !mockCreditsUpSent) {

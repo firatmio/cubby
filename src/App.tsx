@@ -23,6 +23,7 @@ import { TitleBar } from "./shell/TitleBar";
 import { Tour } from "./shell/Tour";
 import { Welcome } from "./shell/Welcome";
 import { hideSplash } from "./shell/splash";
+import { loadCatalog } from "./store/catalogStore";
 import { bootProfile } from "./store/profileStore";
 import { useAppStore, useSelected, useSelectedJoined } from "./store/appStore";
 import { Dialog } from "./ui/Dialog";
@@ -65,6 +66,7 @@ export default function App() {
     api.updateStatus().then(st.setUpdate).catch(console.error);
     st.loadJoined().catch(console.error);
     bootProfile().catch(console.error);
+    loadCatalog().catch(console.error);
     // Etkin dil Rust'ta (ayar ya da bilgisayarın dili).
     api
       .getSettings()
