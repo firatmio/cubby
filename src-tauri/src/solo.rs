@@ -1,7 +1,8 @@
 //! Tek başına oynama: sunucu açılmadan aynı dünya tek oyunculu açılır.
 //!
 //! - Dünyanın klasörü kopyalanmaz: oyunun `saves/cubby-<id>` klasörü sunucudaki dünyaya bir
-//!   **junction**'dır (yönetici izni istemez). Aynı dosyalar iki türlü oynanır.
+//!   **sembolik bağlantıdır**; hedef oyunun `allowed_symlinks.txt`'inde. Aynı dosyalar iki türlü
+//!   oynanır.
 //! - Host'un eşyaları: sunucu onları oyuncunun dosyasında (`playerdata/<uuid>.dat`; 26.1'den beri
 //!   `players/data/<uuid>.dat`) tutar. Tek oyunculu oyun eski düzende `level.dat` › `Data.Player`'ı,
 //!   yenisinde `Data.singleplayer_uuid`'in gösterdiği dosyayı yükler. Solo açılırken host'un dosyası
@@ -239,29 +240,54 @@ pub fn world_in_use(world: &Path) -> bool {
     }
 }
 
-/// `saves/<folder>` → `world` junction'ı. Doğru yeri gösteriyorsa dokunulmaz.
-pub fn link_world(saves: &Path, folder: &str, world: &Path) -> AppResult<PathBuf> {
+/// `saves/<folder>` → `world` sembolik bağlantısı; hedef oyunun `allowed_symlinks.txt`'ine yazılır.
+/// Minecraft junction'a hiç izin vermez ("Allowing Junctions is not supported"), yalnız izin
+/// listesindeki sembolik bağlantılara. Windows'ta sembolik bağlantı Geliştirici Modu ya da yönetici
+/// ister: önce izinsiz denenir, olmazsa (`elevate`) bir kez UAC sorulur. Bağlantı kalıcıdır.
+pub fn link_world(saves: &Path, folder: &str, world: &Path, elevate: bool) -> AppResult<PathBuf> {
     std::fs::create_dir_all(saves)?;
     let link = saves.join(folder);
-    if let (Ok(a), Ok(b)) = (std::fs::canonicalize(&link), std::fs::canonicalize(world))
-        && a == b
-    {
-        return Ok(link);
-    }
-    if std::fs::symlink_metadata(&link).is_ok() {
-        // Eski bağlantı (dünya taşındı): yalnız bağlantı kalkar, hedefteki dosyalar değil.
-        if is_link(&link) {
-            std::fs::remove_dir(&link)?;
-        } else {
-            return Err(AppError::msg(tx!(
-                "Minecraft'ın kayıtlarında aynı adla bir klasör var: {}",
-                "There's already a folder with that name in Minecraft's saves: {}",
-                link.display()
-            )));
+    let same = matches!(
+        (std::fs::canonicalize(&link), std::fs::canonicalize(world)),
+        (Ok(a), Ok(b)) if a == b
+    );
+    if !(same && is_symlink(&link)) {
+        if std::fs::symlink_metadata(&link).is_ok() {
+            // Eski bağlantı (junction ya da dünya taşındı): yalnız bağlantı kalkar, hedef değil.
+            if is_link(&link) {
+                std::fs::remove_dir(&link)?;
+            } else {
+                return Err(AppError::msg(tx!(
+                    "Minecraft'ın kayıtlarında aynı adla bir klasör var: {}",
+                    "There's already a folder with that name in Minecraft's saves: {}",
+                    link.display()
+                )));
+            }
         }
+        make_symlink(&link, world, elevate)?;
     }
-    make_junction(&link, world)?;
+    if let Some(game) = saves.parent() {
+        allow_target(game, world)?;
+    }
     Ok(link)
+}
+
+/// Oyunun izin listesine hedef (önek eşleşmesi) eklenir; varsa dokunulmaz.
+fn allow_target(game_dir: &Path, target: &Path) -> AppResult<()> {
+    let file = game_dir.join("allowed_symlinks.txt");
+    let old = std::fs::read_to_string(&file).unwrap_or_default();
+    let line = target.to_string_lossy().to_string();
+    if old.lines().any(|l| l.trim() == line) {
+        return Ok(());
+    }
+    let mut new = old;
+    if !new.is_empty() && !new.ends_with('\n') {
+        new.push('\n');
+    }
+    new.push_str(&line);
+    new.push('\n');
+    std::fs::write(file, new)?;
+    Ok(())
 }
 
 /// Junction ya da sembolik bağlantı mı (gerçek klasör değil).
@@ -278,21 +304,64 @@ fn is_link(path: &Path) -> bool {
     }
 }
 
-fn make_junction(link: &Path, target: &Path) -> AppResult<()> {
+/// Gerçek sembolik bağlantı mı (junction değil). Windows'ta ikisi de "reparse point"; ayrım etiketle.
+fn is_symlink(path: &Path) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let out = std::process::Command::new("cmd")
-            .arg("/C")
-            .arg("mklink")
-            .arg("/J")
-            .arg(link)
-            .arg(target)
+        if !is_link(path) {
+            return false;
+        }
+        std::process::Command::new("fsutil")
+            .args(["reparsepoint", "query"])
+            .arg(path)
             .creation_flags(CREATE_NO_WINDOW)
-            .output()?;
-        if out.status.success() {
+            .output()
+            .is_ok_and(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .to_ascii_lowercase()
+                    .contains("0xa000000c")
+            })
+    }
+    #[cfg(not(windows))]
+    {
+        is_link(path)
+    }
+}
+
+fn make_symlink(link: &Path, target: &Path, elevate: bool) -> AppResult<()> {
+    #[cfg(windows)]
+    {
+        // Geliştirici Modu açıksa izinsiz olur.
+        if std::os::windows::fs::symlink_dir(target, link).is_ok() {
             return Ok(());
+        }
+        if !elevate {
+            return Err(AppError::msg("solo: sembolik bağlantı izni yok"));
+        }
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
+        // 1223: ERROR_CANCELLED (kullanıcı UAC'ı reddetti).
+        let script = format!(
+            "try {{ $p = Start-Process -FilePath cmd -ArgumentList '/c mklink /D \"{}\" \"{}\"' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode }} catch {{ exit 1223 }}",
+            q(link),
+            q(target)
+        );
+        let code = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()?
+            .code();
+        if is_symlink(link) {
+            return Ok(());
+        }
+        if code == Some(1223) {
+            return Err(AppError::msg(tx!(
+                "Tek başına oynamak için bir kez yönetici izni gerekiyor: Minecraft dünyayı yalnız bu izinle oluşturulan bir bağlantıdan açıyor.",
+                "Playing solo needs administrator permission once: Minecraft only opens the world through a link created with it."
+            )));
         }
         Err(AppError::msg(tx!(
             "Dünya Minecraft'ın kayıtlarına bağlanamadı.",
@@ -301,6 +370,7 @@ fn make_junction(link: &Path, target: &Path) -> AppResult<()> {
     }
     #[cfg(not(windows))]
     {
+        let _ = elevate;
         std::os::unix::fs::symlink(target, link)?;
         Ok(())
     }
@@ -413,7 +483,11 @@ pub async fn solo_play(
     let (launcher, pick, own_dir) = client_cmds::prepare_play_inner(&app, &inst, true).await?;
     let dir = dir_name(&inst.name, &inst.id);
     let game_dir = target(&app)?.dirs(&dir, own_dir).0;
-    link_world(&game_dir.join("saves"), &folder(&id), &world)?;
+    let saves = game_dir.join("saves");
+    let (name, target) = (folder(&id), world.clone());
+    tokio::task::spawn_blocking(move || link_world(&saves, &name, &target, true))
+        .await
+        .map_err(|e| AppError::msg(e.to_string()))??;
 
     let direct = if launcher != Launcher::Prism
         && crate::game_cmds::direct_available(&app, &inst.mc_version)
@@ -558,23 +632,41 @@ mod tests {
     }
 
     #[test]
-    fn junction_points_at_the_world_and_unlinks_cleanly() {
+    fn symlink_points_at_the_world_and_unlinks_cleanly() {
         let root = tmp("link");
         let world = root.join("server").join("world");
         std::fs::create_dir_all(&world).unwrap();
         std::fs::write(world.join("level.dat"), b"x").unwrap();
         let saves = root.join("game").join("saves");
-        let link = link_world(&saves, &folder("abc"), &world).unwrap();
+        // Sembolik bağlantı izni (Geliştirici Modu) yoksa deneme atlanır; UAC sorulmaz.
+        let Ok(link) = link_world(&saves, &folder("abc"), &world, false) else {
+            eprintln!("sembolik bağlantı izni yok, atlandı");
+            let _ = std::fs::remove_dir_all(root);
+            return;
+        };
         assert_eq!(std::fs::read(link.join("level.dat")).unwrap(), b"x");
-        // İkinci kez: dokunulmaz.
-        link_world(&saves, &folder("abc"), &world).unwrap();
+        assert!(is_symlink(&link));
+        let allowed =
+            std::fs::read_to_string(root.join("game").join("allowed_symlinks.txt")).unwrap();
+        assert_eq!(
+            allowed
+                .lines()
+                .filter(|l| *l == world.to_string_lossy())
+                .count(),
+            1
+        );
+        // İkinci kez: dokunulmaz, izin listesine tekrar yazılmaz.
+        link_world(&saves, &folder("abc"), &world, false).unwrap();
+        let again =
+            std::fs::read_to_string(root.join("game").join("allowed_symlinks.txt")).unwrap();
+        assert_eq!(again, allowed);
         unlink(&saves, "abc");
         assert!(!link.exists());
         // Hedef yerinde.
         assert!(world.join("level.dat").is_file());
         // Gerçek klasör varsa üzerine yazılmaz.
         std::fs::create_dir_all(saves.join(folder("real"))).unwrap();
-        assert!(link_world(&saves, &folder("real"), &world).is_err());
+        assert!(link_world(&saves, &folder("real"), &world, false).is_err());
         let _ = std::fs::remove_dir_all(root);
     }
 
