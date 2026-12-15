@@ -131,6 +131,9 @@ pub struct CreateInstanceRequest {
     /// Mod paketinden kurulum: altyapı ve sürümler paketten alınır.
     #[serde(default)]
     modpack: Option<ModpackRef>,
+    /// "Yalnız ben": tek başına oynamak için kuruldu.
+    #[serde(default)]
+    solo: bool,
 }
 
 #[derive(Deserialize)]
@@ -347,6 +350,7 @@ pub async fn create_instance(
             short_invite: None,
             shared: None,
             show_on_profile: false,
+            solo: req.solo,
         };
         let mut props = Properties::load(&server_dir)?;
         props.set("motd", inst.name.clone());
@@ -569,6 +573,15 @@ pub async fn start_server(
     ];
     args.extend(crate::boost::jvm_flags(inst.ram_max_mb, java.major));
     let meta = paths::instance_dir(&app, &id)?.join(crate::sessions::META_DIR);
+    // Dünya şu an tek oyunculu açıksa sunucu aynı dosyaları açamaz.
+    if crate::solo::world_in_use(&crate::content::level_dir(&server_dir)) {
+        return Err(AppError::msg(tx!(
+            "Dünya şu an tek oyunculu açık; önce oyundan çık.",
+            "The world is open in single-player right now; leave the game first."
+        )));
+    }
+    // En son tek başına oynandıysa eşyalar sunucuya geri yazılır.
+    crate::solo::before_server_start(&meta, &server_dir);
     // Var olan dünyalar yeni varsayılanları (ör. kayıt takılmasız) ilk açılışta bir kez alır.
     if let Err(e) = crate::tuning::apply_once(&meta, &server_dir) {
         eprintln!("Sunucu ayarları uygulanamadı ({id}): {e}");

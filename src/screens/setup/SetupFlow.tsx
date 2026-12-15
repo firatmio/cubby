@@ -115,6 +115,8 @@ export function SetupFlow() {
   const [parentDir, setParentDir] = useState<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
+  /** "Yalnız ben": tek başına oynamak için (Paper'da yok; eklentiler yalnız sunucuda çalışır). */
+  const [soloPick, setSoloPick] = useState(false);
   const [whitelistOn, setWhitelistOn] = useState(false);
   const [offline, setOffline] = useState(false);
   /** Doğrulanmış isimler (hesabın gerçek yazımıyla). */
@@ -166,8 +168,8 @@ export function SetupFlow() {
   const bounds = ramBounds(sys?.totalMemMb ?? 4096);
   const defaultName = useMemo(() => tt.kind.defaultName(kindLabel(kind)), [kind, tt]);
   const noLoaderForVersion = kind !== "vanilla" && loaderVersions !== null && loaderVersions.versions.length === 0;
-  // Premium olmayanlar girebiliyorsa beyaz liste zorunlu: yoksa herkes herkesin adıyla girebilir.
-  const useWhitelist = whitelistOn;
+  const solo = soloPick && kind !== "paper";
+  const useWhitelist = whitelistOn && !solo;
   const questionSteps = useMemo<Step[]>(
     () => [
       ...(preset ? [] : (["kind", "version"] as Step[])),
@@ -218,8 +220,9 @@ export function SetupFlow() {
         ramMinMb: ramMinFor(ramMax),
         ramMaxMb: ramMax,
         parentDir,
-        offlineMode: offline,
+        offlineMode: solo ? false : offline,
         whitelist: useWhitelist ? allowed : null,
+        solo,
         modpack: preset ? { projectId: preset.projectId, versionId: preset.versionId } : null,
       })
       .then((inst) => {
@@ -490,24 +493,36 @@ export function SetupFlow() {
     );
   } else if (step === "access") {
     question = t.accessQ;
-    sub = t.accessSub;
+    sub = solo ? t.soloSub : t.accessSub;
     content = (
       <div className={styles.accessStep}>
-        <div className={styles.panel}>
-          <Toggle
-            checked={useWhitelist}
-            onChange={setWhitelistOn}
-            label={t.whitelist}
-            description={t.whitelistText}
+        {kind !== "paper" && (
+          <PillTabs
+            tabs={[
+              { id: "friends", label: t.withFriends },
+              { id: "solo", label: t.onlyMe },
+            ]}
+            active={solo ? "solo" : "friends"}
+            onChange={(id) => setSoloPick(id === "solo")}
           />
-          <Toggle
-            checked={offline}
-            onChange={setOffline}
-            label={t.offline}
-            description={t.offlineText}
-          />
-        </div>
-        {offline && (
+        )}
+        {!solo && (
+          <div className={styles.panel}>
+            <Toggle
+              checked={useWhitelist}
+              onChange={setWhitelistOn}
+              label={t.whitelist}
+              description={t.whitelistText}
+            />
+            <Toggle
+              checked={offline}
+              onChange={setOffline}
+              label={t.offline}
+              description={t.offlineText}
+            />
+          </div>
+        )}
+        {!solo && offline && (
           <p className={styles.warn}>
             <AlertTriangle size={15} aria-hidden />
             {t.offlineWarn}

@@ -67,6 +67,9 @@ pub struct Instance {
     /// Sahibin Cubby profilinde (`/@ad`) bu dünya listelensin mi.
     #[serde(default)]
     pub show_on_profile: bool,
+    /// "Yalnız ben": arayüzde ana düğme "Tek başına oyna". Dünya yine iki türlü de oynanır.
+    #[serde(default)]
+    pub solo: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

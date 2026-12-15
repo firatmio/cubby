@@ -221,7 +221,7 @@ fn prepare_prism(
             icon_png: icon_png(icon),
         },
     )?;
-    if let Some((ip, name)) = server {
+    if let Some((ip, name)) = server.filter(|(ip, _)| client::solo_world(ip).is_none()) {
         let mut root = servers_dat::read(&game)?;
         servers_dat::upsert(&mut root, ip, name);
         servers_dat::write(&game, &root)?;
@@ -339,7 +339,7 @@ pub async fn prepare_client(
         Some(&game_dir),
         &icon,
     )?;
-    if let Some((ip, name)) = server_entry {
+    if let Some((ip, name)) = server_entry.filter(|(ip, _)| client::solo_world(ip).is_none()) {
         let mut root = servers_dat::read(&game_dir)?;
         servers_dat::upsert(&mut root, ip, name);
         servers_dat::write(&game_dir, &root)?;
@@ -619,7 +619,7 @@ pub async fn prepare_direct(
     crate::game_cmds::prepare(app, &mc, &client::quickplay_id(dir), &game_dir).await
 }
 
-async fn sync_host_inner(app: &AppHandle, inst: &Instance) -> AppResult<ClientStatus> {
+async fn sync_host_inner(app: &AppHandle, inst: &Instance, solo: bool) -> AppResult<ClientStatus> {
     let server_dir = paths::server_dir(app, &inst.id)?;
     let meta = paths::instance_dir(app, &inst.id)?.join(META_DIR);
     let lv = inst.loader_version.clone().ok_or_else(|| {
@@ -630,7 +630,11 @@ async fn sync_host_inner(app: &AppHandle, inst: &Instance) -> AppResult<ClientSt
         ))
     })?;
     let port = server_port(&server_dir, inst.port);
-    let ip = format!("localhost:{port}");
+    let ip = if solo {
+        client::solo_addr(&crate::solo::folder(&inst.id))
+    } else {
+        format!("localhost:{port}")
+    };
     let (launcher, mods_dir, shared, pick) = prepare_client(
         app,
         inst.loader,
@@ -654,13 +658,21 @@ async fn sync_host_inner(app: &AppHandle, inst: &Instance) -> AppResult<ClientSt
 
     let server_mods = server_dir.join("mods");
     let list = manifest::build(&server_mods, &mods::load_records(&meta), inst.loader);
-    let mut wanted: Vec<Wanted> = list
-        .iter()
-        .map(|m| Wanted {
-            file: m.file.clone(),
-            sha1: m.sha1.clone(),
-        })
-        .collect();
+    let mut wanted: Vec<Wanted> = if solo {
+        // Tek başına: oyunun kendi (tümleşik) sunucusu da çalıştırır; sunucunun bütün modları.
+        // Fabric/Forge yalnız sunucuda çalışacağını bildiren modları istemcide yüklemez.
+        mods::scan(&server_mods)
+            .into_iter()
+            .map(|(file, sha1)| Wanted { file, sha1 })
+            .collect()
+    } else {
+        list.iter()
+            .map(|m| Wanted {
+                file: m.file.clone(),
+                sha1: m.sha1.clone(),
+            })
+            .collect()
+    };
     // Shader için kurulan istemci modları (Iris, Sodium…) sunucuda yok; kendi klasörlerinden gelir.
     let (extras, extras_dir) = crate::content_cmds::extras_for(&meta);
     for e in extras {
@@ -706,6 +718,10 @@ pub async fn sync_host(app: &AppHandle, id: &str) {
 
 /// `force`: ayar kapalı olsa da (oyuncu "Başlat ve katıl" dedi). Son durumu döner.
 async fn sync_host_with(app: &AppHandle, id: &str, force: bool) -> ClientStatus {
+    sync_host_mode(app, id, force, false).await
+}
+
+async fn sync_host_mode(app: &AppHandle, id: &str, force: bool, solo: bool) -> ClientStatus {
     let Ok(inst) = instance::get(app, id) else {
         return ClientStatus::default();
     };
@@ -726,7 +742,7 @@ async fn sync_host_with(app: &AppHandle, id: &str, force: bool) -> ClientStatus 
             ..Default::default()
         },
     );
-    let status = match sync_host_inner(app, &inst).await {
+    let status = match sync_host_inner(app, &inst, solo).await {
         Ok(s) => s,
         Err(e) => ClientStatus {
             state: "error",
@@ -741,7 +757,7 @@ async fn sync_host_with(app: &AppHandle, id: &str, force: bool) -> ClientStatus 
 /// Host'un kendi dünyasına girmesi için profil: modluda eşitleme, modsuzda düz profil (oyun içi
 /// Cubby açıksa Fabric'li). Üçüncü değer: oyun dünyanın kendi klasörüyle mi açılıyor.
 async fn prepare_play(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, String, bool)> {
-    let r = prepare_play_inner(app, inst).await;
+    let r = prepare_play_inner(app, inst, false).await;
     if let Ok((_, _, own)) = &r {
         open_companion(app, inst, *own);
     }
@@ -767,12 +783,13 @@ fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool) {
     }
 }
 
-async fn prepare_play_inner(
+pub(crate) async fn prepare_play_inner(
     app: &AppHandle,
     inst: &Instance,
+    solo: bool,
 ) -> AppResult<(Launcher, String, bool)> {
     if inst.loader.is_modded() {
-        let s = sync_host_with(app, &inst.id, true).await;
+        let s = sync_host_mode(app, &inst.id, true, solo).await;
         return match (s.state, s.launcher, s.pick) {
             ("ok", Some(l), Some(p)) => Ok((l, p, true)),
             _ => Err(AppError::msg(s.message.unwrap_or_else(|| {
@@ -789,7 +806,11 @@ async fn prepare_play_inner(
         profile_key(&inst.id),
         dir_name(&inst.name, &inst.id),
         profile_icon(&server_dir),
-        format!("localhost:{port}"),
+        if solo {
+            client::solo_addr(&crate::solo::folder(&inst.id))
+        } else {
+            format!("localhost:{port}")
+        },
     );
     if let Some((launcher, pick, _)) = prepare_plain_cubby(
         app,
@@ -812,9 +833,9 @@ async fn prepare_play_inner(
 }
 
 #[derive(Serialize, Clone)]
-struct LaunchPayload<'a> {
-    id: &'a str,
-    result: &'a LaunchResult,
+pub(crate) struct LaunchPayload<'a> {
+    pub(crate) id: &'a str,
+    pub(crate) result: &'a LaunchResult,
 }
 
 /// "Başlat ve katıl": profil sunucu açılırken hazırlanır; sunucu hazır olunca (Done) Launcher açılır.
@@ -896,6 +917,11 @@ pub fn restore_own_mods(app: AppHandle) -> AppResult<usize> {
 /// Dünya silinince profili ve doğrudan bağlanan sürümü kaldırır (oyun klasörüne dokunulmaz).
 pub fn forget_world(app: &AppHandle, inst: &Instance) {
     let dir = dir_name(&inst.name, &inst.id);
+    // Tek başına oynamanın kayıt bağlantısı (dünyanın kendi klasörü de oyunun ortak klasörü de).
+    if let Ok(t) = target(app) {
+        crate::solo::unlink(&t.dirs(&dir, true).0.join("saves"), &inst.id);
+        crate::solo::unlink(&t.dirs(&dir, false).0.join("saves"), &inst.id);
+    }
     if let Some(p) = prism_install(app) {
         prism::forget(&p, &dir);
     }

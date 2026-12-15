@@ -847,6 +847,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
         loader: req.loader,
         mcVersion: req.mcVersion,
         loaderVersion: req.loaderVersion,
+        solo: !!req.solo,
         javaPath: null,
         javaMajor: 25,
         ramMinMb: req.ramMinMb,
@@ -1161,6 +1162,22 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       return structuredClone(joined.find((j) => j.world.id === args.id));
     case "take_pending_invite":
       return null;
+    case "solo_play": {
+      const w = byId(args.id);
+      await sleep(900);
+      if (w.loader === "paper") throw "Eklentili (Paper) dünyalar tek başına oynanamaz; eklentiler yalnız sunucuda çalışır.";
+      return {
+        opened: true,
+        launcher: "official",
+        pick: `${w.name} · Cubby`,
+        wasRunning: false,
+        direct: true,
+        game: true,
+        note: null,
+        ownMods: [],
+        error: null,
+      };
+    }
     case "play_joined": {
       const j = joined.find((x) => x.world.id === args.id)!;
       await sleep(400);

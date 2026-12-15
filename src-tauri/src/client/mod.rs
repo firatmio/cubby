@@ -186,6 +186,27 @@ pub fn quickplay_supported(mc: &str) -> bool {
     }
 }
 
+/// Tek başına oynama: "adres" yerine `solo:<kayıt klasörü>` taşınır; Quick Play sunucuya değil
+/// `saves/<klasör>`'deki dünyaya girer, sunucu listesine bir şey yazılmaz.
+const SOLO_PREFIX: &str = "solo:";
+
+pub fn solo_addr(folder: &str) -> String {
+    format!("{SOLO_PREFIX}{folder}")
+}
+
+/// `solo:<klasör>` ise klasör adı.
+pub fn solo_world(addr: &str) -> Option<&str> {
+    addr.strip_prefix(SOLO_PREFIX)
+}
+
+/// Quick Play argümanları: sunucuya ya da tek oyunculu dünyaya.
+pub fn quickplay_args(addr: &str) -> [&str; 2] {
+    match solo_world(addr) {
+        Some(world) => ["--quickPlaySingleplayer", world],
+        None => ["--quickPlayMultiplayer", addr],
+    }
+}
+
 /// Dünyanın Launcher sürümünün adı: `mcsm-<klasör adı>`.
 pub fn quickplay_id(dir: &str) -> String {
     format!("mcsm-{dir}")
@@ -209,9 +230,11 @@ pub fn ensure_quickplay_version(
     let old: Option<Value> = std::fs::read(&file)
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok());
+    let args = quickplay_args(addr);
     let same = old.as_ref().is_some_and(|v| {
         v.get("inheritsFrom").and_then(Value::as_str) == Some(base)
-            && v.pointer("/arguments/game/1").and_then(Value::as_str) == Some(addr)
+            && v.pointer("/arguments/game/0").and_then(Value::as_str) == Some(args[0])
+            && v.pointer("/arguments/game/1").and_then(Value::as_str) == Some(args[1])
     });
     if !same {
         let now = crate::util::iso_utc(crate::util::now_ms());
@@ -221,7 +244,7 @@ pub fn ensure_quickplay_version(
             "type": "release",
             "time": now,
             "releaseTime": now,
-            "arguments": { "game": ["--quickPlayMultiplayer", addr], "jvm": [] },
+            "arguments": { "game": args, "jvm": [] },
             "libraries": [],
         });
         std::fs::create_dir_all(file.parent().unwrap_or(mc_dir))?;

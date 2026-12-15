@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Hourglass, ImageIcon, LogIn, Play, Send, Settings2, Square, Users } from "lucide-react";
+import { Hourglass, ImageIcon, LogIn, Play, Send, Settings2, Square, User, Users } from "lucide-react";
 import { api, errorMessage, type Instance } from "../../lib/api";
 import { useT } from "../../i18n";
 import { launchNotice } from "../../lib/launchNotice";
@@ -14,15 +14,21 @@ import { useServerControl } from "./useServerControl";
 import { useSharedView } from "../players/SharedCard";
 import styles from "./ActionBar.module.css";
 
-type StartMode = "start" | "join";
+type StartMode = "start" | "join" | "solo";
 
+/** Tek başına oynanabilir mi: eklentiler (Paper) yalnız sunucuda çalışır, ortak dünyanın kirası var. */
+export const canSolo = (i: Instance) => i.loader !== "paper" && !i.shared;
 
-/** Dünya başına son seçilen başlatma şekli (tarayıcı deposu yoksa "Başlat ve katıl"). */
-function loadMode(id: string): StartMode {
+/** Dünya başına son seçilen başlatma şekli; yoksa "Yalnız ben" dünyalarda tek başına, ötekilerde
+ *  "Başlat ve katıl". */
+function loadMode(instance: Instance): StartMode {
+  const fallback: StartMode = instance.solo && canSolo(instance) ? "solo" : "join";
   try {
-    return localStorage.getItem(`startMode:${id}`) === "start" ? "start" : "join";
+    const v = localStorage.getItem(`startMode:${instance.id}`);
+    if (v === "solo") return canSolo(instance) ? "solo" : "join";
+    return v === "start" || v === "join" ? v : fallback;
   } catch {
-    return "join";
+    return fallback;
   }
 }
 
@@ -41,15 +47,28 @@ export function ActionBar({ instance, toolbar }: { instance: Instance; toolbar: 
   const openSheet = useAppStore((s) => s.openSheet);
   const openWorld = useAppStore((s) => s.openWorld);
   const t = useT().home;
-  const startOptions = [
-    { id: "join" as const, label: t.startAndJoin, icon: LogIn },
-    { id: "start" as const, label: t.start, icon: Play },
+  const startOptions: { id: StartMode; label: string; icon: typeof Play }[] = [
+    { id: "join", label: t.startAndJoin, icon: LogIn },
+    { id: "start", label: t.start, icon: Play },
+    ...(canSolo(instance) ? [{ id: "solo" as const, label: t.playSolo, icon: User }] : []),
   ];
   const launch = useAppStore((s) => s.launchResults[instance.id]);
   const setLaunchResult = useAppStore((s) => s.setLaunchResult);
   const control = useServerControl(instance);
   const { status, active } = control;
-  const [mode, setMode] = useState<StartMode>(() => loadMode(instance.id));
+  const [mode, setMode] = useState<StartMode>(() => loadMode(instance));
+  const [solo, setSolo] = useState(false);
+  const playSolo = async () => {
+    setSolo(true);
+    setJoinError(null);
+    try {
+      setLaunchResult(instance.id, await api.soloPlay(instance.id));
+    } catch (e) {
+      setJoinError(errorMessage(e));
+    } finally {
+      setSolo(false);
+    }
+  };
   const game = useGameNotice();
   // Ortak dünya başka bir arkadaşta açıksa burada açılmaz; ona katılınır.
   const [shared] = useSharedView(instance);
@@ -106,12 +125,13 @@ export function ActionBar({ instance, toolbar }: { instance: Instance; toolbar: 
         <SplitButton
           options={startOptions}
           value={mode}
-          loading={control.starting}
+          loading={control.starting || solo}
           className={styles.power}
           onRun={(m) => {
             setMode(m);
             saveMode(instance.id, m);
-            void control.start(m === "join");
+            if (m === "solo") void playSolo();
+            else void control.start(m === "join");
           }}
         />
       )}

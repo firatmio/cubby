@@ -241,9 +241,17 @@ pub fn prepare(
         ("iconKey", icon_key),
     ];
     match spec.addr {
+        // Tek başına: Prism adres boşsa `JoinWorldOnLaunch`'taki kayıt klasörüne girer.
+        Some(addr) if super::solo_world(addr).is_some() => {
+            let world = super::solo_world(addr).unwrap_or_default();
+            pairs.push(("JoinServerOnLaunch", "true".into()));
+            pairs.push(("JoinServerOnLaunchAddress", String::new()));
+            pairs.push(("JoinWorldOnLaunch", world.to_string()));
+        }
         Some(addr) => {
             pairs.push(("JoinServerOnLaunch", "true".into()));
             pairs.push(("JoinServerOnLaunchAddress", addr.to_string()));
+            pairs.push(("JoinWorldOnLaunch", String::new()));
         }
         None => pairs.push(("JoinServerOnLaunch", "false".into())),
     }

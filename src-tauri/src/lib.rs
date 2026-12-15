@@ -54,6 +54,7 @@ mod shared;
 mod shared_cmds;
 mod short_invite;
 mod signed;
+mod solo;
 mod tuning;
 mod updates;
 mod util;
@@ -423,6 +424,7 @@ pub fn run() {
             net_cmds::connection_status,
             net_cmds::set_internet,
             net_cmds::net_allow_firewall,
+            solo::solo_play,
             join_cmds::create_invite,
             join_cmds::reset_invite,
             join_cmds::instance_set_profile_listed,

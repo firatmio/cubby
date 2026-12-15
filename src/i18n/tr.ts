@@ -144,6 +144,7 @@ const tr = {
     firstAdventure: "İlk macera seni bekliyor",
     // Sağ alt butonlar
     startAndJoin: "Başlat ve katıl",
+    playSolo: "Tek başına oyna",
     start: "Başlat",
     stop: "Durdur",
     stopping: "Kapanıyor",
@@ -308,6 +309,9 @@ const tr = {
     pickFolderTitle: "Dünyanın konacağı klasör",
     accessQ: "Kimler girebilsin?",
     accessSub: "Bunları sonradan Oyuncular ve Dünya ayarlarından değiştirebilirsin.",
+    withFriends: "Arkadaşlarla",
+    onlyMe: "Yalnız ben",
+    soloSub: "Dünya tek oyunculu açılır, sunucu gerekmez. İstediğin an arkadaşlarına da açabilirsin.",
     whitelist: "Beyaz liste",
     whitelistText: "Yalnız adını eklediğin oyuncular girebilir. Adresi bilen başka biri giremez.",
     offline: "Premium olmayanlar da girebilsin (TLauncher)",

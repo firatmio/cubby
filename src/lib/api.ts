@@ -42,6 +42,8 @@ export interface Instance {
   shared?: { code: string; role: "owner" | "member" } | null;
   /** Sahibin Cubby profilinde (`/@ad`) listelensin mi. */
   showOnProfile?: boolean;
+  /** "Yalnız ben": ana düğme "Tek başına oyna" */
+  solo?: boolean;
 }
 
 /** Ortak dünyada davetle girmiş bir arkadaş; `member`: dünyayı açabilir. */
@@ -797,6 +799,8 @@ export interface CreateInstanceRequest {
   whitelist: string[] | null;
   /** Mod paketinden kurulum; altyapı ve sürümler paketten alınır */
   modpack?: { projectId: string; versionId: string } | null;
+  /** "Yalnız ben": tek başına oynamak için */
+  solo?: boolean;
 }
 
 /** Mod paketinin bir sürümü (önizlemedeki sürüm seçici). */
@@ -934,6 +938,8 @@ export const api = {
   connectionStatus: (id: string) => invoke<ConnectionView>("connection_status", { id }),
   setInternet: (id: string, on: boolean) => invoke<ConnectionView>("set_internet", { id, on }),
   netAllowFirewall: (id: string) => invoke<ConnectionView>("net_allow_firewall", { id }),
+  /** Sunucu açmadan dünyayı tek oyunculu açar. */
+  soloPlay: (id: string) => invoke<LaunchResult>("solo_play", { id }),
   createInvite: (id: string) => invoke<InviteLinks>("create_invite", { id }),
   /** Yeni anahtar; eski linkler ve kodlar geçersiz olur. */
   resetInvite: (id: string) => invoke<InviteLinks>("reset_invite", { id }),
