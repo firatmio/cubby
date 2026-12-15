@@ -95,12 +95,9 @@ export function PlayersSheet() {
       />
     );
 
-  const whitelistLocked = !!view && view.offlineMode && view.internet;
   const whitelistText = !view
     ? ""
-    : whitelistLocked
-      ? t.whitelistForced
-      : view.whitelistEnabled
+    : view.whitelistEnabled
         ? t.whitelistOn
         : view.offlineMode
           ? t.whitelistOffGuarded
@@ -175,7 +172,7 @@ export function PlayersSheet() {
             <h3>{t.whoCanJoin}</h3>
             <Toggle
               checked={view.whitelistEnabled}
-              disabled={busy !== null || (whitelistLocked && view.whitelistEnabled)}
+              disabled={busy !== null}
               onChange={(on) => id && run("toggle", () => api.setWhitelistEnabled(id, on))}
               label={t.whitelistOnly}
               description={whitelistText}

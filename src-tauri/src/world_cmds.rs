@@ -137,7 +137,7 @@ pub struct AccessView {
     known: Vec<String>,
     /// Değişiklik ancak yeniden başlatınca geçerli olacaksa açıklama.
     notice: Option<String>,
-    /// Dünya internete açık mı (premium olmayan modda beyaz liste o zaman zorunlu).
+    /// Dünya internete açık mı.
     internet: bool,
     /// Yasaklılar: sunucunun listesi ve (davetle girdiyse) cihazı da yasaklı mı.
     banned: Vec<BannedView>,
@@ -320,12 +320,6 @@ pub async fn set_whitelist_enabled(
     on: bool,
 ) -> AppResult<AccessView> {
     let server_dir = paths::server_dir(&app, &id)?;
-    if !on && is_offline(&server_dir)? && instance::get(&app, &id)?.internet {
-        return Err(AppError::msg(tx!(
-            "Dünya internete açıkken premium olmayanlar için beyaz liste kapatılamaz: adresi bulan biri herhangi bir adla girebilir",
-            "The whitelist can't be turned off for non-premium players while the world is open to the internet: anyone who finds the address could join with any name"
-        )));
-    }
     let mut props = Properties::load(&server_dir)?;
     props.set("white-list", on.to_string());
     props.set("enforce-whitelist", on.to_string());
@@ -342,29 +336,8 @@ pub async fn set_whitelist_enabled(
     access_view(&app, &id)
 }
 
-/// Premium olmayan dünya internete açılırken beyaz liste açılır: o yoldan gelenler Cubby'den
-/// geçmez, adları korunamaz. Dönen: açıldı mı.
-pub async fn whitelist_for_internet(
-    app: &AppHandle,
-    state: &AppState,
-    id: &str,
-) -> AppResult<bool> {
-    let server_dir = paths::server_dir(app, id)?;
-    let mut props = Properties::load(&server_dir)?;
-    if props.get_bool("online-mode") != Some(false) || props.get_bool("white-list") == Some(true) {
-        return Ok(false);
-    }
-    props.set("white-list", "true");
-    props.set("enforce-whitelist", "true");
-    props.save(&server_dir)?;
-    if state.servers.is_active(id) {
-        run_command(app, state, id, "whitelist on").await?;
-    }
-    Ok(true)
-}
-
 /// TLauncher desteği: premium olmayan hesaplar (`online-mode=false`). Davetle gelenlerin adlarını
-/// Cubby korur (`players_guard`), beyaz liste isteğe bağlıdır; yalnız dünya internete açıksa açılır.
+/// Cubby korur (`players_guard`), beyaz liste isteğe bağlıdır.
 /// Mevcut liste ve yetkililer yeni moda göre yeniden UUID'lenir.
 #[tauri::command]
 pub async fn set_offline_mode(
@@ -382,10 +355,6 @@ pub async fn set_offline_mode(
     let server_dir = paths::server_dir(&app, &id)?;
     let mut props = Properties::load(&server_dir)?;
     props.set("online-mode", (!offline).to_string());
-    if offline && instance::get(&app, &id)?.internet {
-        props.set("white-list", "true");
-        props.set("enforce-whitelist", "true");
-    }
     props.save(&server_dir)?;
     let dropped = players::rekey(&state.http, &server_dir, offline).await?;
     if !dropped.is_empty() {

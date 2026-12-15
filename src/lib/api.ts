@@ -664,6 +664,10 @@ export interface Route {
   state: RouteState;
   address: string | null;
   message: string | null;
+  /** Cubby'nin sitesi dışarıdan bağlanabildi mi; null: denenmedi ya da sürüyor */
+  reachable: boolean | null;
+  /** Windows Güvenlik Duvarı'nda bu portun kuralı var mı */
+  firewall: boolean | null;
 }
 
 export interface ConnectionView {
@@ -929,6 +933,7 @@ export const api = {
   unbindName: (id: string, name: string) => invoke<AccessView>("unbind_name", { id, name }),
   connectionStatus: (id: string) => invoke<ConnectionView>("connection_status", { id }),
   setInternet: (id: string, on: boolean) => invoke<ConnectionView>("set_internet", { id, on }),
+  netAllowFirewall: (id: string) => invoke<ConnectionView>("net_allow_firewall", { id }),
   createInvite: (id: string) => invoke<InviteLinks>("create_invite", { id }),
   /** Yeni anahtar; eski linkler ve kodlar geçersiz olur. */
   resetInvite: (id: string) => invoke<InviteLinks>("reset_invite", { id }),

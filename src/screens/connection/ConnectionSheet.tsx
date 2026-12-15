@@ -285,8 +285,23 @@ function InviteFriends({ instance }: { instance: Instance }) {
 }
 
 /** Modem üzerinden açılan adres (UPnP) ya da neden açılamadığı. */
-function RouterAddress({ route }: { route: Route }) {
+function RouterAddress({ id, route }: { id: string; route: Route }) {
   const t = useT().connection;
+  const setConnection = useAppStore((s) => s.setConnection);
+  const [howTo, setHowTo] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const allowFirewall = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setConnection(id, await api.netAllowFirewall(id));
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   if (route.state === "working") {
     return (
       <p className={styles.working}>
@@ -299,17 +314,47 @@ function RouterAddress({ route }: { route: Route }) {
     return (
       <>
         <Address address={route.address} />
+        {route.reachable === true && (
+          <p className={styles.reachable}>
+            <Check size={14} aria-hidden /> {t.reachable}
+          </p>
+        )}
+        {route.reachable === false && (
+          <div className={styles.warn}>
+            <AlertTriangle size={15} aria-hidden />
+            <span>
+              {route.firewall === false ? t.unreachableFirewall : t.unreachable}{" "}
+              {route.firewall === false && (
+                <button type="button" className={styles.link} disabled={busy} onClick={allowFirewall}>
+                  {t.allowFirewall}
+                </button>
+              )}
+            </span>
+          </div>
+        )}
+        {error && <p className={styles.error}>{error}</p>}
         <p className={styles.hint}>{t.routerHint}</p>
       </>
     );
   }
   if (route.state === "error") {
     return (
-      <p className={styles.hint}>
-        {route.message} {t.upnpTipBefore}
-        <b>UPnP</b>
-        {t.upnpTipAfter}
-      </p>
+      <>
+        <p className={styles.hint}>
+          {route.message}{" "}
+          <button type="button" className={styles.link} onClick={() => setHowTo((v) => !v)} aria-expanded={howTo}>
+            {t.howToOpen}
+          </button>
+        </p>
+        {howTo && (
+          <p className={styles.hint}>
+            {t.upnpTipBefore}
+            <b>UPnP</b>
+            {t.upnpTipAfter}
+          </p>
+        )}
+        <p className={styles.hint}>{t.orInstallCubby}</p>
+      </>
     );
   }
   return null;
@@ -393,7 +438,7 @@ function WithoutCubby({ id }: { id: string }) {
                   {view.internet && (
                     <motion.div className={styles.group} variants={rise} initial="hidden" animate="show" exit="exit">
                       {status === "running" ? (
-                        <RouterAddress route={view.direct} />
+                        <RouterAddress id={id} route={view.direct} />
                       ) : (
                         <p className={styles.hint}>{t.startToOpen}</p>
                       )}

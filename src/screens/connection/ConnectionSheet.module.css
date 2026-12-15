@@ -150,6 +150,14 @@
   font-weight: 600;
 }
 
+.reachable {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--ok);
+  font-size: var(--fs-sm);
+}
+
 .working {
   display: flex;
   align-items: center;

@@ -422,6 +422,7 @@ pub fn run() {
             world_cmds::kick_player,
             net_cmds::connection_status,
             net_cmds::set_internet,
+            net_cmds::net_allow_firewall,
             join_cmds::create_invite,
             join_cmds::reset_invite,
             join_cmds::instance_set_profile_listed,

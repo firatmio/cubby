@@ -336,9 +336,10 @@ setInterval(() => {
   }
 }, 1000);
 
-type Route = { state: string; address: string | null; message: string | null };
-const OFF: Route = { state: "off", address: null, message: null };
+type Route = { state: string; address: string | null; message: string | null; reachable: boolean | null; firewall: boolean | null };
+const OFF: Route = { state: "off", address: null, message: null, reachable: null, firewall: null };
 const direct: Record<string, Route> = {};
+const mockFirewall: Record<string, boolean> = {};
 
 function connectionView(id: string) {
   const inst = byId(id);
@@ -354,14 +355,20 @@ const pushNet = (id: string) => emit("net://status", { id, view: connectionView(
 
 /** Mock: Paper dünyasında modem UPnP'yi destekliyor, diğerlerinde desteklemiyor. */
 async function netUp(id: string) {
-  direct[id] = { state: "working", address: null, message: null };
+  direct[id] = { ...OFF, state: "working" };
   pushNet(id);
   await sleep(1200);
   direct[id] =
     id === "mock-2"
-      ? { state: "ok", address: `188.119.44.224:${byId(id).port}`, message: null }
-      : { state: "error", address: null, message: "Modemin otomatik port açmayı (UPnP) desteklemiyor ya da kapalı." };
+      ? { ...OFF, state: "ok", address: `188.119.44.224:${byId(id).port}` }
+      : { ...OFF, state: "error", message: "Modemin bu teknolojiyi (UPnP) desteklemiyor ya da ayarı kapalı." };
   pushNet(id);
+  // Paper dünyasında: modem açtı, güvenlik duvarı engelliyor ("İzin ver" düzeltir).
+  if (id === "mock-2") {
+    await sleep(900);
+    direct[id] = { ...direct[id], reachable: !!mockFirewall[id], firewall: !!mockFirewall[id] };
+    pushNet(id);
+  }
 }
 
 // Açılışta çalışan ve internete açık dünya için bağlantılar kurulmuş olsun.
@@ -962,9 +969,14 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     }
     case "connection_status":
       return connectionView(args.id);
+    case "net_allow_firewall": {
+      await sleep(800);
+      mockFirewall[args.id] = true;
+      if (direct[args.id]?.state === "ok") direct[args.id] = { ...direct[args.id], reachable: true, firewall: true };
+      return connectionView(args.id);
+    }
     case "set_internet": {
       byId(args.id).internet = args.on;
-      if (args.on && accessOf(args.id).offlineMode) accessOf(args.id).whitelistEnabled = true;
       if (args.on && status[args.id] === "running") void netUp(args.id);
       return connectionView(args.id);
     }

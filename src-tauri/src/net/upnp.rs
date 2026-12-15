@@ -31,8 +31,8 @@ impl DirectError {
         match self {
             Self::NoGateway => {
                 tx!(
-                    "Modemin otomatik port açmayı (UPnP) desteklemiyor ya da kapalı.",
-                    "Your router doesn't support automatic port opening (UPnP), or it's turned off."
+                    "Modemin bu teknolojiyi (UPnP) desteklemiyor ya da ayarı kapalı.",
+                    "Your router doesn't support this (UPnP), or it's turned off."
                 )
             }
             Self::Refused => tx!(
@@ -51,6 +51,64 @@ impl DirectError {
             ),
         }
     }
+}
+
+/// Sanal ağ kartları (VPN, WSL, Hyper-V, VirtualBox…): modemin ağında değiller.
+fn is_virtual(name: &str) -> bool {
+    let n = name.to_lowercase();
+    [
+        "vethernet",
+        "wsl",
+        "hyper-v",
+        "virtualbox",
+        "vmware",
+        "vbox",
+        "tap",
+        "tun",
+        "wireguard",
+        "zerotier",
+        "tailscale",
+        "hamachi",
+        "radmin",
+        "openvpn",
+        "nordlynx",
+        "loopback",
+        "docker",
+    ]
+    .iter()
+    .any(|v| n.contains(v))
+}
+
+/// Sunucuya yönlendirilecek yerel adres: modemle (ağ geçidiyle) aynı /24'teki kart; yoksa sanal
+/// olmayan ilk özel adres. `ifaces`: (kart adı, IPv4).
+pub fn pick_local(gateway: Option<Ipv4Addr>, ifaces: &[(String, Ipv4Addr)]) -> Option<Ipv4Addr> {
+    let usable = || {
+        ifaces
+            .iter()
+            .filter(|(_, ip)| !ip.is_loopback() && !ip.is_link_local())
+    };
+    if let Some(gw) = gateway {
+        let net = |ip: &Ipv4Addr| ip.octets()[..3] == gw.octets()[..3];
+        if let Some((_, ip)) = usable().find(|(_, ip)| net(ip)) {
+            return Some(*ip);
+        }
+    }
+    usable()
+        .find(|(name, ip)| !is_virtual(name) && ip.is_private())
+        .or_else(|| usable().find(|(name, _)| !is_virtual(name)))
+        .map(|(_, ip)| *ip)
+}
+
+/// Bu bilgisayarın IPv4 kartları.
+pub fn local_ifaces() -> Vec<(String, Ipv4Addr)> {
+    local_ip_address::list_afinet_netifas()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(name, ip)| match ip {
+            IpAddr::V4(v4) => Some((name, v4)),
+            IpAddr::V6(_) => None,
+        })
+        .collect()
 }
 
 /// Modemde açılmış bir port.
@@ -146,12 +204,18 @@ async fn add(
 }
 
 /// Sunucu portunu modemde açar. Aynı dış port doluysa modemin verdiği başka bir porta düşer.
-pub async fn open(
-    http: &reqwest::Client,
-    local_ip: Ipv4Addr,
-    port: u16,
-) -> Result<Mapping, DirectError> {
+pub async fn open(http: &reqwest::Client, port: u16) -> Result<Mapping, DirectError> {
     let gw = gateway().await?;
+    let gw_ip = match gw.addr.ip() {
+        IpAddr::V4(v4) => Some(v4),
+        IpAddr::V6(_) => None,
+    };
+    let local_ip = pick_local(gw_ip, &local_ifaces()).ok_or_else(|| {
+        DirectError::Other(tx!(
+            "bu bilgisayarın yerel ağ adresi bulunamadı",
+            "couldn't find this computer's local network address"
+        ))
+    })?;
     let gateway_ip = match gw.get_external_ip().await {
         Ok(IpAddr::V4(ip)) => ip,
         Ok(IpAddr::V6(_)) => {
@@ -254,16 +318,30 @@ mod tests {
         );
     }
 
+    #[test]
+    fn local_address_follows_the_router() {
+        let ifaces = vec![
+            ("vEthernet (WSL)".to_string(), ip("172.20.16.1")),
+            ("NordLynx".to_string(), ip("10.5.0.2")),
+            ("Wi-Fi".to_string(), ip("192.168.1.34")),
+            ("Loopback".to_string(), ip("127.0.0.1")),
+        ];
+        // Modemle aynı ağdaki kart.
+        assert_eq!(
+            pick_local(Some(ip("192.168.1.1")), &ifaces),
+            Some(ip("192.168.1.34"))
+        );
+        // Modem bilinmiyorsa sanal olmayan özel adres.
+        assert_eq!(pick_local(None, &ifaces), Some(ip("192.168.1.34")));
+        assert_eq!(pick_local(Some(ip("10.0.0.1")), &[]), None);
+    }
+
     /// Bu makinenin modemiyle gerçek deneme: port açar, gösterir, kapatır.
     #[tokio::test]
     #[ignore]
     async fn live_upnp() {
         let http = reqwest::Client::new();
-        let local = match local_ip_address::local_ip().unwrap() {
-            IpAddr::V4(v4) => v4,
-            IpAddr::V6(_) => panic!("IPv4 yok"),
-        };
-        match open(&http, local, 25599).await {
+        match open(&http, 25599).await {
             Ok(m) => {
                 println!("açıldı: {}", m.public);
                 m.renew().await.unwrap();
