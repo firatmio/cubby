@@ -139,30 +139,33 @@ Tauri'nin NSIS kaldırıcısı yapar.
 
 ## Veritabanı yedeği
 
-Neon veritabanının yedeği her gece 00:00 UTC'de (TR 03:00) `.github/workflows/db-backup.yml` ile alınır;
-Actions › DB backup › **Run workflow** ile elle de çalışır.
+Neon veritabanının yedeği her gece 00:00 UTC'de (TR 03:00), ikinci hesabın gizli reposunda
+alınır: **`firatmio-bakcup/cubby-backups`**. Ana hesabın (`firatmio`) GitHub Actions'ı kısıtlı
+olduğu için workflow bu repoda durmaz. Elle çalıştırmak için: o repo › Actions › DB backup ›
+**Run workflow**.
 
-1. `pg_dump --format=custom --no-owner` (Postgres 17 istemcisi) salt okunur bir rolle döker.
+1. `pg_dump --format=custom --no-owner` salt okunur `cubby_backup` rolüyle döker. İstemci sürümü
+   Neon'unkiyle aynı olmalı (workflow'da `PG`).
 2. Döküm `age` ile açık anahtara şifrelenir. Ham döküm yalnız runner'ın geçici diskinde durur, iş
    sonunda silinir.
-3. `cubby-YYYY-MM-DD.dump.age` gizli `firatmio/cubby-backups` reposunun `main` dalına gider. Son 30
-   dosya kalır. Her seferinde tek commit'lik yetim bir dal zorla push edilir, geçmiş birikmez.
+3. `cubby-YYYY-MM-DD.dump.age` aynı reponun **`backups`** dalına gider; workflow `main`'de kalır.
+   Son 30 dosya tutulur. Her seferinde tek commit'lik yetim dal zorla push edilir, geçmiş birikmez.
+   Push reponun kendi `github.token`'ıyla yapılır; ayrı bir token gerekmez.
 
 ### Kurulum (bir kere)
 
 | Ne | Nerede |
 | --- | --- |
-| Gizli repo | `gh repo create firatmio/cubby-backups --private` |
-| age gizli anahtarı | `%USERPROFILE%\.cubby\backup.key` (**repoya girmez**) |
-| age açık anahtarı | `db-backup.yml` › `env.AGE_PUBLIC_KEY` (gizli değil; 2026-12-12'de üretildi) |
-| `NEON_BACKUP_URL` | `firatmio/cubby` › Settings › Secrets and variables › Actions |
-| `BACKUP_REPO_TOKEN` | aynı yer |
+| Workflow | `firatmio-bakcup/cubby-backups` › `main` › `.github/workflows/backup.yml` |
+| age gizli anahtarı | `%USERPROFILE%\.cubby\backup.key` (**hiçbir repoya girmez**) |
+| age açık anahtarı | `backup.yml` › `env.AGE_PUBLIC_KEY` (gizli değil; 2026-12-12'de üretildi) |
+| `NEON_BACKUP_URL` | `firatmio-bakcup/cubby-backups` › Settings › Secrets and variables › Actions |
 
 1. age: `winget install FiloSottile.age`, sonra
    `age-keygen -o "$env:USERPROFILE\.cubby\backup.key"`. Ekrana yazan `Public key: age1…` satırı açık
    anahtardır; workflow'a yazılır. **`backup.key`'i bir parola yöneticisine yedekle.** Kaybolursa
    hiçbir yedek açılamaz. Anahtar kuantum sonrası (ML-KEM-768 + X25519) olduğu için şifrelemede de
-   çözmede de **age 1.4+** gerekir; workflow bu yüzden age'i `go install` ile kurar.
+   çözmede de **age 1.4+** gerekir.
 2. Neon'da salt okunur rol: Neon konsolu › SQL Editor'de (parolayı kendin seç):
 
    ```sql
@@ -170,49 +173,34 @@ Actions › DB backup › **Run workflow** ile elle de çalışır.
    GRANT pg_read_all_data TO cubby_backup;
    ```
 
-   `pg_read_all_data` reddedilirse yerine:
-
-   ```sql
-   GRANT USAGE ON SCHEMA public TO cubby_backup;
-   GRANT SELECT ON ALL TABLES IN SCHEMA public TO cubby_backup;
-   GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO cubby_backup;
-   ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public GRANT SELECT ON TABLES TO cubby_backup;
-   ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public GRANT SELECT ON SEQUENCES TO cubby_backup;
-   ```
-
-   (`neondb_owner` tabloların sahibi olan rol; farklıysa onu yaz.)
 3. `NEON_BACKUP_URL`: Neon › Connect › bu rol, **pooler'sız** bağlantı (adresinde `-pooler` olmayan),
-   `?sslmode=require` ile: `postgresql://cubby_backup:…@ep-….neon.tech/neondb?sslmode=require`.
-4. `BACKUP_REPO_TOKEN`: GitHub › Settings › Developer settings › Fine-grained tokens. Yalnız
-   `cubby-backups` reposu, **Contents: Read and write**. Süresi dolunca yenisi aynı sırra yazılır;
-   takvime not düş.
-5. Sırları kendin gir (değer komut satırına değil, soruya yapıştırılır):
-   `gh secret set NEON_BACKUP_URL --repo firatmio/cubby`,
-   `gh secret set BACKUP_REPO_TOKEN --repo firatmio/cubby`.
+   `?sslmode=require` ile. Değeri kendin gir (komut satırına değil, soruya yapıştırılır):
+   `gh secret set NEON_BACKUP_URL --repo firatmio-bakcup/cubby-backups`.
 
-Açık anahtar yer tutucu kaldıysa ya da sırlardan biri yoksa iş ilk adımda hata verir. GitHub,
-60 gün hiç commit görmeyen repolarda zamanlanmış işleri durdurur; o zaman Actions'tan yeniden açılır.
+GitHub, 60 gün hiç commit görmeyen repolarda zamanlanmış işleri durdurur; yedek her gece commit
+attığı için bu olmaz, olursa Actions'tan yeniden açılır.
 
 ### Geri yükleme
 
 ```bash
-gh api repos/firatmio/cubby-backups/contents/cubby-2026-12-12.dump.age \
+gh api "repos/firatmio-bakcup/cubby-backups/contents/cubby-2026-12-15.dump.age?ref=backups" \
   -H "Accept: application/vnd.github.raw" > x.dump.age
 age -d -i backup.key x.dump.age | pg_restore --no-owner --no-privileges -d <hedef>
 ```
 
-- `<hedef>` boş bir veritabanı olmalı. Önce bir denemede (yerel Postgres 17, Neon'da bir dal) aç, sonra
-  gerçeğe geç.
-- `--no-privileges`: dökümdeki `GRANT`'ler hedefte olmayan rollere (`cubby_backup`, `neondb_owner`)
-  gider; atlanmazsa `pg_restore` hata sayar.
-- Çözülmüş döküm diske yazılmaz, boru üzerinden gider.
+- `gh` o an `firatmio-bakcup` hesabında olmalı (`gh auth switch`), ya da komuta
+  `GH_TOKEN=$(gh auth token --user firatmio-bakcup)` ver.
+- `<hedef>` boş bir veritabanı olmalı. Önce bir denemede (Docker, Neon'da bir dal) aç, sonra gerçeğe
+  geç.
+- `--no-privileges`: dökümdeki `GRANT`'ler hedefte olmayan rollere gider; atlanmazsa `pg_restore`
+  hata sayar.
 
-Docker'da deneme:
+Docker'da deneme (2026-12-15'te yapıldı: 15 tablo, hatasız):
 
 ```bash
-docker run -d --name cubby-restore -e POSTGRES_PASSWORD=deneme postgres:17
+docker run -d --rm --name cubby-restore -e POSTGRES_PASSWORD=deneme postgres:18
 age -d -i "$USERPROFILE/.cubby/backup.key" x.dump.age \
   | docker exec -i cubby-restore pg_restore -U postgres --no-owner --no-privileges -d postgres
 docker exec cubby-restore psql -U postgres -c "\dt"
-docker rm -f cubby-restore
+docker stop cubby-restore
 ```
