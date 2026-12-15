@@ -33,20 +33,25 @@ What has been built so far, in order. The newest work is at the bottom.
 - [x] **Website Join page** — the code can be typed on `cubby.quacomes.com` too: the world's card appears (cover, who's inviting, live status) with "Open in Cubby"; a pasted link works as well. Switching between Turkish and English on the site no longer reloads the page
 - [~] **Cubby account** — a Cubby profile without Microsoft: name, `@handle` and avatar (preset heads, an uploaded skin or a premium name's skin), tied to the computer's own key, so it works for non-premium players too. More computers are added with a short code. On the web (`cubby.quacomes.com/login`) the same account signs in with an email code, password, Discord or Google; a quick profile turns into an account without losing anything, and the web can be approved from the app ("Sign in with the Cubby app"). Public profile at `/@handle` (private by default) lists the worlds the owner chose, and invite pages link to the inviter's profile; a privacy page explains what is kept. **Left:** the "Show on my profile" and "Show my profile to everyone" switches in the app
 - [x] **Cubby Credits and cosmetics** — an earn-only balance (CC, never sold): trophy tiers, special badges, a daily quest and three weekly quests (the same for everyone each week), and time played with friends (1 CC per 10 active minutes, 30 a day). Play time counts only when both sides agree: the host's report and the guest's own device must name the same world, and a minute counts only if the player turned their head (AFK pools and farms don't). Every reward is written once to a ledger on the server. CC buys avatar frames, name colours and titles, drawn in code; some need a trophy tier, and special badges unlock their own frames for free. They show on the profile, the sidebar, the friends list and the web profile (`/@handle`)
-
+- [x] **Shared world** — "whoever is online keeps the world open": the owner shares a world with chosen friends, whoever has the latest copy can open it; the world syncs directly between friends ([docs/ORTAK_DUNYA.md](ORTAK_DUNYA.md))
+- [x] **Cubby in the game** — a Fabric companion mod is added to the game automatically: Cubby's interface (world, friends, trophies) inside Minecraft, with Minecraft's own font and buttons
+- [x] **Store, skins and capes** — Cubby skins and capes for CC; visible in the game in Cubby worlds, for you and your friends. Time-limited sales and event quests (Winter 2026)
+- [x] **Splash and first run** — a splash animation instead of a white screen; a four-step tour on first launch (reopen it from Settings › About)
+- [x] **Own uninstall screen** — uninstalling from Windows opens Cubby's own window (`CubbyUninstall.exe`, NSIS in the background); worlds are removed only if you ask
+- [x] **Cosmetics without updates** — new cosmetics and events arrive with a site deploy alone: the app downloads `/catalog.json` and the artwork every few hours and validates every field; offline, the built-in catalog keeps working
+- [x] **Database backup** — a nightly encrypted (age) backup in a separate private repository; the last 30 days are kept, and restoring has been tested ([docs/YAYIN.md](YAYIN.md))
 
 ## Next
 
-- The full release on the Microsoft Store, signed, so Windows stops showing the "unknown publisher" warning
-- "Whoever is online keeps the world open": a shared world for the friend group
+- **Solo worlds** — use Cubby for single-player worlds too: create a single-player world whose version and mods Cubby manages, and jump straight in without running a server
+- **Version search in Discover** — mods that support the world's Minecraft version don't show up in search (feedback from a friend)
+- **Opening to friends without Cubby, without UPnP** — open the world to a friend who doesn't have Cubby with as little effort as possible, even when the router has no working UPnP
 - More launcher bridges (e.g. Crystal Launcher)
-- Our own relay server (iroh-relay on a VDS) once more players use it
-- **Cubby Overlay** — a lightweight, always-available in-game companion opened as a right-side panel. Provides live server status and controls (player management, whitelist, kick/ban and settings), friend messaging, achievement browsing and profile editing. Achievement notifications use Cubby's own visuals, animations and sounds; clicking one opens its details in the overlay without interrupting gameplay. Built as a separate, reusable Tauri window/module, event-driven and idle when hidden, with strict CPU/GPU and frame-time budgets. Handles focus, mouse passthrough, fullscreen modes, DPI scaling and multi-monitor placement
-- **More achievements** — accounts, trophies and badges are done; still to come: track repeatable milestones (such as Ender Dragon kills and game completions) through server-side events, and introduce Cubby-specific and seasonal achievements with progress, badges and unlocks
-- **Cosmetics in the game** — Cubby capes and skins visible inside Minecraft (profile frames, name colours, titles and CC are done)
-- **Companion integrations** — a lightweight server-side companion for reliable advancement and statistic tracking across supported server platforms, with client-side integrations only where needed for Minecraft-specific presentation
+- **More achievements** — repeatable milestones (Ender Dragon kills, game completions) through server-side events; Cubby-specific and seasonal achievements
+- Our own relay server (iroh-relay on a VDS), if the number of players calls for it
 
 ## Ideas
 
 - World backups: connect a Google account and back up to Google Drive automatically
 - Backups on our own server (VDS) with a premium account
+- Moving the database to our own VDS: only if we reach Neon's limits; otherwise it stays on Neon

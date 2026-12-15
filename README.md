@@ -141,8 +141,7 @@ flowchart LR
 ## Install
 
 1. [Download Cubby](https://cubby.quacomes.com/download) for Windows 10 or 11 (about 6 MB).
-2. Windows may say "unknown publisher" because Cubby isn't signed yet (that goes away when it's on the
-   Microsoft Store): **More info › Run anyway**.
+2. Windows may say "unknown publisher" because Cubby isn't signed yet: **More info › Run anyway**.
 3. That's it. Cubby updates itself in the background; Settings › Updates has a preview channel.
 
 You need Minecraft: Java Edition. Non-premium players (TLauncher) are supported.
@@ -215,10 +214,10 @@ different folder can be chosen in the setup wizard; `instances.json` records whi
 
 Everything built so far is in [docs/MILESTONES.md](docs/MILESTONES.md). Next up:
 
-- The full release on the Microsoft Store, signed, so Windows stops warning about an unknown publisher
-- *Whoever is online keeps the world open*: a shared world for the whole friend group
-- Cosmetics inside the game: Cubby capes and skins
-- More launcher bridges
+- Solo worlds: single-player worlds whose mods Cubby manages, no server needed
+- Opening a world to a friend without Cubby with as little effort as possible, even without UPnP
+- Discover search that finds every mod matching the world's version
+- More launcher bridges and more achievements
 
 Found a bug or have an idea? [Open an issue](https://github.com/firatmio/cubby/issues/new/choose).
 

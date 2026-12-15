@@ -34,16 +34,25 @@
 - [x] **Sitede Katıl sayfası** — kod `cubby.quacomes.com`'da da yazılabilir: dünyanın kartı gelir (kapak, kim çağırıyor, canlı durum) ve "Cubby'de aç"; link yapıştırmak da olur. Sitede Türkçe-İngilizce geçişi artık sayfayı yeniden yüklemez
 - [~] **Cubby hesabı** — Microsoft'suz bir Cubby profili: ad, `@ad` ve avatar (hazır kafa, yüklenen skin ya da premium adın skin'i); bilgisayarın kendi anahtarına bağlı, bu yüzden non-premium oyuncularda da çalışır. Başka bilgisayarlar kısa bir kodla eklenir. Webde (`cubby.quacomes.com/login`) aynı hesaba e-posta koduyla, parolayla, Discord ya da Google ile girilir; hızlı profil hiçbir şey kaybetmeden hesaba çevrilir, webe giriş uygulamadan onaylanabilir ("Cubby uygulamasıyla gir"). `/@ad` adresinde herkese açık profil (varsayılan gizli), sahibinin seçtiği dünyaları gösterir; davet sayfaları davet edenin profiline bağlanır; neyin tutulduğunu gizlilik sayfası anlatır. **Kalan:** uygulamadaki "Profilimde göster" ve "Profilimi herkese göster" anahtarları
 - [x] **Cubby Kredisi ve kozmetikler** — yalnız kazanılan bir bakiye (CC, parayla satılmaz): kupa dereceleri, özel rozetler, bir günlük ve üç haftalık görev (her hafta herkese aynı) ve arkadaşlarla oynanan süre (10 etkin dakikada 1 CC, günde en çok 30). Oynama süresi iki taraf aynı şeyi söylerse sayılır: ev sahibinin raporu ile misafirin kendi cihazı aynı dünyayı göstermeli; bir dakika ancak oyuncu kafasını çevirdiyse etkindir (AFK havuzları ve düzenekler sayılmaz). Her ödül sunucudaki defterde bir kez yazılır. CC ile kodla çizilmiş avatar çerçeveleri, isim renkleri ve unvanlar alınır; bazıları bir kupa derecesi ister, özel rozetler kendi çerçevelerini ücretsiz açar. Profilde, kenar çubuğunda, arkadaş listesinde ve web profilinde (`/@ad`) görünür
+- [x] **Ortak dünya** — "Kim açıksa dünya açık": dünyanın sahibi seçtiği arkadaşlarla paylaşır, en güncel hâli kimdeyse o açar; dünya arkadaşlar arasında doğrudan eşitlenir ([docs/ORTAK_DUNYA.md](ORTAK_DUNYA.md))
+- [x] **Oyun içi Cubby** — Fabric eşlikçi mod oyuna kendiliğinden konur: oyunun içinden Cubby'nin arayüzü (dünya, arkadaşlar, kupalar), Minecraft'ın kendi yazı tipi ve düğmeleriyle
+- [x] **Mağaza, skin ve pelerinler** — CC ile Cubby skin'leri ve pelerinleri; oyunda Cubby dünyalarında sende ve arkadaşlarında görünür. Süreli satışlar ve etkinlik görevleri (Kış 2026)
+- [x] **Açılış ve ilk kullanım** — beyaz ekran yerine açılış animasyonu; ilk açılışta dört adımlı tanıtım (Ayarlar › Hakkında'dan yeniden açılır)
+- [x] **Kendi kaldırma ekranı** — Windows'tan kaldırırken Cubby'nin kendi penceresi açılır (`CubbyUninstall.exe`, NSIS arkada); dünyalar istenirse silinir, istenmezse kalır
+- [x] **Güncellemesiz kozmetik** — yeni kozmetik ve etkinlikler yalnız site yayınıyla gelir: uygulama `/catalog.json`'u ve görselleri birkaç saatte bir indirir, her alanı denetler; internet yoksa gömülü katalog çalışır
+- [x] **Veritabanı yedeği** — her gece şifreli (age) yedek, ayrı ve gizli bir repoda; son 30 gün tutulur, geri yükleme denendi ([docs/YAYIN.md](YAYIN.md))
 
 ## Sırada
 
-- Microsoft Store'da imzalı tam sürüm: Windows "bilinmeyen yayımcı" uyarısını göstermesin
-- "Kim açıksa dünya açık": arkadaş grubunun ortak dünyası
+- **Solo dünya** — Cubby'yi tek oyunculu dünyalar için de kullanmak: sunucu açmadan, modları ve sürümü Cubby'nin yönettiği tek oyunculu bir dünya oluşturup doğrudan girmek
+- **Keşfet'te sürüm araması** — dünyanın Minecraft sürümünü destekleyen modlar aramada çıkmıyor (arkadaş geri bildirimi)
+- **Cubby'siz arkadaşa açma, UPnP'siz** — modemde UPnP yoksa ya da çalışmıyorsa da dünyayı Cubby'si olmayan arkadaşa en az eforla açmak
 - Daha fazla launcher köprüsü (ör. Crystal Launcher)
-- Oyuncu sayısı artınca kendi aracı sunucumuz (bir VDS'te iroh-relay)
-- Oyunda görünen kozmetikler: Minecraft'ın içinde Cubby pelerinleri ve skin'ler
+- **Daha fazla kupa** — tekrarlanan başarılar (Ender Ejderhası, oyun bitirme) sunucu olaylarıyla; Cubby'ye özel ve mevsimlik kupalar
+- Oyuncu sayısı gerektirirse kendi aracı sunucumuz (bir VDS'te iroh-relay)
 
 ## Fikir aşamasında
 
 - Dünya yedekleme: Google hesabı bağlayıp Google Drive'a otomatik yedek
 - Premium hesapla kendi sunucumuzda (VDS) yedekleme
+- Veritabanını kendi VDS'imize taşımak: yalnız Neon'un sınırlarına gelinirse; gelinmezse Neon'da kalır

@@ -140,8 +140,7 @@ flowchart LR
 ## Kurulum
 
 1. Windows 10 ya da 11 için [Cubby'yi indir](https://cubby.quacomes.com/download) (yaklaşık 6 MB).
-2. Cubby henüz imzalı olmadığı için (Microsoft Store'a çıkınca bu uyarı kalkacak) Windows "bilinmeyen
-   yayımcı" diyebilir: **Ek bilgi › Yine de çalıştır**.
+2. Cubby henüz imzalı olmadığı için Windows "bilinmeyen yayımcı" diyebilir: **Ek bilgi › Yine de çalıştır**.
 3. Bu kadar. Cubby kendini arka planda günceller; Ayarlar › Güncellemeler'de deneme kanalı var.
 
 Minecraft: Java Edition gerekir. Premium olmayan oyuncular (TLauncher) desteklenir.
@@ -215,10 +214,10 @@ Kurulum sihirbazında başka bir klasör seçilebilir; hangi dünyanın nerede o
 
 Şimdiye kadar yapılanların hepsi [docs/KILOMETRE_TASLARI.md](docs/KILOMETRE_TASLARI.md)'de. Sırada:
 
-- Microsoft Store'da imzalı tam sürüm: Windows "bilinmeyen yayımcı" uyarısını göstermesin
-- *Kim açıksa dünya açık*: arkadaş grubunun ortak dünyası
-- Oyunun içinde kozmetikler: Cubby pelerinleri ve skinleri
-- Daha fazla launcher köprüsü
+- Solo dünya: sunucu açmadan, modlarını Cubby'nin yönettiği tek oyunculu dünya
+- Cubby'si olmayan arkadaşa, modemde UPnP olmasa da dünyayı en az eforla açmak
+- Keşfet'te dünyanın sürümüne uyan modların aramada eksiksiz çıkması
+- Daha fazla launcher köprüsü ve daha fazla kupa
 
 Bir hata buldun ya da aklına bir fikir mi geldi? [Issue aç](https://github.com/firatmio/cubby/issues/new/choose).
 
