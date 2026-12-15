@@ -36,7 +36,8 @@ export const searchKey = (
   category: string | null,
   sort: ModSort,
   offset: number,
-) => `${scope(world, kind)}|${kind}|${query}|${category ?? ""}|${sort}|${offset}`;
+  wide = false,
+) => `${scope(world, kind)}|${kind}|${query}|${category ?? ""}|${sort}|${offset}${wide ? "|wide" : ""}`;
 
 /** Türe göre arama: modlar mevcut mod komutlarıyla, paketler içerik komutlarıyla. */
 export function searchItems(
@@ -46,10 +47,11 @@ export function searchItems(
   category: string | null,
   sort: ModSort,
   offset: number,
+  wide = false,
 ) {
-  return fetchCached<ModSearch>(searchKey(world, kind, query, category, sort, offset), () =>
+  return fetchCached<ModSearch>(searchKey(world, kind, query, category, sort, offset, wide), () =>
     kind === "mod"
-      ? api.modsSearch(world, query, category, sort, offset)
+      ? api.modsSearch(world, query, category, sort, offset, wide)
       : api.contentSearch(world, kind, query, category, sort, offset),
   );
 }

@@ -1322,6 +1322,24 @@
   margin-bottom: var(--sp-2);
 }
 
+/* Az sonuçta: aynı sürüm ailesinin öbür yamalarında da ara. */
+.widen {
+  display: block;
+  margin: var(--sp-6) auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.widen:hover {
+  color: var(--text);
+}
+
 .empty {
   padding: var(--sp-8) 0;
   color: var(--text-2);

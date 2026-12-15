@@ -9,6 +9,7 @@ use tauri::http::{Response, StatusCode};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::commands::AppState;
+use crate::content::{EXTRAS_DIR, Record};
 use crate::error::{AppError, AppResult};
 use crate::instance::{self, Instance};
 use crate::loaders::LoaderKind;
@@ -89,6 +90,21 @@ fn ctx(app: &AppHandle, state: &AppState, id: &str) -> AppResult<Ctx> {
     })
 }
 
+/// Sunucuya ve oyuncuya (yalnız oyuncuda çalışan) kurulu projeler.
+fn installed_ids(c: &Ctx) -> HashSet<String> {
+    mods::load_records(&c.meta)
+        .into_iter()
+        .chain(Record::load(&c.meta).own_mods)
+        .map(|r| r.project_id)
+        .collect()
+}
+
+/// Yalnız oyuncuda çalışan mod: sunucuya değil, host'un Minecraft'ına kurulur. Paper'da yok.
+fn client_only(c: &Ctx, p: &crate::modrinth::Project) -> bool {
+    c.inst.loader.is_modded()
+        && client_need(&p.environment, p.client_side) == ClientNeed::ClientOnly
+}
+
 pub(crate) struct ModrinthSource<'a> {
     pub(crate) api: Modrinth<'a>,
     pub(crate) kind: LoaderKind,
@@ -133,6 +149,8 @@ pub struct HitView {
 pub struct SearchView {
     pub(crate) hits: Vec<HitView>,
     pub(crate) total: u64,
+    /// Sonraki sayfanın Modrinth offset'i (gösterilen sonuç sayısından bağımsız).
+    pub(crate) next_offset: u32,
 }
 
 /// Arama sonucundan kutucuk bilgisi; ikon ve görsel `media` yollarına çevrilir.
@@ -175,16 +193,22 @@ pub async fn mods_search(
     category: Option<String>,
     sort: Sort,
     offset: u32,
+    wide: Option<bool>,
 ) -> AppResult<SearchView> {
     let c = ctx(&app, &state, &id)?;
-    let installed: HashSet<String> = mods::load_records(&c.meta)
-        .into_iter()
-        .map(|r| r.project_id)
-        .collect();
-    let r = Modrinth::new(&state.http)
+    let installed = installed_ids(&c);
+    let api = Modrinth::new(&state.http);
+    // Geniş arama: aynı sürüm ailesinin öbür yamaları da (kullanıcı isterse).
+    let mc = if wide == Some(true) {
+        let all = api.release_versions().await.unwrap_or_default();
+        crate::modrinth::version_family(&c.inst.mc_version, &all).join(",")
+    } else {
+        c.inst.mc_version.clone()
+    };
+    let r = api
         .search(
             c.inst.loader,
-            &c.inst.mc_version,
+            &mc,
             query.trim(),
             category.as_deref(),
             sort,
@@ -193,11 +217,10 @@ pub async fn mods_search(
         .await?;
     Ok(SearchView {
         total: r.total_hits,
+        next_offset: offset + crate::modrinth::PAGE,
         hits: r
             .hits
             .into_iter()
-            // Yalnız oyuncuda çalışan modlar sunucuya kurulmaz.
-            .filter(|h| client_need(&h.environment, h.client_side) != ClientNeed::ClientOnly)
             .map(|h| {
                 let i = installed.contains(&h.project_id);
                 hit_view(h, i, &icons, &images)
@@ -476,8 +499,20 @@ pub async fn mods_install(
 ) -> AppResult<Vec<InstalledView>> {
     let _guard = OPS.lock().await;
     let c = ctx(&app, &state, &id)?;
+    let project = Modrinth::new(&state.http).project(&project_id).await?;
+    if client_only(&c, &project) {
+        install_own(&app, &state, &c, &id, &project_id).await?;
+        crate::client_cmds::spawn_sync(&app, &id);
+        return installed_view(&app, &state, &icons, &id, false).await;
+    }
     let mut records = mods::reconcile(mods::load_records(&c.meta), &mods::scan(&c.content));
-    let installed: HashSet<String> = records.iter().map(|r| r.project_id.clone()).collect();
+    let mut installed: HashSet<String> = records.iter().map(|r| r.project_id.clone()).collect();
+    installed.extend(
+        Record::load(&c.meta)
+            .own_mods
+            .into_iter()
+            .map(|r| r.project_id),
+    );
     let src = ModrinthSource {
         api: Modrinth::new(&state.http),
         kind: c.inst.loader,
@@ -534,6 +569,79 @@ pub async fn mods_install(
     installed_view(&app, &state, &icons, &id, false).await
 }
 
+/// Yalnız oyuncuda çalışan mod ve bağımlılıkları ekstralara iner, `own_mods`'a yazılır.
+/// Sunucuda zaten olan bağımlılık (Fabric API gibi) yeniden indirilmez.
+async fn install_own(
+    app: &AppHandle,
+    state: &AppState,
+    c: &Ctx,
+    id: &str,
+    project_id: &str,
+) -> AppResult<()> {
+    let installed = installed_ids(c);
+    let src = ModrinthSource {
+        api: Modrinth::new(&state.http),
+        kind: c.inst.loader,
+        mc: &c.inst.mc_version,
+    };
+    let plan = mods::resolve(&src, project_id, &installed).await?;
+    if !plan.conflicts.is_empty() {
+        let list: Vec<String> = names(&src.api, plan.conflicts.clone())
+            .await
+            .into_iter()
+            .map(|n| n.title)
+            .collect();
+        return Err(AppError::msg(tx!(
+            "Bu mod kurulu olan şununla uyumsuz: {}. Önce onu kaldır.",
+            "This mod is incompatible with an installed one: {}. Remove that first.",
+            list.join(", ")
+        )));
+    }
+    let titles = names(
+        &src.api,
+        plan.install
+            .iter()
+            .map(|p| p.version.project_id.clone())
+            .collect(),
+    )
+    .await;
+    let extras = c.meta.join(EXTRAS_DIR);
+    let mut record = Record::load(&c.meta);
+    for (pick, named) in plan.install.iter().zip(&titles) {
+        let old = record
+            .own_mods
+            .iter()
+            .find(|m| m.project_id == pick.version.project_id)
+            .map(|m| m.file.clone());
+        let mut rec = mods::download_into(
+            &state.http,
+            &c.meta,
+            &extras,
+            &pick.version,
+            old.as_deref(),
+            |downloaded, total| {
+                let _ = app.emit(
+                    EVENT_PROGRESS,
+                    ProgressPayload {
+                        id,
+                        title: &named.title,
+                        downloaded,
+                        total,
+                    },
+                );
+            },
+        )
+        .await?;
+        rec.dependency = pick.dependency;
+        rec.title = Some(named.title.clone());
+        rec.need = Some(ClientNeed::ClientOnly);
+        record.own_mods.retain(|m| m.project_id != rec.project_id);
+        record.own_mods.push(rec);
+        record.save(&c.meta)?;
+    }
+    Ok(())
+}
+
 // ---- Kurulu ----
 
 #[derive(Serialize)]
@@ -552,6 +660,8 @@ pub struct InstalledView {
     update: Option<String>,
     /// Hızlandırıcı kurdu: Performans'tan açılıp kapanır.
     managed: bool,
+    /// Yalnız host'un Minecraft'ında (sunucuda yok).
+    own: bool,
 }
 
 async fn installed_view(
@@ -646,10 +756,54 @@ async fn installed_view(
                 dependency: rec.is_some_and(|r| r.dependency),
                 known: rec.is_some(),
                 update: update.map(|v| v.version_number.clone()),
+                own: false,
                 file,
             }
         })
+        .chain(own_view(&c, &projects_of_own(&api, &c).await, icons))
         .collect())
+}
+
+async fn projects_of_own(api: &Modrinth<'_>, c: &Ctx) -> Vec<crate::modrinth::Project> {
+    let ids: Vec<String> = Record::load(&c.meta)
+        .own_mods
+        .into_iter()
+        .map(|m| m.project_id)
+        .collect();
+    api.projects(&ids).await.unwrap_or_default()
+}
+
+/// Oyuncuya kurulu, yalnız oyuncuda çalışan modlar (dosyası ekstralarda olanlar).
+fn own_view(
+    c: &Ctx,
+    projects: &[crate::modrinth::Project],
+    icons: &ModIcons,
+) -> Vec<InstalledView> {
+    let extras = c.meta.join(EXTRAS_DIR);
+    Record::load(&c.meta)
+        .own_mods
+        .into_iter()
+        .filter(|m| extras.join(&m.file).is_file())
+        .map(|m| {
+            let project = projects.iter().find(|p| p.id == m.project_id);
+            InstalledView {
+                title: m
+                    .title
+                    .clone()
+                    .unwrap_or_else(|| m.file.trim_end_matches(".jar").to_string()),
+                icon: project.and_then(|p| icons.remember(&p.id, p.icon_url.as_ref())),
+                client_need: Some(ClientNeed::ClientOnly),
+                managed: false,
+                project_id: Some(m.project_id.clone()),
+                version_number: None,
+                dependency: m.dependency,
+                known: true,
+                update: None,
+                own: true,
+                file: m.file,
+            }
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -674,6 +828,19 @@ pub async fn mods_remove(
     let c = ctx(&app, &state, &id)?;
     let name = mods::sanitize_filename(&file)
         .ok_or_else(|| AppError::msg(tx!("Geçersiz dosya adı.", "Invalid file name.")))?;
+    // Yalnız oyuncudaki mod: ekstralardan ve kayıttan kalkar, eşitleme oyuncudan da siler.
+    let mut record = Record::load(&c.meta);
+    if record.own_mods.iter().any(|m| m.file == name) {
+        let path = c.meta.join(EXTRAS_DIR).join(&name);
+        if path.exists() {
+            trash::delete(&path)
+                .map_err(|e| AppError::msg(tx!("Kaldırılamadı: {e}", "Couldn't remove: {e}")))?;
+        }
+        record.own_mods.retain(|m| m.file != name);
+        record.save(&c.meta)?;
+        crate::client_cmds::spawn_sync(&app, &id);
+        return installed_view(&app, &state, &icons, &id, false).await;
+    }
     let path = c.content.join(&name);
     if path.exists() {
         trash::delete(&path)

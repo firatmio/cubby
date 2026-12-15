@@ -383,6 +383,8 @@ const en: Dict = {
     sortUpdated: "Recent",
     needRequired: "Friends need it too",
     needRecommended: "Recommended for players",
+    needClientOnly: "Only in your game",
+    searchNearby: "Also search nearby versions (may not be compatible)",
     downloading: (title: string, done: string, total: string | null) =>
       `Downloading ${title} · ${done}${total ? ` / ${total}` : ""} MB`,
     clientWorking: "Also installing into your Minecraft…",

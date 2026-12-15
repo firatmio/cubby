@@ -300,7 +300,8 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
     { id: "installed", label: t.installedTab(actions.installed ? actions.installed.length : null) },
   ];
   const installing = actions.busy?.startsWith("install:") || actions.busy?.startsWith("update");
-  const category = grid?.category ?? null;
+  // Yazılan arama rafın kategorisine takılmaz; sorgu silinince raf yine süzülür.
+  const category = query.trim() ? null : (grid?.category ?? null);
   const needsSync = own && kind === "shader" && !clientSync;
   const searchPlaceholder = kind === "mod" ? (plugin ? t.searchPlugins : t.searchMods) : `${d.searchPacks}: ${kindLabel(kind).toLocaleLowerCase()}`;
 
@@ -321,7 +322,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
               onChange={(e) => {
                 const v = e.target.value;
                 // Aramada en uygun sonuçlar önce gelsin.
-                if (!query.trim() && v.trim() && !grid) setSort("relevance");
+                if (!query.trim() && v.trim()) setSort("relevance");
                 setQuery(v);
                 setView("browse");
               }}

@@ -112,7 +112,14 @@ pub fn host_decider(app: AppHandle) -> Decide {
         let meta = inst_dir.join(META_DIR);
         // Mod paketinin yalnız oyuncuda çalışan modları sunucuda yok; ekstralardan gider.
         let extras = meta.join(crate::content::EXTRAS_DIR);
-        let pack_client = || crate::content::Record::load(&meta).pack_client;
+        // Paketin ve Keşfet'ten kurulan yalnız oyuncuda çalışan modlar: arkadaşa "önerilen".
+        let pack_client = || {
+            let r = crate::content::Record::load(&meta);
+            r.pack_client
+                .into_iter()
+                .chain(r.own_mods)
+                .collect::<Vec<_>>()
+        };
         let list = |full: bool| {
             if !modded {
                 return Vec::new();

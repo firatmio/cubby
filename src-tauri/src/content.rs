@@ -45,6 +45,9 @@ pub struct Record {
     /// Dünya bir mod paketinden kurulduysa: paketin yalnız oyuncuda çalışan modları (ekstralarda).
     /// Shader ekstralarından ayrı tutulur; arkadaşlara "önerilen" olarak gider.
     pub pack_client: Vec<ModRecord>,
+    /// Keşfet'ten kurulan, yalnız oyuncuda çalışan modlar (Sodium, mini haritalar…; ekstralarda).
+    /// Sunucuya gitmez; host'un Minecraft'ına kurulur, arkadaşlara "önerilen" olarak gider.
+    pub own_mods: Vec<ModRecord>,
     /// Dünyanın kurulduğu mod paketi.
     pub modpack: Option<PackOrigin>,
     /// Paketin oyuncu dosyaları oyun klasörüne kopyalandı mı.

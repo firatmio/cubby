@@ -493,6 +493,8 @@ export interface ModHit {
 export interface ModSearch {
   hits: ModHit[];
   total: number;
+  /** Sonraki sayfanın offset'i (gösterilen sonuç sayısından bağımsız) */
+  nextOffset: number;
 }
 
 export interface ModNamed {
@@ -553,6 +555,8 @@ export interface InstalledMod {
   update: string | null;
   /** Hızlandırıcı kurdu: Performans'tan açılıp kapanır */
   managed?: boolean;
+  /** Yalnız senin Minecraft'ında (sunucuda yok) */
+  own?: boolean;
   /** Etkin shader (yalnız shader'larda) */
   active?: boolean;
   /** Sunucunun girenlere zorunlu gönderdiği kaynak paketi */
@@ -1026,8 +1030,9 @@ export const api = {
   serverEntryExists: (id: string) => invoke<boolean>("server_entry_exists", { id }),
   refreshJoined: (id: string) => invoke<JoinedView>("refresh_joined", { id }),
   takePendingInvite: () => invoke<string | null>("take_pending_invite"),
-  modsSearch: (id: string, query: string, category: string | null, sort: ModSort, offset: number) =>
-    invoke<ModSearch>("mods_search", { id, query, category, sort, offset }),
+  /** `wide`: aynı sürüm ailesinin öbür yamaları da (26.3 → 26.3.x). */
+  modsSearch: (id: string, query: string, category: string | null, sort: ModSort, offset: number, wide = false) =>
+    invoke<ModSearch>("mods_search", { id, query, category, sort, offset, wide }),
   modsProject: (id: string, projectId: string) => invoke<ModInfo>("mods_project", { id, projectId }),
   modsPlan: (id: string, projectId: string) => invoke<ModPlan>("mods_plan", { id, projectId }),
   modsInstall: (id: string, projectId: string) => invoke<InstalledMod[]>("mods_install", { id, projectId }),

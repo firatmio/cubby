@@ -34,13 +34,18 @@ export function ResultGrid({ world, kind, plugin, query, category, sort, scrollR
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Az sonuç gelince kullanıcı isterse aynı sürüm ailesinin öbür yamaları da aranır.
+  const [wide, setWide] = useState(false);
   const seq = useRef(0);
   // Sonraki sayfa isteği sürerken ikinci istek gitmesin (aynı sayfanın iki kez eklenmesi buradandı).
   const busyMore = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
 
+  // Arama değişince yine yalnız dünyanın kendi sürümü.
+  useEffect(() => setWide(false), [world, kind, q, category]);
+
   useEffect(() => {
-    const cached = peek<ModSearch>(searchKey(world, kind, q, category, sort, 0));
+    const cached = peek<ModSearch>(searchKey(world, kind, q, category, sort, 0, wide));
     setResult(cached ?? null);
     setLoading(!cached);
     setError(null);
@@ -48,7 +53,7 @@ export function ResultGrid({ world, kind, plugin, query, category, sort, scrollR
     const n = ++seq.current;
     const timer = setTimeout(
       () =>
-        searchItems(world, kind, q, category, sort, 0)
+        searchItems(world, kind, q, category, sort, 0, wide)
           .then((r) => {
             if (n !== seq.current) return;
             setResult(r);
@@ -60,17 +65,18 @@ export function ResultGrid({ world, kind, plugin, query, category, sort, scrollR
     );
     scrollRoot.current?.scrollTo({ top: 0 });
     return () => clearTimeout(timer);
-  }, [world, kind, q, category, sort, scrollRoot, onLoaded]);
+  }, [world, kind, q, category, sort, wide, scrollRoot, onLoaded]);
 
   const loadMore = useCallback(() => {
-    if (!result || busyMore.current || result.hits.length >= result.total) return;
+    // Offset Modrinth'in sayfasıyla ilerler: tekrar eden sonuçlar ayıklansa da liste tıkanmaz.
+    if (!result || busyMore.current || result.nextOffset >= result.total) return;
     busyMore.current = true;
     const n = seq.current;
     setLoading(true);
-    searchItems(world, kind, q, category, sort, result.hits.length)
+    searchItems(world, kind, q, category, sort, result.nextOffset, wide)
       .then((r) => {
         if (n !== seq.current) return;
-        setResult((prev) => ({ hits: mergeHits(prev?.hits ?? [], r.hits), total: r.total }));
+        setResult((prev) => ({ hits: mergeHits(prev?.hits ?? [], r.hits), total: r.total, nextOffset: r.nextOffset }));
         onLoaded(r.hits);
       })
       .catch((e) => n === seq.current && setError(errorMessage(e)))
@@ -79,7 +85,7 @@ export function ResultGrid({ world, kind, plugin, query, category, sort, scrollR
         busyMore.current = false;
         setLoading(false);
       });
-  }, [result, world, kind, q, category, sort, onLoaded]);
+  }, [result, world, kind, q, category, sort, wide, onLoaded]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -121,6 +127,11 @@ export function ResultGrid({ world, kind, plugin, query, category, sort, scrollR
         ))}
         {loading && Array.from({ length: hits.length ? 4 : 8 }, (_, i) => <SkeletonTile key={`s${i}`} />)}
       </div>
+      {!loading && !error && !wide && kind === "mod" && !plugin && q && (result?.total ?? 0) < 5 && (
+        <button type="button" className={styles.widen} onClick={() => setWide(true)}>
+          {t.searchNearby}
+        </button>
+      )}
       {!loading && hits.length === 0 && !error && <p className={styles.empty}>{kind === "modpack" ? tt.discover.noneModpacks : kind !== "mod" ? tt.discover.nonePacks : plugin ? t.noneFoundPlugins : t.noneFoundMods}</p>}
       <div ref={sentinel} className={styles.sentinel} />
     </>

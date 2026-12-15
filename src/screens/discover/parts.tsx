@@ -14,6 +14,7 @@ export function NeedBadge({ need }: { need: ClientNeed | null }) {
   const t = useT().mods;
   if (need === "required") return <Badge tone="warning">{t.needRequired}</Badge>;
   if (need === "recommended") return <Badge>{t.needRecommended}</Badge>;
+  if (need === "clientOnly") return <Badge tone="accent">{t.needClientOnly}</Badge>;
   return null;
 }
 

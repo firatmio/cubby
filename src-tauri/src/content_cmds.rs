@@ -211,6 +211,7 @@ pub async fn content_search(
             .await?;
         return Ok(SearchView {
             total: r.total_hits,
+            next_offset: offset + crate::modrinth::PAGE,
             hits: r
                 .hits
                 .into_iter()
@@ -239,6 +240,7 @@ pub async fn content_search(
         .await?;
     Ok(SearchView {
         total: r.total_hits,
+        next_offset: offset + crate::modrinth::PAGE,
         hits: r
             .hits
             .into_iter()
@@ -502,7 +504,12 @@ async fn sync_extras(app: &AppHandle, w: &World, dropped: &[String]) -> AppResul
 pub fn extras_for(dir: &Path) -> (Vec<Wanted>, PathBuf) {
     let record = Record::load(dir);
     let mut wanted: Vec<Wanted> = Vec::new();
-    for m in record.client_mods.into_iter().chain(record.pack_client) {
+    for m in record
+        .client_mods
+        .into_iter()
+        .chain(record.pack_client)
+        .chain(record.own_mods)
+    {
         if !wanted.iter().any(|w| w.sha1 == m.sha1) {
             wanted.push(Wanted {
                 file: m.file,

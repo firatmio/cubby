@@ -389,6 +389,8 @@ const tr = {
     sortUpdated: "Güncel",
     needRequired: "Arkadaşın da kurmalı",
     needRecommended: "Oyuncuda da önerilir",
+    needClientOnly: "Yalnız senin oyununda",
+    searchNearby: "Yakın sürümler için de ara (uyumsuz olabilir)",
     downloading: (title: string, done: string, total: string | null) =>
       `${title} indiriliyor · ${done}${total ? ` / ${total}` : ""} MB`,
     clientWorking: "Senin Minecraft'ına da kuruluyor…",

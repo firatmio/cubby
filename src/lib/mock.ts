@@ -1243,6 +1243,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
         .filter((p) => !q || p.title.toLowerCase().includes(q));
       return {
         total: list.length,
+        nextOffset: Number(args.offset) + 20,
         hits: list.slice(args.offset, args.offset + 20).map((p) => ({
           projectId: p.projectId,
           slug: p.projectId.toLowerCase(),
@@ -1338,6 +1339,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
         .sort((a, b) => (args.sort === "downloads" ? b.downloads - a.downloads : 0));
       return {
         total: list.length,
+        nextOffset: Number(args.offset) + 20,
         hits: list.slice(args.offset, args.offset + 20).map((m) => ({
           projectId: m.projectId,
           slug: m.slug,

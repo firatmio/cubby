@@ -137,6 +137,38 @@ fn category_groups(c: &str) -> Vec<Vec<String>> {
     groups
 }
 
+/// Sürüm filtresi: `26.3` ya da geniş aramada `26.3,26.3.1` (biri yeterli).
+fn version_group(mc: &str) -> Vec<String> {
+    mc.split(',')
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(|v| format!("versions:{v}"))
+        .collect()
+}
+
+/// Aynı sürüm ailesinin yayımlanmış öbür yamaları (`26.3` → `26.3.1`, `26.3.2`; `1.21.4` →
+/// `1.21.5`…). `all`: Modrinth'in bildiği sürümler. Dünyanın kendi sürümü başta.
+pub fn version_family(mc: &str, all: &[String]) -> Vec<String> {
+    let family = |v: &str| -> Option<String> {
+        let parts: Vec<&str> = v.split('.').collect();
+        if parts.iter().any(|p| p.parse::<u32>().is_err()) {
+            return None;
+        }
+        // Yeni numaralar (26.x): ilk iki parça; eski (1.x.y): ilk iki parça da aynı aileyi verir.
+        (parts.len() >= 2).then(|| format!("{}.{}", parts[0], parts[1]))
+    };
+    let Some(mine) = family(mc) else {
+        return vec![mc.to_string()];
+    };
+    let mut out = vec![mc.to_string()];
+    for v in all {
+        if v != mc && family(v).as_deref() == Some(mine.as_str()) {
+            out.push(v.clone());
+        }
+    }
+    out
+}
+
 /// Paketlerin arama filtresi: türü ve sürümü uyan projeler (+ kategori).
 pub fn content_facets(
     content: ContentKind,
@@ -155,7 +187,7 @@ pub fn content_facets(
         ContentKind::DataPack => vec![vec!["project_type:datapack".into()]],
         ContentKind::Modpack => return modpack_facets(category),
     };
-    groups.push(vec![format!("versions:{mc}")]);
+    groups.push(version_group(mc));
     if let Some(c) = category {
         groups.extend(category_groups(c));
     }
@@ -180,15 +212,15 @@ fn modpack_facets(category: Option<&str>) -> String {
     serde_json::to_string(&groups).expect("facet serileştirilemedi")
 }
 
-/// Arama filtresi: türüne ve sürümüne uyan, sunucuda çalışabilen projeler.
+/// Arama filtresi: türüne ve sürümüne uyan projeler. Sunucu tarafı filtrelenmez: yalnız oyuncuda
+/// çalışan modlar (Sodium, mini haritalar) da çıkar ve oyuncunun Minecraft'ına kurulur.
 pub fn facets(kind: LoaderKind, mc: &str, category: Option<&str>) -> String {
     let mut groups = vec![
         loaders_for(kind)
             .iter()
             .map(|l| format!("categories:{l}"))
             .collect::<Vec<_>>(),
-        vec![format!("versions:{mc}")],
-        vec!["server_side:required".into(), "server_side:optional".into()],
+        version_group(mc),
     ];
     if let Some(c) = category {
         groups.extend(category_groups(c));
@@ -430,6 +462,21 @@ impl<'a> Modrinth<'a> {
         .await
     }
 
+    /// Modrinth'in bildiği yayımlanmış Minecraft sürümleri (yeniden eskiye).
+    pub async fn release_versions(&self) -> AppResult<Vec<String>> {
+        #[derive(Deserialize)]
+        struct Tag {
+            version: String,
+            version_type: String,
+        }
+        let tags: Vec<Tag> = self.get("/tag/game_version", &[]).await?;
+        Ok(tags
+            .into_iter()
+            .filter(|t| t.version_type == "release")
+            .map(|t| t.version)
+            .collect())
+    }
+
     pub async fn project(&self, id: &str) -> AppResult<Project> {
         self.get(&format!("/project/{}", encode(id)), &[]).await
     }
@@ -561,14 +608,32 @@ mod tests {
             ]
         );
         assert_eq!(f[1], vec!["versions:26.3"]);
-        assert_eq!(f[2], vec!["server_side:required", "server_side:optional"]);
-        assert_eq!(f[3], vec!["categories:economy"]);
-        assert_eq!(f[4], vec!["project_type:plugin"]);
+        assert_eq!(f[2], vec!["categories:economy"]);
+        assert_eq!(f[3], vec!["project_type:plugin"]);
         let f: Vec<Vec<String>> =
             serde_json::from_str(&facets(LoaderKind::Fabric, "1.21.11", None)).unwrap();
-        assert_eq!(f.len(), 4);
+        // Sunucu tarafı filtresi yok: yalnız oyuncuda çalışan modlar da aranır.
+        assert_eq!(f.len(), 3);
         assert_eq!(f[0], vec!["categories:fabric"]);
-        assert_eq!(f[3], vec!["project_type:mod"]);
+        assert_eq!(f[2], vec!["project_type:mod"]);
+        assert!(f.iter().flatten().all(|x| !x.starts_with("server_side")));
+        // Geniş arama: birden çok sürüm tek VEYA grubu.
+        let f: Vec<Vec<String>> =
+            serde_json::from_str(&facets(LoaderKind::Fabric, "26.3,26.3.1", None)).unwrap();
+        assert_eq!(f[1], vec!["versions:26.3", "versions:26.3.1"]);
+    }
+
+    #[test]
+    fn version_family_keeps_patches_of_the_same_line() {
+        let all: Vec<String> = [
+            "26.4", "26.3.1", "26.3", "26.2", "1.21.11", "1.21.10", "25w14a",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert_eq!(version_family("26.3", &all), vec!["26.3", "26.3.1"]);
+        assert_eq!(version_family("1.21.11", &all), vec!["1.21.11", "1.21.10"]);
+        assert_eq!(version_family("25w14a", &all), vec!["25w14a"]);
     }
 
     #[test]
@@ -579,8 +644,8 @@ mod tests {
             Some("adventure, worldgen,!library"),
         ))
         .unwrap();
-        assert_eq!(f[3], vec!["categories:adventure", "categories:worldgen"]);
-        assert_eq!(f[4], vec!["categories!=library"]);
+        assert_eq!(f[2], vec!["categories:adventure", "categories:worldgen"]);
+        assert_eq!(f[3], vec!["categories!=library"]);
     }
 
     #[test]
