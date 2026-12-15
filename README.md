@@ -214,9 +214,7 @@ different folder can be chosen in the setup wizard; `instances.json` records whi
 
 Everything built so far is in [docs/MILESTONES.md](docs/MILESTONES.md). Next up:
 
-- Solo worlds: single-player worlds whose mods Cubby manages, no server needed
 - Opening a world to a friend without Cubby with as little effort as possible, even without UPnP
-- Discover search that finds every mod matching the world's version
 - More launcher bridges and more achievements
 
 Found a bug or have an idea? [Open an issue](https://github.com/firatmio/cubby/issues/new/choose).

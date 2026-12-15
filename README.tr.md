@@ -214,9 +214,7 @@ Kurulum sihirbazında başka bir klasör seçilebilir; hangi dünyanın nerede o
 
 Şimdiye kadar yapılanların hepsi [docs/KILOMETRE_TASLARI.md](docs/KILOMETRE_TASLARI.md)'de. Sırada:
 
-- Solo dünya: sunucu açmadan, modlarını Cubby'nin yönettiği tek oyunculu dünya
 - Cubby'si olmayan arkadaşa, modemde UPnP olmasa da dünyayı en az eforla açmak
-- Keşfet'te dünyanın sürümüne uyan modların aramada eksiksiz çıkması
 - Daha fazla launcher köprüsü ve daha fazla kupa
 
 Bir hata buldun ya da aklına bir fikir mi geldi? [Issue aç](https://github.com/firatmio/cubby/issues/new/choose).
