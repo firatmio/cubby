@@ -42,11 +42,11 @@ What has been built so far, in order. The newest work is at the bottom.
 - [x] **Database backup** — a nightly encrypted (age) backup in a separate private repository; the last 30 days are kept, and restoring has been tested ([docs/YAYIN.md](YAYIN.md))
 - [x] **Play solo** — every world (except Paper and shared worlds) can also open in single-player without a server; the world isn't copied, a link to the server's world goes into the game's saves. Inventory moves both ways, and a modded world sends all of the server's mods to the game. Setup asks "Just me / With friends"; "Just me" worlds get "Play solo" as the main button
 - [x] **Complete Discover search** — player-only mods show up too and install into your own Minecraft as "Only in your game" instead of the server (friends get them as recommended); paging runs to the end, typed searches no longer stick to a shelf's category, and few results offer "search nearby versions too"
-- [x] **Sturdier Open to internet** — a Windows Firewall rule (one UAC prompt), an outside check by the website showing "Reachable from outside" or why not, the network card that faces the router (VPN/WSL skipped), a dropped mapping that renews itself; without UPnP a short explanation and "How do I turn it on?"
+- [x] **Sturdier Open to internet** — a Windows Firewall rule (one UAC prompt), an outside check by the website showing "Reachable from outside" or why not, the network card that faces the router (VPN/WSL skipped), a dropped mapping that renews itself; without UPnP a short explanation and "How do I turn it on?". *Removed from the app for now (see Next)*
 
 ## Next
 
-- **Opening to friends without Cubby, without UPnP** — open the world to a friend who doesn't have Cubby with as little effort as possible, even when the router has no working UPnP (a tunnel)
+- **Open to internet, again** — removed from the app for now: with double NAT and CGNAT, opening through the router fails in many homes, and a friend elsewhere already joins with Cubby and an invite. It comes back if there's a way that works on every network for friends without Cubby (a relay server or a tunnel)
 - Updates for mods that only live in your game
 - More launcher bridges (e.g. Crystal Launcher)
 - **More achievements** — repeatable milestones (Ender Dragon kills, game completions) through server-side events; Cubby-specific and seasonal achievements

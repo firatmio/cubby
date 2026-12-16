@@ -448,6 +448,7 @@ const en: Dict = {
     withoutCubbyText: "The address to type in Minecraft's Add Server",
     sameHome: "On the same network",
     noLan: "No local network address found.",
+    elsewhereInstall: "If they're somewhere else, have them install Cubby: they join with the invite code, no router settings.",
     openInternet: "Open to the internet",
     openInternetText: "Let them join with the address from another home too; a port opens on your router.",
     startToOpen: "When you start the world, a port opens on your router and the address shows up here.",

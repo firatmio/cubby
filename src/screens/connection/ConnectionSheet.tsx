@@ -284,6 +284,12 @@ function InviteFriends({ instance }: { instance: Instance }) {
   );
 }
 
+/**
+ * "İnternete aç" şimdilik kapalı (arka uçta da net::INTERNET_ENABLED). Cubby'si olmayanlar için
+ * genel çözüm gelince yeniden açılacak; o zamana kadar uzaktaki arkadaş Cubby ile davetle girer.
+ */
+const INTERNET = false;
+
 /** Modem üzerinden açılan adres (UPnP) ya da neden açılamadığı. */
 function RouterAddress({ id, route }: { id: string; route: Route }) {
   const t = useT().connection;
@@ -429,8 +435,10 @@ function WithoutCubby({ id }: { id: string }) {
               <div className={styles.group}>
                 <span className={styles.groupTitle}>{t.sameHome}</span>
                 {view.lan ? <Address address={view.lan} /> : <p className={styles.hint}>{t.noLan}</p>}
+                {!INTERNET && <p className={styles.hint}>{t.elsewhereInstall}</p>}
               </div>
 
+              {INTERNET && (
               <div className={styles.group}>
                 <Toggle
                   checked={view.internet}
@@ -463,6 +471,7 @@ function WithoutCubby({ id }: { id: string }) {
                   )}
                 </AnimatePresence>
               </div>
+              )}
             </div>
           </motion.div>
         )}

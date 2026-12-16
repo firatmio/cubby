@@ -132,8 +132,7 @@ flowchart LR
 - **Sunucu senin bilgisayarında çalışır.** Dünyan oradan çıkmaz; bilgisayarın kapalıyken davet sayfası
   *Şu an kapalı* der.
 - **Arkadaşlar uygulamadan uygulamaya bağlanır:** [iroh](https://www.iroh.computer) ile doğrudan ve şifreli;
-  NAT'ı aşar, olmazsa aracı sunucudan geçer. İstersen dünyayı internete de açabilirsin (UPnP) ya da aynı
-  evde karşı tarafta Cubby olmadan oynayabilirsin.
+  NAT'ı aşar, olmazsa aracı sunucudan geçer. Aynı evde karşı tarafta Cubby olmadan da oynayabilirsin.
 - **Gerisi kendiliğinden:** gerekirse doğru Java indirilir, altyapılar (Fabric, NeoForge, Forge, Quilt,
   Paper) doğrulanmış özetlerle kurulur, modlar her arkadaşa eşitlenir.
 
@@ -214,7 +213,7 @@ Kurulum sihirbazında başka bir klasör seçilebilir; hangi dünyanın nerede o
 
 Şimdiye kadar yapılanların hepsi [docs/KILOMETRE_TASLARI.md](docs/KILOMETRE_TASLARI.md)'de. Sırada:
 
-- Cubby'si olmayan arkadaşa, modemde UPnP olmasa da dünyayı en az eforla açmak
+- İnternete aç, her ağda çalışan bir yolla (şimdilik uygulamadan kaldırıldı)
 - Daha fazla launcher köprüsü ve daha fazla kupa
 
 Bir hata buldun ya da aklına bir fikir mi geldi? [Issue aç](https://github.com/firatmio/cubby/issues/new/choose).

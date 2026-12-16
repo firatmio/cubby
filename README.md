@@ -133,8 +133,8 @@ flowchart LR
 - **The server runs on your computer.** Your world never leaves it; when your PC is off, the invite page
   says *Closed right now*.
 - **Friends connect app to app** with [iroh](https://www.iroh.computer): a direct, encrypted connection that
-  punches through NAT, with a relay only when that fails. You can also open a world to the internet (UPnP)
-  or play on the same network without Cubby on the other side.
+  punches through NAT, with a relay only when that fails. On the same network you can also play without Cubby
+  on the other side.
 - **Everything else is automatic:** the right Java is downloaded when needed, loaders (Fabric, NeoForge,
   Forge, Quilt, Paper) are installed with verified hashes, and mods are synced to each friend.
 
@@ -214,7 +214,7 @@ different folder can be chosen in the setup wizard; `instances.json` records whi
 
 Everything built so far is in [docs/MILESTONES.md](docs/MILESTONES.md). Next up:
 
-- Opening a world to a friend without Cubby with as little effort as possible, even without UPnP
+- Open to internet, with a way that works on every network (removed from the app for now)
 - More launcher bridges and more achievements
 
 Found a bug or have an idea? [Open an issue](https://github.com/firatmio/cubby/issues/new/choose).

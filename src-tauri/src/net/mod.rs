@@ -14,7 +14,7 @@ use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 use crate::commands::{AppState, server_port};
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::server::{EVENT_STATUS, ServerStatus};
 use crate::{instance, paths};
 use upnp::Mapping;
@@ -149,7 +149,7 @@ impl NetManager {
         let worlds = self.worlds.lock().await;
         Ok(ConnectionView {
             lan: local_ipv4().map(|ip| format!("{ip}:{port}")),
-            internet: inst.internet,
+            internet: wants_internet(&inst),
             direct: worlds.get(id).map(|w| w.direct.clone()).unwrap_or_default(),
         })
     }
@@ -303,6 +303,12 @@ impl NetManager {
         id: &str,
         on: bool,
     ) -> AppResult<ConnectionView> {
+        if on && !INTERNET_ENABLED {
+            return Err(AppError::msg(tx!(
+                "İnternete açma şimdilik kapalı; arkadaşların Cubby ile davet koduyla girebilir.",
+                "Opening to the internet is off for now; friends can join with Cubby and an invite code."
+            )));
+        }
         instance::modify(&paths::instance_dir(app, id)?, |i| {
             i.internet = on;
             Ok(())
@@ -341,6 +347,15 @@ struct StatusPayload {
     status: String,
 }
 
+/// "İnternete aç" şimdilik kapalı: arayüzde yok, daha önce açılmış dünyalar da port açmaz.
+/// Cubby'si olmayanlar için genel çözüm (aracı sunucu) gelince yeniden açılacak.
+pub const INTERNET_ENABLED: bool = false;
+
+/// Dünya internete açılmak isteniyor ve özellik açık mı.
+fn wants_internet(inst: &instance::Instance) -> bool {
+    INTERNET_ENABLED && inst.internet
+}
+
 /// Sunucu durumlarını dinler: açılınca port açılır, kapanınca kapatılır.
 pub fn install(app: &AppHandle, net: Arc<NetManager>) {
     let (handle, net2) = (app.clone(), net.clone());
@@ -350,7 +365,7 @@ pub fn install(app: &AppHandle, net: Arc<NetManager>) {
         };
         let (app, net) = (handle.clone(), net2.clone());
         tauri::async_runtime::spawn(async move {
-            if is_running(&app, &id) && instance::get(&app, &id).is_ok_and(|i| i.internet) {
+            if is_running(&app, &id) && instance::get(&app, &id).is_ok_and(|i| wants_internet(&i)) {
                 net.up(&app, &id).await;
             }
         });
@@ -363,7 +378,7 @@ pub fn install(app: &AppHandle, net: Arc<NetManager>) {
         let (app, net) = (handle.clone(), net.clone());
         tauri::async_runtime::spawn(async move {
             match p.status.as_str() {
-                "running" if instance::get(&app, &p.id).is_ok_and(|i| i.internet) => {
+                "running" if instance::get(&app, &p.id).is_ok_and(|i| wants_internet(&i)) => {
                     net.up(&app, &p.id).await;
                 }
                 "stopped" | "crashed" => net.down(&app, &p.id).await,

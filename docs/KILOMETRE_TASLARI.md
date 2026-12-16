@@ -43,11 +43,11 @@
 - [x] **Veritabanı yedeği** — her gece şifreli (age) yedek, ayrı ve gizli bir repoda; son 30 gün tutulur, geri yükleme denendi ([docs/YAYIN.md](YAYIN.md))
 - [x] **Tek başına oyna** — her dünya (Paper ve ortak dünyalar hariç) sunucu açılmadan tek oyunculu da açılır; dünya kopyalanmaz, oyunun kayıtlarına sunucudaki dünyaya giden bir bağlantı konur. Eşyalar iki yönde taşınır, modlu dünyada sunucunun bütün modları oyuna gider. Kurulumda "Yalnız ben / Arkadaşlarla" seçimi; "Yalnız ben" dünyalarında ana düğme "Tek başına oyna"
 - [x] **Keşfet'te eksiksiz arama** — yalnız oyuncuda çalışan modlar da çıkar ve sunucuya değil "Yalnız senin oyununda" olarak senin Minecraft'ına kurulur (arkadaşlara önerilen olarak gider); sayfalama sonuna kadar ilerler, yazılan arama rafın kategorisine takılmaz, az sonuçta "yakın sürümler için de ara"
-- [x] **İnternete aç, sağlam** — Windows Güvenlik Duvarı izni (tek UAC), sitenin dışarıdan denemesiyle "Dışarıdan erişilebiliyor" ya da nedeni, modeme bakan doğru ağ kartı (VPN/WSL atlanır), kopan eşleme kendini yeniler; UPnP yoksa kısa açıklama ve "Nasıl açılır?"
+- [x] **İnternete aç, sağlam** — Windows Güvenlik Duvarı izni (tek UAC), sitenin dışarıdan denemesiyle "Dışarıdan erişilebiliyor" ya da nedeni, modeme bakan doğru ağ kartı (VPN/WSL atlanır), kopan eşleme kendini yeniler; UPnP yoksa kısa açıklama ve "Nasıl açılır?". *Şimdilik uygulamadan kaldırıldı (aşağıda Sırada)*
 
 ## Sırada
 
-- **Cubby'siz arkadaşa açma, UPnP'siz** — modemde UPnP yoksa ya da çalışmıyorsa da (tünel) dünyayı Cubby'si olmayan arkadaşa en az eforla açmak
+- **İnternete aç, yeniden** — şimdilik uygulamadan kaldırıldı: çift NAT ve CGNAT yüzünden modemle açmak çoğu evde işe yaramıyor, uzaktaki arkadaş Cubby ile davetle zaten giriyor. Cubby'si olmayan arkadaş için her ağda çalışan bir yol (aracı sunucu ya da tünel) bulunursa geri gelecek
 - Keşfet'te yalnız sende olan modların güncellenmesi
 - Daha fazla launcher köprüsü (ör. Crystal Launcher)
 - **Daha fazla kupa** — tekrarlanan başarılar (Ender Ejderhası, oyun bitirme) sunucu olaylarıyla; Cubby'ye özel ve mevsimlik kupalar

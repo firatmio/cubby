@@ -454,6 +454,7 @@ const tr = {
     withoutCubbyText: "Minecraft'ta Sunucu Ekle'ye yazacağı adres",
     sameHome: "Aynı evdeyseniz",
     noLan: "Yerel ağ adresi bulunamadı.",
+    elsewhereInstall: "Başka bir evdeyse Cubby'yi kursun: davet koduyla, modem ayarı olmadan girer.",
     openInternet: "İnternete aç",
     openInternetText: "Başka bir evden de adresle girebilsin; modemde port açılır.",
     startToOpen: "Dünyayı başlattığında modemde port açılır ve adres burada görünür.",

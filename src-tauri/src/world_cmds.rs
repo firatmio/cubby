@@ -164,7 +164,7 @@ fn access_view(app: &AppHandle, id: &str) -> AppResult<AccessView> {
     access_view_at(
         &paths::server_dir(app, id)?,
         &paths::instance_dir(app, id)?.join(META_DIR),
-        inst.internet,
+        crate::net::INTERNET_ENABLED && inst.internet,
     )
 }
 
