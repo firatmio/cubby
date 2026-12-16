@@ -455,6 +455,8 @@ const en: Dict = {
     routerHint: "If your home IP changes (e.g. after a router restart), so does the address.",
     howToOpen: "How do I turn it on?",
     orInstallCubby: "Or have your friend install Cubby: with an invite they join without any router settings.",
+    doubleNatTip: "Put the front router (usually your provider's) in bridge mode, or forward this port on it too.",
+    cgnatTip: "Only your internet provider can fix this: ask them for a public (static) IP.",
     reachable: "Reachable from outside.",
     unreachable: "The router opened the port but it isn't reachable from outside; there may be a second router in between.",
     unreachableFirewall: "The router opened the port but Windows Firewall is blocking it.",

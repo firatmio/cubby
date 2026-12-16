@@ -338,15 +338,21 @@ function RouterAddress({ id, route }: { id: string; route: Route }) {
     );
   }
   if (route.state === "error") {
+    // "UPnP'yi aç" ipucu yalnız modem bulunamadıysa; çift NAT ve CGNAT'ta işe yaramaz.
+    const upnpTip = !route.reason || route.reason === "noGateway";
+    const tip = route.reason === "doubleNat" ? t.doubleNatTip : route.reason === "cgnat" ? t.cgnatTip : null;
     return (
       <>
         <p className={styles.hint}>
           {route.message}{" "}
-          <button type="button" className={styles.link} onClick={() => setHowTo((v) => !v)} aria-expanded={howTo}>
-            {t.howToOpen}
-          </button>
+          {upnpTip && (
+            <button type="button" className={styles.link} onClick={() => setHowTo((v) => !v)} aria-expanded={howTo}>
+              {t.howToOpen}
+            </button>
+          )}
         </p>
-        {howTo && (
+        {tip && <p className={styles.hint}>{tip}</p>}
+        {upnpTip && howTo && (
           <p className={styles.hint}>
             {t.upnpTipBefore}
             <b>UPnP</b>

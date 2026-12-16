@@ -336,7 +336,7 @@ setInterval(() => {
   }
 }, 1000);
 
-type Route = { state: string; address: string | null; message: string | null; reachable: boolean | null; firewall: boolean | null };
+type Route = { state: string; address: string | null; message: string | null; reachable: boolean | null; firewall: boolean | null; reason?: string };
 const OFF: Route = { state: "off", address: null, message: null, reachable: null, firewall: null };
 const direct: Record<string, Route> = {};
 const mockFirewall: Record<string, boolean> = {};
@@ -353,7 +353,7 @@ function connectionView(id: string) {
 
 const pushNet = (id: string) => emit("net://status", { id, view: connectionView(id) });
 
-/** Mock: Paper dünyasında modem UPnP'yi destekliyor, diğerlerinde desteklemiyor. */
+/** Mock: Paper dünyasında modem UPnP'yi destekliyor, ilk dünyada çift NAT, diğerlerinde UPnP yok. */
 async function netUp(id: string) {
   direct[id] = { ...OFF, state: "working" };
   pushNet(id);
@@ -361,7 +361,19 @@ async function netUp(id: string) {
   direct[id] =
     id === "mock-2"
       ? { ...OFF, state: "ok", address: `188.119.44.224:${byId(id).port}` }
-      : { ...OFF, state: "error", message: "Modemin bu teknolojiyi (UPnP) desteklemiyor ya da ayarı kapalı." };
+      : id === "mock-1"
+        ? {
+            ...OFF,
+            state: "error",
+            reason: "doubleNat",
+            message: "Modeminin önünde bir modem daha var (çift NAT); port yalnız içtekinde açılabiliyor.",
+          }
+        : {
+            ...OFF,
+            state: "error",
+            reason: "noGateway",
+            message: "Modemin bu teknolojiyi (UPnP) desteklemiyor ya da ayarı kapalı.",
+          };
   pushNet(id);
   // Paper dünyasında: modem açtı, güvenlik duvarı engelliyor ("İzin ver" düzeltir).
   if (id === "mock-2") {

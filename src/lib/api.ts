@@ -670,6 +670,8 @@ export interface Route {
   reachable: boolean | null;
   /** Windows Güvenlik Duvarı'nda bu portun kuralı var mı */
   firewall: boolean | null;
+  /** Hatanın türü: ipucu buna göre seçilir */
+  reason?: "noGateway" | "refused" | "cgnat" | "doubleNat" | "other" | null;
 }
 
 export interface ConnectionView {

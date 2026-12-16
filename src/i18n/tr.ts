@@ -461,6 +461,8 @@ const tr = {
     routerHint: "Ev IP'n değişirse (ör. modem yeniden başlayınca) adres de değişir.",
     howToOpen: "Nasıl açılır?",
     orInstallCubby: "Ya da arkadaşın Cubby kursun: davetle modem ayarı gerekmeden girer.",
+    doubleNatTip: "Öndeki modemi (genelde operatörün modemi) köprü moduna aldırırsan ya da onda da bu portu yönlendirirsen çalışır.",
+    cgnatTip: "Bunu yalnız internet sağlayıcın çözebilir: senin için genel (statik) IP iste.",
     reachable: "Dışarıdan erişilebiliyor.",
     unreachable: "Modem portu açtı ama dışarıdan erişilemiyor; arada ikinci bir modem olabilir.",
     unreachableFirewall: "Modem portu açtı ama Windows Güvenlik Duvarı engelliyor.",

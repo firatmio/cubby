@@ -44,6 +44,8 @@ pub struct Route {
     pub reachable: Option<bool>,
     /// Windows Güvenlik Duvarı'nda bu portun kuralı var mı.
     pub firewall: Option<bool>,
+    /// Hatanın türü (`noGateway`, `doubleNat`, `cgnat`…): arayüz ipucunu buna göre seçer.
+    pub reason: Option<&'static str>,
 }
 
 impl Route {
@@ -60,10 +62,11 @@ impl Route {
             ..Default::default()
         }
     }
-    fn error(message: String) -> Self {
+    fn error(message: String, reason: Option<&'static str>) -> Self {
         Self {
             state: RouteState::Error,
             message: Some(message),
+            reason,
             ..Default::default()
         }
     }
@@ -180,15 +183,15 @@ impl NetManager {
 
     async fn up_direct(self: &Arc<Self>, app: &AppHandle, id: &str) {
         let result = async {
-            let inst = instance::get(app, id).map_err(|e| e.to_string())?;
+            let inst = instance::get(app, id).map_err(|e| (e.to_string(), None))?;
             let port = server_port(
-                &paths::server_dir(app, id).map_err(|e| e.to_string())?,
+                &paths::server_dir(app, id).map_err(|e| (e.to_string(), None))?,
                 inst.port,
             );
             upnp::open(&self.http, port)
                 .await
                 .map(|m| (m, port))
-                .map_err(|e| e.message())
+                .map_err(|e| (e.message(), Some(e.kind())))
         }
         .await;
 
@@ -233,7 +236,7 @@ impl NetManager {
                 });
                 check = Some(port);
             }
-            Err(message) => world.direct = Route::error(message),
+            Err((message, reason)) => world.direct = Route::error(message, reason),
         }
         drop(worlds);
         self.emit(app, id).await;

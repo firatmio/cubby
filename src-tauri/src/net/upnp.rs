@@ -5,7 +5,10 @@ use std::time::Duration;
 
 use igd_next::aio::Gateway;
 use igd_next::aio::tokio::{Tokio, search_gateway};
-use igd_next::{AddAnyPortError, AddPortError, PortMappingProtocol, SearchOptions};
+use igd_next::{
+    AddAnyPortError, AddPortError, GetExternalIpError, PortMappingProtocol, RequestError,
+    SearchOptions,
+};
 
 /// Eşlemenin modemde kalma süresi; `RENEW_EVERY`'de bir yenilenir.
 pub const LEASE_SECS: u32 = 60 * 60;
@@ -23,10 +26,23 @@ pub enum DirectError {
     Refused,
     /// İnternet sağlayıcı ortak IP kullanıyor; içeriden port açmak işe yaramaz.
     Cgnat,
+    /// Modemin önünde bir modem daha var: port yalnız içteki modemde açılıyor.
+    DoubleNat,
     Other(String),
 }
 
 impl DirectError {
+    /// Arayüzün ipucunu seçmesi için tür.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::NoGateway => "noGateway",
+            Self::Refused => "refused",
+            Self::Cgnat => "cgnat",
+            Self::DoubleNat => "doubleNat",
+            Self::Other(_) => "other",
+        }
+    }
+
     pub fn message(&self) -> String {
         match self {
             Self::NoGateway => {
@@ -45,6 +61,10 @@ impl DirectError {
                     "Your internet provider uses a shared IP (CGNAT); a direct connection isn't possible."
                 )
             }
+            Self::DoubleNat => tx!(
+                "Modeminin önünde bir modem daha var (çift NAT); port yalnız içtekinde açılabiliyor.",
+                "There's another router in front of yours (double NAT); the port only opens on the inner one."
+            ),
             Self::Other(e) => tx!(
                 "Doğrudan bağlantı kurulamadı: {e}",
                 "Couldn't set up a direct connection: {e}"
@@ -134,6 +154,10 @@ pub fn classify(
     gateway_ip: Ipv4Addr,
     public_ip: Option<Ipv4Addr>,
 ) -> Result<Ipv4Addr, DirectError> {
+    // Modemin dış adresi ev ağı adresiyse önünde bir modem daha var; 100.64/10 ise sağlayıcının NAT'ı.
+    if gateway_ip.is_private() {
+        return Err(DirectError::DoubleNat);
+    }
     if is_shared_or_private(gateway_ip) {
         return Err(DirectError::Cgnat);
     }
@@ -157,11 +181,46 @@ async fn public_ip(http: &reqwest::Client) -> Option<Ipv4Addr> {
     None
 }
 
+/// Modemi aramak için kullanılacak yerel adresler: önce gerçek (sanal olmayan, özel) kartlar,
+/// en sonda "herhangi biri". 0.0.0.0'dan atılan çoklu yayın, Windows'ta Hyper-V ya da Npcap gibi
+/// sanal bir karttan çıkabiliyor; modem isteği hiç görmüyor.
+pub fn search_addrs(ifaces: &[(String, Ipv4Addr)]) -> Vec<Ipv4Addr> {
+    let mut out: Vec<Ipv4Addr> = Vec::new();
+    let usable = ifaces
+        .iter()
+        .filter(|(name, ip)| !ip.is_loopback() && !ip.is_link_local() && !is_virtual(name));
+    let (private, other): (Vec<_>, Vec<_>) = usable.partition(|(_, ip)| ip.is_private());
+    for (_, ip) in private.into_iter().chain(other) {
+        if !out.contains(ip) {
+            out.push(*ip);
+        }
+    }
+    out.push(Ipv4Addr::UNSPECIFIED);
+    out
+}
+
+/// Modemin yanıtında dış adres boş mu.
+fn empty_external_ip(body: &str) -> bool {
+    let b = body.replace(char::is_whitespace, "");
+    b.contains("<NewExternalIPAddress></NewExternalIPAddress>")
+        || b.contains("<NewExternalIPAddress/>")
+}
+
 async fn gateway() -> Result<Gateway<Tokio>, DirectError> {
-    let mut options = SearchOptions::default();
-    options.timeout = Some(Duration::from_secs(4));
-    search_gateway(options)
+    // Hepsi aynı anda denenir; ilk bulan kazanır.
+    let searches = search_addrs(&local_ifaces()).into_iter().map(|ip| {
+        let mut options = SearchOptions::default();
+        options.timeout = Some(Duration::from_secs(4));
+        options.bind_addr = (IpAddr::V4(ip), 0).into();
+        Box::pin(async move {
+            search_gateway(options).await.map_err(|e| {
+                eprintln!("upnp: {ip} üzerinden modem bulunamadı: {e}");
+            })
+        })
+    });
+    futures_util::future::select_ok(searches)
         .await
+        .map(|(gw, _)| gw)
         .map_err(|_| DirectError::NoGateway)
 }
 
@@ -223,6 +282,12 @@ pub async fn open(http: &reqwest::Client, port: u16) -> Result<Mapping, DirectEr
                 "modem IPv6 dış adres bildirdi",
                 "the router reported an IPv6 external address"
             )));
+        }
+        // MiniUPnPd, dış adresi özel bir adresse (önünde başka modem varsa) boş döner.
+        Err(GetExternalIpError::RequestError(RequestError::InvalidResponse(body)))
+            if empty_external_ip(&body) =>
+        {
+            return Err(DirectError::DoubleNat);
         }
         Err(e) => return Err(DirectError::Other(e.to_string())),
     };
@@ -299,6 +364,11 @@ mod tests {
 
     #[test]
     fn classify_detects_cgnat() {
+        // Modemin dış adresi ev ağı adresi: önünde bir modem daha var.
+        assert_eq!(
+            classify(ip("192.168.1.5"), Some(ip("188.119.44.224"))),
+            Err(DirectError::DoubleNat)
+        );
         assert_eq!(
             classify(ip("100.70.1.2"), Some(ip("188.119.44.224"))),
             Err(DirectError::Cgnat)
@@ -315,6 +385,42 @@ mod tests {
         assert_eq!(
             classify(ip("188.119.44.224"), None),
             Ok(ip("188.119.44.224"))
+        );
+    }
+
+    #[test]
+    fn empty_external_ip_means_double_nat() {
+        // TP-Link (MiniUPnPd 2.2.2), operatör modeminin arkasında.
+        let body = "<?xml version=\"1.0\"?>\n<s:Envelope><s:Body><u:GetExternalIPAddressResponse>\
+                    <NewExternalIPAddress></NewExternalIPAddress></u:GetExternalIPAddressResponse>\
+                    </s:Body></s:Envelope>";
+        assert!(empty_external_ip(body));
+        assert!(empty_external_ip("<NewExternalIPAddress />"));
+        assert!(!empty_external_ip(
+            "<NewExternalIPAddress>88.1.2.3</NewExternalIPAddress>"
+        ));
+    }
+
+    #[test]
+    fn search_skips_virtual_cards_and_ends_with_any() {
+        let ifaces = vec![
+            (
+                "vEthernet (Default Switch)".to_string(),
+                Ipv4Addr::new(172, 27, 192, 1),
+            ),
+            (
+                "Npcap Loopback Adapter".to_string(),
+                Ipv4Addr::new(169, 254, 188, 223),
+            ),
+            ("Ethernet".to_string(), Ipv4Addr::new(192, 168, 0, 195)),
+            (
+                "Loopback Pseudo-Interface 1".to_string(),
+                Ipv4Addr::LOCALHOST,
+            ),
+        ];
+        assert_eq!(
+            search_addrs(&ifaces),
+            vec![Ipv4Addr::new(192, 168, 0, 195), Ipv4Addr::UNSPECIFIED]
         );
     }
 
