@@ -89,7 +89,7 @@ export function WorldPicker() {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <Thumb e={current} size={40} />
+        <Thumb e={current} size={30} />
         <span className={styles.pickerText}>
           <span className={styles.pickerName}>{current.name}</span>
           <span className={styles.pickerCaption}>{caption(current)}</span>

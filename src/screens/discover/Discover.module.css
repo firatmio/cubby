@@ -95,12 +95,15 @@
   min-width: 0;
 }
 
+/* Arama kutusuyla aynı yükseklik (40 px): başlık satırını büyütüp başlığı aşağı itmesin. */
 .pickerButton {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  height: var(--h-md);
   max-width: 420px;
-  padding: 6px var(--sp-4) 6px 6px;
+  padding: 0 var(--sp-3) 0 5px;
   border: none;
   border-radius: var(--radius-full);
   background: rgba(255, 255, 255, 0.06);
@@ -112,6 +115,27 @@
 
 .pickerButton:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+.pickerButton .thumb {
+  border-radius: 50%;
+}
+
+.pickerButton .pickerName {
+  font-size: var(--fs-sm);
+  line-height: 1.25;
+}
+
+.pickerButton .pickerCaption {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.pickerButton .thumbBadge {
+  right: -4px;
+  bottom: -4px;
+  width: 15px;
+  height: 15px;
 }
 
 .thumb {
