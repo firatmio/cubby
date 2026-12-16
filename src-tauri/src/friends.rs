@@ -601,7 +601,8 @@ async fn tick(app: &AppHandle) {
         return;
     }
     presence(app).await;
-    let every = if window_visible(app) {
+    // Oyundayken de sık: arkadaşın oyundaki adı gelince skin'i ve pelerini hemen görünsün.
+    let every = if window_visible(app) || crate::companion::player(app).is_some() {
         POLL_VISIBLE
     } else {
         POLL_HIDDEN

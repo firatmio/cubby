@@ -84,6 +84,11 @@ public final class Link {
 					fetchView(s);
 				}
 				poll(s);
+				if (!reachable && lastServer != null) {
+					// Bağlantı geri geldi: kopukken "bağlı" bayrağı düştü, yeniden tanıtılır.
+					LOG.info("Cubby'ye yeniden ulaşıldı; sunucu yeniden tanıtılıyor");
+					Minecraft.getInstance().execute(Link::rehello);
+				}
 				reachable = true;
 			} catch (InterruptedException e) {
 				return;
@@ -199,7 +204,11 @@ public final class Link {
 		JsonObject b = new JsonObject();
 		b.addProperty("server", server);
 		b.addProperty("player", player);
-		post("hello", b).thenAccept(r -> connected = r != null && r.has("active") && r.get("active").getAsBoolean());
+		post("hello", b).thenAccept(r -> {
+			connected = r != null && r.has("active") && r.get("active").getAsBoolean();
+			// Skin, pelerin ve kozmetikler yalnız bağlıyken; tanınmazsa nedeni kayıtta görünsün.
+			LOG.info("Cubby {}: sunucu {}", r == null ? "yanıt vermedi" : connected ? "dünyayı tanıdı" : "dünyayı tanımadı", server);
+		});
 	}
 
 	private static void rehello() {

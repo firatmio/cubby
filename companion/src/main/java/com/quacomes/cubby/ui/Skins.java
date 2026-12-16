@@ -20,7 +20,9 @@ public final class Skins {
 	private record Look(@Nullable String skin, @Nullable String cape, boolean slim) {
 	}
 
+	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("cubby");
 	private static @Nullable JsonObject seen;
+	private static String logged = "";
 	private static @Nullable Look self;
 	private static final Map<String, Look> BY_NAME = new HashMap<>();
 
@@ -89,6 +91,12 @@ public final class Skins {
 					BY_NAME.put(name.toLowerCase(Locale.ROOT), look);
 				}
 			}
+		}
+		// Kimin görünümü geldi: çok oyunculu denemede eksik olanı kayıttan bulmak için.
+		String now = (self != null ? "sen" : "sen yok") + ", arkadaşlar " + BY_NAME.keySet();
+		if (!now.equals(logged)) {
+			logged = now;
+			LOG.info("Cubby skinleri: {}", now);
 		}
 	}
 }
