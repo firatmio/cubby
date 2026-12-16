@@ -18,12 +18,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-/** Oyunun üstünde Cubby: arkadaşlar, başarımlar, kozmetikler. */
+/** Oyunun üstünde Cubby: arkadaşlar, başarımlar, kozmetikler, kaynak paketleri. */
 public final class CubbyPanel extends Screen {
 	public enum Tab {
 		FRIENDS("cubby.tab.friends"),
 		TROPHIES("cubby.tab.trophies"),
-		COSMETICS("cubby.tab.cosmetics");
+		COSMETICS("cubby.tab.cosmetics"),
+		PACKS("cubby.tab.packs");
 
 		final String key;
 
@@ -55,6 +56,7 @@ public final class CubbyPanel extends Screen {
 	private int listTop;
 	private int listBottom;
 	private int contentH;
+	private final PacksView packs = new PacksView(this);
 
 	public CubbyPanel(@Nullable Screen parent, Tab tab) {
 		super(Component.literal("Cubby"));
@@ -74,7 +76,9 @@ public final class CubbyPanel extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (com.quacomes.cubby.CubbyClient.PANEL_KEY.matches(event)) {
+		// Arama kutusuna yazarken panel tuşu harf olarak gider.
+		boolean typing = this.getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isFocused();
+		if (!typing && com.quacomes.cubby.CubbyClient.PANEL_KEY.matches(event)) {
 			this.onClose();
 			return true;
 		}
@@ -87,13 +91,19 @@ public final class CubbyPanel extends Screen {
 		this.ph = Math.min(this.height - 32, 300);
 		this.px = (this.width - this.pw) / 2;
 		this.py = (this.height - this.ph) / 2;
+		this.addRenderableWidget(this.packs.searchBox(this.px + SIDE_W + 14, this.py + 62, this.pw - SIDE_W - 28));
+		this.packs.syncBox(this.tab == Tab.PACKS);
 	}
 
-	private void hit(int x, int y, int w, int h, Runnable action) {
+	void resetScroll() {
+		SCROLL.put(this.tab, 0);
+	}
+
+	void hit(int x, int y, int w, int h, Runnable action) {
 		this.hits.add(new Hit(x, y, w, h, action));
 	}
 
-	private boolean hot(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+	boolean hot(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		boolean over = Ui.over(g.mouseX(), g.mouseY(), x, y, w, h);
 		if (over) {
 			g.requestCursor(com.mojang.blaze3d.platform.cursor.CursorTypes.POINTING_HAND);
@@ -102,7 +112,7 @@ public final class CubbyPanel extends Screen {
 	}
 
 	/** Küçük hap düğme; genişliğini döner. */
-	private int button(GuiGraphicsExtractor g, int x, int y, Component label, boolean primary, Runnable action) {
+	int button(GuiGraphicsExtractor g, int x, int y, Component label, boolean primary, Runnable action) {
 		int w = Ui.width(label) + 16;
 		boolean over = this.hot(g, x, y, w, 16);
 		Ui.button(g, x, y, w, 16, over, true, primary ? Ui.Tone.PRIMARY : Ui.Tone.PLAIN);
@@ -111,7 +121,7 @@ public final class CubbyPanel extends Screen {
 		return w;
 	}
 
-	private void say(Component c) {
+	void say(Component c) {
 		this.flash = c;
 		this.flashUntil = System.currentTimeMillis() + 4000;
 	}
@@ -163,12 +173,19 @@ public final class CubbyPanel extends Screen {
 
 		this.listTop = this.py + 40;
 		this.listBottom = this.py + this.ph - 12;
-		if (root == null) {
+		// Kaynak paketleri Cubby'siz de yönetilir (Keşfet kendi uyarısını gösterir).
+		boolean packs = this.tab == Tab.PACKS;
+		if (root == null && !packs) {
 			Component msg = Ui.tr(Link.reachable() ? "cubby.loading" : "cubby.offline");
 			g.textWithWordWrap(this.font, msg, cx, this.listTop + 4, cw, Ui.TEXT_2, false);
-		} else if (!View.bool(root, "account")) {
+		} else if (!packs && !View.bool(root, "account")) {
 			g.textWithWordWrap(this.font, Ui.tr("cubby.no_account"), cx, this.listTop + 4, cw, Ui.TEXT_2, false);
 		} else {
+			if (this.tab == Tab.PACKS) {
+				// Alt sekmeler ve arama kutusu kaymaz.
+				this.listTop += this.packs.header(g, cx, this.listTop, cw);
+			}
+			int fixed = this.hits.size();
 			int scroll = SCROLL.getOrDefault(this.tab, 0);
 			g.enableScissor(cx - 4, this.listTop, cx + cw + 4, this.listBottom);
 			int y = this.listTop - scroll;
@@ -176,11 +193,14 @@ public final class CubbyPanel extends Screen {
 				case FRIENDS -> this.friends(g, root, cx, y, cw, closeX);
 				case TROPHIES -> this.trophies(g, root, cx, y, cw);
 				case COSMETICS -> this.cosmetics(g, root, cx, y, cw);
+				case PACKS -> this.packs.body(g, cx, y, cw);
 			};
 			g.disableScissor();
 			this.contentH = end - y;
 			// Görünür alanın dışındaki tıklamalar sayılmaz.
-			this.hits.removeIf(h -> h.y() + h.h() <= this.listTop - 1 && h.y() > this.py + 30 || h.y() >= this.listBottom);
+			List<Hit> scrolled = this.hits.subList(fixed, this.hits.size());
+			// (Başlık şeridindeki düğmeler, ör. davet kodu, listeden sayılmaz.)
+			scrolled.removeIf(h -> h.y() > this.py + 30 && (h.y() + h.h() <= this.listTop || h.y() >= this.listBottom));
 		}
 		if (this.flash != null && System.currentTimeMillis() < this.flashUntil) {
 			int fw = Ui.width(this.flash) + 20;
@@ -234,6 +254,7 @@ public final class CubbyPanel extends Screen {
 			this.hit(x + 8, ty, SIDE_W - 16, 20, () -> {
 				this.tab = t;
 				this.slot = 0;
+				this.packs.syncBox(t == Tab.PACKS);
 			});
 			ty += 22;
 		}

@@ -6,7 +6,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -18,14 +20,15 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Cubby oturumunda işe yaramayan oyun ayarlarını kaldırır: kaynak paketleri, çevrim içi ayarlar,
+ * Cubby oturumunda işe yaramayan oyun ayarlarını kaldırır: çevrim içi ayarlar,
  * ölçüm verileri, emeği geçenler; duraklat menüsünde geri bildirim, hata bildirme, oyuncu bildirme,
  * Minecraft arkadaş listesi ve dünya ayarları. Kalan düğmeler boşluk kalmayacak şekilde dizilir.
+ * "Kaynak Paketleri" Cubby panelinin kaynak paketleri sekmesini açar (oyunun ekranı Cubby'nin
+ * kurduklarını bilmez; panel ikisini de yönetir).
  */
 public final class Cleanup {
 	private static final Set<String> OPTIONS = Set.of(
 		"options.online",
-		"options.resourcepack",
 		"options.telemetry",
 		"options.credits_and_attribution");
 
@@ -79,6 +82,14 @@ public final class Cleanup {
 					top = Math.min(top, w.getY());
 				}
 				widgets.remove(w);
+			} else if ("options.resourcepack".equals(key)) {
+				AbstractWidget packs = Button.builder(w.getMessage(),
+						b -> Minecraft.getInstance().gui.setScreen(new CubbyPanel(screen, CubbyPanel.Tab.PACKS)))
+					.bounds(w.getX(), w.getY(), w.getWidth(), w.getHeight())
+					.build();
+				widgets.set(widgets.indexOf(w), packs);
+				grid.add(packs);
+				top = Math.min(top, w.getY());
 			} else if (header) {
 				// Görüş açısı kaydırıcısı: yanındaki çevrim içi düğmesi gitti, ortalanır.
 				fov = w;

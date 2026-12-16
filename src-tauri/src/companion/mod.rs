@@ -194,6 +194,12 @@ impl Companion {
         let s = inner.sessions.get_mut(session)?;
         s.last_seen = Instant::now();
         s.active = same_address(&s.address, server);
+        if !s.active {
+            eprintln!(
+                "companion: oyunun sunucusu ({server}) oturumunkiyle ({}) tutmuyor",
+                s.address
+            );
+        }
         s.player = player.filter(|p| valid_player(p));
         s.active.then(|| s.world.clone())
     }
@@ -482,6 +488,55 @@ pub async fn companion_asset_skin(app: AppHandle, key: String, src: String) -> A
     store_asset(&app, key, bytes.to_vec())
 }
 
+/// Modrinth ikonunu oyundaki panel için 32 px PNG olarak bırakır; anahtarını döner. Olmazsa `None`
+/// (panel ikonsuz gösterir).
+pub(crate) async fn icon_asset(app: &AppHandle, project_id: &str, url: &str) -> Option<String> {
+    let id: String = project_id
+        .to_ascii_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .take(40)
+        .collect();
+    let key = format!("packicon.{id}");
+    if !valid_asset_key(&key) || !url.starts_with("https://cdn.modrinth.com/") {
+        return None;
+    }
+    if app.state::<Companion>().asset(&key).is_some() {
+        return Some(key);
+    }
+    let bytes = reqwest::Client::new()
+        .get(url)
+        .timeout(Duration::from_secs(8))
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?
+        .bytes()
+        .await
+        .ok()?;
+    let png = tokio::task::spawn_blocking(move || icon_png(&bytes))
+        .await
+        .ok()??;
+    store_asset(app, key.clone(), png).ok()?;
+    Some(key)
+}
+
+/// Görseli 32×32 PNG'ye çevirir (piksel sanatı bozulmasın diye küçükse en yakın komşu).
+fn icon_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    use image::imageops::FilterType;
+    let img = image::load_from_memory(bytes).ok()?;
+    let filter = if img.width() <= 64 {
+        FilterType::Nearest
+    } else {
+        FilterType::Triangle
+    };
+    let small = img.resize_exact(32, 32, filter).to_rgba8();
+    let mut out = std::io::Cursor::new(Vec::new());
+    small.write_to(&mut out, image::ImageFormat::Png).ok()?;
+    Some(out.into_inner())
+}
+
 /// Oyunda duyurulacak bir olay (başarım, arkadaş geldi, dünya kapanıyor…); `type` alanı şart.
 #[tauri::command]
 pub fn companion_event(app: AppHandle, event: Value) -> AppResult<()> {
@@ -495,6 +550,19 @@ pub fn companion_event(app: AppHandle, event: Value) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pack_icon_becomes_a_small_png() {
+        let mut src = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(96, 96, image::Rgba([10, 200, 30, 255]))
+            .write_to(&mut src, image::ImageFormat::Png)
+            .unwrap();
+        let png = icon_png(src.get_ref()).unwrap();
+        assert!(png.starts_with(b"\x89PNG"));
+        let back = image::load_from_memory(&png).unwrap();
+        assert_eq!((back.width(), back.height()), (32, 32));
+        assert!(icon_png(b"not an image").is_none());
+    }
 
     #[test]
     fn skins_only_from_known_places() {

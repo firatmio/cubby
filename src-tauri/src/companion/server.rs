@@ -164,6 +164,106 @@ enum Action {
         #[serde(default)]
         tab: Option<String>,
     },
+    /// Kaynak paketi ara (oyundaki panelin Keşfet'i; bu dünyanın sürümüne uyanlar).
+    PackSearch {
+        #[serde(default)]
+        query: String,
+        #[serde(default)]
+        offset: u32,
+    },
+    /// Kaynak paketini oyuncunun bu dünya için kullandığı oyun klasörüne kur.
+    PackInstall {
+        #[serde(rename = "projectId")]
+        project_id: String,
+    },
+    /// Cubby'nin kurduğu kaynak paketini kaldır (yalnız Cubby'nin kaydındakiler).
+    PackRemove { file: String },
+}
+
+/// Keşfet'in kullandığı dünya anahtarı: kendi dünyanda kimlik, arkadaşınınkinde `join:<id>`.
+fn content_key(world: &super::WorldRef) -> String {
+    if world.kind == "joined" {
+        format!("join:{}", world.id)
+    } else {
+        world.id.clone()
+    }
+}
+
+async fn pack_search(app: &AppHandle, world: &str, query: &str, offset: u32) -> Value {
+    let (hits, total) = match crate::content_cmds::game_pack_search(app, world, query, offset).await
+    {
+        Ok(r) => r,
+        Err(e) => return json!({ "ok": false, "error": e.to_string() }),
+    };
+    let icons = futures_util::future::join_all(hits.iter().map(|(h, _)| async {
+        match &h.icon_url {
+            Some(url) => super::icon_asset(app, &h.project_id, url).await,
+            None => None,
+        }
+    }))
+    .await;
+    let list: Vec<Value> = hits
+        .into_iter()
+        .zip(icons)
+        .map(|((h, installed), icon)| {
+            json!({
+                "projectId": h.project_id,
+                "title": h.title,
+                "author": h.author,
+                "description": h.description,
+                "downloads": h.downloads,
+                "installed": installed,
+                "icon": icon,
+            })
+        })
+        .collect();
+    json!({
+        "ok": true,
+        "hits": list,
+        "total": total,
+        "nextOffset": offset + crate::modrinth::PAGE,
+    })
+}
+
+async fn pack_install(app: &AppHandle, world: &str, project_id: String) -> Value {
+    let done = crate::content_cmds::content_install(
+        app.clone(),
+        app.state(),
+        app.state(),
+        world.to_string(),
+        crate::modrinth::ContentKind::ResourcePack,
+        project_id.clone(),
+    )
+    .await;
+    if let Err(e) = done {
+        return json!({ "ok": false, "error": e.to_string() });
+    }
+    match crate::content_cmds::game_pack_file(app, world, &project_id).await {
+        Ok(Some(file)) => json!({ "ok": true, "file": file }),
+        Ok(None) => json!({ "ok": false, "error": "missing" }),
+        Err(e) => json!({ "ok": false, "error": e.to_string() }),
+    }
+}
+
+async fn pack_remove(app: &AppHandle, world: &str, file: String) -> Value {
+    match crate::content_cmds::game_pack_is_cubby(app, world, &file).await {
+        Ok(true) => {}
+        Ok(false) => return json!({ "ok": false, "error": "not_cubby" }),
+        Err(e) => return json!({ "ok": false, "error": e.to_string() }),
+    }
+    let done = crate::content_cmds::content_remove(
+        app.clone(),
+        app.state(),
+        app.state(),
+        world.to_string(),
+        crate::modrinth::ContentKind::ResourcePack,
+        file,
+    )
+    .await;
+    match done {
+        Ok(_) => json!({ "ok": true }),
+        Err(e) => json!({ "ok": false, "error": e.to_string() }),
+    }
 }
 
 async fn action(
@@ -190,6 +290,20 @@ async fn action(
             crate::focus_main(&app);
             let _ = app.emit(EVENT_OPEN, json!({ "tab": tab }));
             Ok(Value::Null)
+        }
+        // Paket işleri kendi yanıtını (sonuçlar, dosya adı) döner.
+        Action::PackSearch { query, offset } => {
+            return Ok(json_ok(
+                pack_search(&app, &content_key(&world), &query, offset).await,
+            ));
+        }
+        Action::PackInstall { project_id } => {
+            return Ok(json_ok(
+                pack_install(&app, &content_key(&world), project_id).await,
+            ));
+        }
+        Action::PackRemove { file } => {
+            return Ok(json_ok(pack_remove(&app, &content_key(&world), file).await));
         }
     };
     Ok(json_ok(match result {
@@ -218,6 +332,29 @@ mod tests {
         );
         h.insert("x-cubby-session", HeaderValue::from_static("s1"));
         h
+    }
+
+    #[test]
+    fn pack_actions_parse() {
+        let a: Action =
+            serde_json::from_str(r#"{"type":"packSearch","query":"faithful"}"#).unwrap();
+        assert!(matches!(a, Action::PackSearch { ref query, offset: 0 } if query == "faithful"));
+        let a: Action =
+            serde_json::from_str(r#"{"type":"packInstall","projectId":"abc"}"#).unwrap();
+        assert!(matches!(a, Action::PackInstall { ref project_id } if project_id == "abc"));
+        let a: Action = serde_json::from_str(r#"{"type":"packRemove","file":"x.zip"}"#).unwrap();
+        assert!(matches!(a, Action::PackRemove { ref file } if file == "x.zip"));
+    }
+
+    #[test]
+    fn friends_world_uses_the_join_key() {
+        let w = |kind: &str| super::super::WorldRef {
+            kind: kind.into(),
+            id: "abc".into(),
+            name: "Ada".into(),
+        };
+        assert_eq!(content_key(&w("own")), "abc");
+        assert_eq!(content_key(&w("joined")), "join:abc");
     }
 
     #[test]

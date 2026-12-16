@@ -810,6 +810,72 @@ pub async fn content_force_pack(
     .await
 }
 
+// ---- Oyun içi Cubby: kaynak paketi paneli ----
+
+/// Oyundaki panelin araması: bu dünyanın sürümüne uyan kaynak paketleri ve kurulu olup olmadıkları.
+pub(crate) async fn game_pack_search(
+    app: &AppHandle,
+    world: &str,
+    query: &str,
+    offset: u32,
+) -> AppResult<(Vec<(crate::modrinth::SearchHit, bool)>, u64)> {
+    let w = self::world(app, world).await?;
+    let kind = ContentKind::ResourcePack;
+    check_kind(&w, kind)?;
+    let record = Record::load(&w.dir);
+    let installed: HashSet<String> = record
+        .items(kind)
+        .iter()
+        .map(|i| i.project_id.clone())
+        .collect();
+    let query = query.trim();
+    let sort = if query.is_empty() {
+        Sort::Downloads
+    } else {
+        Sort::Relevance
+    };
+    let state = app.state::<AppState>();
+    let r = Modrinth::new(&state.http)
+        .search_content(kind, w.loader, &w.mc, query, None, sort, offset)
+        .await?;
+    let hits = r
+        .hits
+        .into_iter()
+        .map(|h| {
+            let i = installed.contains(&h.project_id);
+            (h, i)
+        })
+        .collect();
+    Ok((hits, r.total_hits))
+}
+
+/// Cubby'nin bu dünyaya kurduğu kaynak paketinin dosya adı (projeye göre).
+pub(crate) async fn game_pack_file(
+    app: &AppHandle,
+    world: &str,
+    project_id: &str,
+) -> AppResult<Option<String>> {
+    let w = self::world(app, world).await?;
+    Ok(Record::load(&w.dir)
+        .items(ContentKind::ResourcePack)
+        .iter()
+        .find(|i| i.project_id == project_id)
+        .map(|i| i.file.clone()))
+}
+
+/// Dosya Cubby'nin kaydında mı (oyundaki panel yalnız onları Cubby'yle kaldırır).
+pub(crate) async fn game_pack_is_cubby(
+    app: &AppHandle,
+    world: &str,
+    file: &str,
+) -> AppResult<bool> {
+    let w = self::world(app, world).await?;
+    Ok(Record::load(&w.dir)
+        .items(ContentKind::ResourcePack)
+        .iter()
+        .any(|i| i.file == file))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
