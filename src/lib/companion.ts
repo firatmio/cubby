@@ -350,9 +350,10 @@ function build(s: CompanionState): unknown {
   const names: unknown[] = [];
   const myPlate = plateOf(equipped, lang);
   if (myPlate) names.push({ self: true, ...myPlate });
+  // Arkadaşlar renksiz/unvansız da listede: oyuncu listesi onları işaretler.
   for (const f of here) {
-    const plate = f.presence?.player ? plateOf(f.equipped, lang) : null;
-    if (plate) names.push({ player: f.presence!.player, ...plate });
+    const player = f.presence?.player;
+    if (player) names.push({ player, friend: true, colors: [], ...plateOf(f.equipped, lang) });
   }
 
   const herePlayers = world?.players?.length ?? null;

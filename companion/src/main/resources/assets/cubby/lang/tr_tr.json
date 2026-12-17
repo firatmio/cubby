@@ -49,5 +49,10 @@
 	"cubby.packs.installing": "Kuruluyor…",
 	"cubby.packs.installed_label": "Kurulu",
 	"cubby.packs.downloads": "%s indirme",
-	"cubby.packs.added": "Kuruldu ve açıldı"
+	"cubby.packs.added": "Kuruldu ve açıldı",
+	"cubby.list.players": "%s oyuncu",
+	"cubby.list.more": "+%s kişi daha",
+	"cubby.list.creative": "Yaratıcı",
+	"cubby.list.spectator": "İzleyici",
+	"cubby.list.adventure": "Macera"
 }

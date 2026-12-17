@@ -21,7 +21,13 @@ public final class Names {
 	/** Unvanın rengi (Tab'da ve ad etiketinde ikincil yazı). */
 	public static final int TITLE_COLOR = 0xFFAAAAAA;
 
-	public record Plate(int[] colors, @Nullable String title) {
+	/** `friend`: Cubby'deki arkadaşın (oyuncu listesinde işaretlenir). */
+	public record Plate(int[] colors, @Nullable String title, boolean friend) {
+		/** Rengi ya da unvanı var (yoksa ad etiketi ve Tab oyununki kalır). */
+		public boolean decorated() {
+			return this.colors.length > 0 || this.title != null;
+		}
+
 		/** Oyuncu adı Cubby rengiyle (renk yoksa düz). */
 		public MutableComponent name(String name) {
 			if (this.colors.length == 0) {
@@ -95,10 +101,11 @@ public final class Names {
 				}
 			}
 			String title = View.opt(o, "title");
-			if (list.isEmpty() && title == null) {
+			boolean friend = View.bool(o, "friend");
+			if (list.isEmpty() && title == null && !friend) {
 				continue;
 			}
-			Plate plate = new Plate(list.stream().mapToInt(Integer::intValue).toArray(), title);
+			Plate plate = new Plate(list.stream().mapToInt(Integer::intValue).toArray(), title, friend);
 			if (View.bool(o, "self")) {
 				self = plate;
 			} else {

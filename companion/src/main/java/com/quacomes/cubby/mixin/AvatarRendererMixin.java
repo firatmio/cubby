@@ -22,7 +22,7 @@ abstract class AvatarRendererMixin {
 			return;
 		}
 		Names.Plate plate = Names.of(player.getGameProfile());
-		if (plate == null) {
+		if (plate == null || !plate.decorated()) {
 			return;
 		}
 		state.nameTag = plate.name(player.getGameProfile().name());

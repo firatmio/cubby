@@ -49,5 +49,10 @@
 	"cubby.packs.installing": "Installing…",
 	"cubby.packs.installed_label": "Installed",
 	"cubby.packs.downloads": "%s downloads",
-	"cubby.packs.added": "Installed and turned on"
+	"cubby.packs.added": "Installed and turned on",
+	"cubby.list.players": "%s players",
+	"cubby.list.more": "+%s more",
+	"cubby.list.creative": "Creative",
+	"cubby.list.spectator": "Spectator",
+	"cubby.list.adventure": "Adventure"
 }

@@ -24,7 +24,7 @@ abstract class PlayerTabOverlayMixin {
 			return;
 		}
 		Names.Plate plate = Names.of(info.getProfile());
-		if (plate == null) {
+		if (plate == null || !plate.decorated()) {
 			return;
 		}
 		MutableComponent out = plate.name(info.getProfile().name());

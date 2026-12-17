@@ -63,6 +63,10 @@ public final class CubbyClient implements ClientModInitializer {
 			}
 		});
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("cubby", "notice"), Notice::extract);
+		// Tab: oyunun oyuncu listesinin yerine Cubby'ninki (her yerde, tek başına da).
+		HudElementRegistry.replaceElement(
+			net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.PLAYER_LIST,
+			old -> com.quacomes.cubby.ui.PlayerList::extract);
 		// Önce gereksiz ayarlar temizlenir, sonra duraklat menüsü kalan düğmelerin etrafına çizilir.
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> com.quacomes.cubby.screen.Cleanup.apply(screen));
 		PauseDecor.install();
