@@ -69,6 +69,8 @@ pub struct LaunchResult {
     pub note: Option<String>,
     /// TLauncher'ın ortak `mods` klasöründe oyuncunun kendi modları (modlu dünyayla çakışabilir).
     pub own_mods: Vec<String>,
+    /// Modlu dünya açılmadan kendiliğinden kenara alınan kendi mod sayısı.
+    pub stashed: usize,
     pub error: Option<String>,
     /// Oyun içi Cubby bu dünyaya eklenmedi: nedeni (oyuncuya söylenir).
     pub companion: Option<String>,
@@ -577,13 +579,42 @@ fn launch_tlauncher(app: &AppHandle, pick: String, mc_version: &str) -> LaunchRe
     if !was_running && let Some(props) = tlauncher::props_path() {
         tlauncher::select_version(&props, &pick);
     }
-    let own_mods = minecraft_dir(app)
+    // Modlu dünyada oyuncunun ortak `mods`'taki kendi modları (başka sürümler için) oyunu çökertir:
+    // TLauncher açılmadan kenara alınır (Ayarlar'dan geri konur). Alınamazsa uyarı kalır.
+    let (own_mods, stashed) = match minecraft_dir(app)
         .ok()
         .filter(|mc| client::version_is_modded(mc, &pick))
-        .map(|mc| client::own_mods(&mc.join("mods")))
-        .unwrap_or_default();
+    {
+        Some(mc) => {
+            let mods = mc.join("mods");
+            if crate::join::client::minecraft_running() {
+                (client::own_mods(&mods), 0)
+            } else {
+                match client::stash_own(&mods) {
+                    Ok(n) => {
+                        if n > 0 {
+                            crate::companion::log(
+                                app,
+                                &format!("TLauncher: kendi {n} mod kenara alındı"),
+                            );
+                        }
+                        (Vec::new(), n)
+                    }
+                    Err(e) => {
+                        crate::companion::log(
+                            app,
+                            &format!("TLauncher: kendi modlar kenara alınamadı: {e}"),
+                        );
+                        (client::own_mods(&mods), 0)
+                    }
+                }
+            }
+        }
+        None => (Vec::new(), 0),
+    };
     LaunchResult {
         own_mods,
+        stashed,
         opened: tlauncher_path(app).is_some_and(|p| tlauncher::open(&p)),
         launcher: Some(Launcher::TLauncher),
         pick: Some(pick),

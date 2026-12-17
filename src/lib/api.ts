@@ -856,7 +856,7 @@ export interface LaunchResult {
   ownMods: string[];
   /** Oyun içi Cubby bu dünyaya eklenmedi: nedeni (eski sürümlerde yok) */
   companion?: string | null;
-  /** Arayüzde: kenara alınan kendi mod sayısı */
+  /** Kenara alınan kendi mod sayısı (TLauncher modlu dünyada kendiliğinden ya da Kenara al ile) */
   stashed?: number;
 }
 
