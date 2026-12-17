@@ -891,7 +891,28 @@ export interface InstallProgress {
   line: string | null;
 }
 
+/** Kontrolcünün yaptığı bir düzeltme (Rust `doctor::Fix`). */
+export interface DoctorFix {
+  id: string;
+  /** Unix ms. */
+  at: number;
+  title: string;
+  undo: { kind: "none" } | { kind: "moves" } | { kind: "startServer"; id: string };
+  undone: boolean;
+}
+
+/** `doctor://fixed`: düzeltme ya da (düzeltilemeyen durumda) yalnız bir cümle. */
+export interface DoctorNotice {
+  text: string;
+  fix: DoctorFix | null;
+}
+
+export const canUndo = (f: DoctorFix) => !f.undone && f.undo.kind !== "none";
+
 export const api = {
+  doctorCheck: () => invoke<{ fixed: DoctorFix[]; fixes: DoctorFix[] }>("doctor_check"),
+  doctorFixes: () => invoke<DoctorFix[]>("doctor_fixes"),
+  doctorUndo: (id: string) => invoke<DoctorFix[]>("doctor_undo", { id }),
   systemInfo: () => invoke<SystemInfo>("system_info"),
   listGameVersions: (loader: LoaderKind, includeSnapshots: boolean) =>
     invoke<GameVersionList>("list_game_versions", { loader, includeSnapshots }),

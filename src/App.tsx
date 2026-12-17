@@ -12,6 +12,7 @@ import { HomeScreen } from "./screens/home/HomeScreen";
 import { ConnectionSheet } from "./screens/connection/ConnectionSheet";
 import { AchievementToast } from "./shell/AchievementToast";
 import { FriendsToast } from "./shell/FriendsToast";
+import { DoctorToast } from "./shell/DoctorToast";
 import { JoinDialog } from "./screens/join/JoinDialog";
 import { UpdateDialog, UpdatedToast } from "./shell/Update";
 import { WorldSettingsSheet } from "./screens/world/WorldSettingsSheet";
@@ -173,6 +174,7 @@ export default function App() {
         <UpdateDialog />
         <UpdatedToast />
         <FriendsToast />
+        <DoctorToast />
         <AchievementToast />
         <AccountCelebration />
         <Welcome />

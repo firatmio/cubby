@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::doctor::files::Move;
 use crate::error::{AppError, AppResult};
 use crate::hash::{HashAlgo, hash_bytes};
 use crate::loaders::{self, LoaderKind};
@@ -626,13 +627,18 @@ where
         shared,
     );
 
-    for f in &ops.disable {
-        std::fs::create_dir_all(&disabled_dir)?;
-        std::fs::rename(mods.join(f), disabled_dir.join(f))?;
-    }
-    for f in &ops.enable {
-        std::fs::rename(disabled_dir.join(f), mods.join(f))?;
-    }
+    // Günlüklü: arada kesilirse açılışta tamamlanır.
+    let moves: Vec<Move> = ops
+        .disable
+        .iter()
+        .map(|f| Move::new(mods.join(f), disabled_dir.join(f)))
+        .chain(
+            ops.enable
+                .iter()
+                .map(|f| Move::new(disabled_dir.join(f), mods.join(f))),
+        )
+        .collect();
+    crate::doctor::files::apply(&moves)?;
     for f in &ops.remove {
         for p in [mods.join(f), disabled_dir.join(f)] {
             if p.exists() {
@@ -704,22 +710,28 @@ pub fn own_mods(mods: &Path) -> Vec<String> {
     out
 }
 
+/// Kendi modlarını kenara almanın taşımaları (aynı adlı eski bir kopyanın üstüne yazılmaz).
+fn stash_moves(mods: &Path) -> Vec<Move> {
+    let dir = mods.join(OWN_DIR);
+    own_mods(mods)
+        .into_iter()
+        .map(|n| {
+            let mut dest = dir.join(&n);
+            let mut i = 2;
+            while dest.exists() {
+                dest = dir.join(format!("{i}-{n}"));
+                i += 1;
+            }
+            Move::new(mods.join(&n), dest)
+        })
+        .collect()
+}
+
 /// Oyuncunun kendi modlarını `mods/_kendi-modlarim`'a taşır; dönen: kaç dosya.
 pub fn stash_own(mods: &Path) -> AppResult<usize> {
-    let names = own_mods(mods);
-    let dir = mods.join(OWN_DIR);
-    for n in &names {
-        std::fs::create_dir_all(&dir)?;
-        let mut dest = dir.join(n);
-        // Aynı adlı eski bir kopya varsa üzerine yazılmaz.
-        let mut i = 2;
-        while dest.exists() {
-            dest = dir.join(format!("{i}-{n}"));
-            i += 1;
-        }
-        std::fs::rename(mods.join(n), dest)?;
-    }
-    Ok(names.len())
+    let moves = stash_moves(mods);
+    crate::doctor::files::apply(&moves)?;
+    Ok(moves.len())
 }
 
 /// Kenara almayı Cubby kendisi yaptı (oyun bitince geri koyacak); oyuncunun Ayarlar'dan elle
@@ -727,60 +739,67 @@ pub fn stash_own(mods: &Path) -> AppResult<usize> {
 const AUTO_MARK: &str = ".cubby-auto";
 
 /// Modlu dünya açılmadan: oyuncunun kendi modları kenara, oyun bitince [`hand_back`] geri koyar.
-pub fn stash_own_auto(mods: &Path) -> AppResult<usize> {
-    let n = stash_own(mods)?;
-    if n > 0 {
+pub fn stash_own_auto(mods: &Path) -> AppResult<Vec<Move>> {
+    let moves = stash_moves(mods);
+    crate::doctor::files::apply(&moves)?;
+    if !moves.is_empty() {
         std::fs::write(mods.join(OWN_DIR).join(AUTO_MARK), b"")?;
     }
-    Ok(n)
+    Ok(moves)
+}
+
+fn restore_moves(mods: &Path) -> Vec<Move> {
+    let dir = mods.join(OWN_DIR);
+    std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_file() && !e.file_name().to_string_lossy().starts_with('.'))
+        .filter(|e| !mods.join(e.file_name()).exists())
+        .map(|e| Move::new(e.path(), mods.join(e.file_name())))
+        .collect()
+}
+
+fn restore_all(mods: &Path) -> AppResult<Vec<Move>> {
+    let moves = restore_moves(mods);
+    crate::doctor::files::apply(&moves)?;
+    let dir = mods.join(OWN_DIR);
+    let _ = std::fs::remove_file(dir.join(AUTO_MARK));
+    let _ = std::fs::remove_dir(&dir);
+    Ok(moves)
 }
 
 /// Kenara alınanları geri koyar (aynı adlı bir dosya varsa o kalır); dönen: kaç dosya.
 pub fn restore_own(mods: &Path) -> AppResult<usize> {
-    let dir = mods.join(OWN_DIR);
-    let mut moved = 0;
-    for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-        let name = e.file_name();
-        if name.to_string_lossy().starts_with('.') {
-            continue;
-        }
-        let dest = mods.join(&name);
-        if e.path().is_file() && !dest.exists() {
-            std::fs::rename(e.path(), dest)?;
-            moved += 1;
-        }
-    }
-    let _ = std::fs::remove_file(dir.join(AUTO_MARK));
-    let _ = std::fs::remove_dir(&dir);
-    Ok(moved)
+    restore_all(mods).map(|m| m.len())
 }
 
 /// Cubby'nin oyunu bitince TLauncher'ın ortak `mods` klasörü oyuncunun kendi hâline döner:
 /// Cubby'nin koyduğu dosyalar `_disabled`'a (sonraki açılışta eşitleme geri getirir), Cubby'nin
 /// kendiliğinden kenara aldıkları yerine. Oyuncu kendi profiliyle oynarken bir şey çakışmaz.
-/// Dönen: (kenara alınan Cubby dosyası, geri konan kendi modu).
-pub fn hand_back(mods: &Path) -> AppResult<(usize, usize)> {
+/// Dönen: (kenara alınan Cubby dosyaları, geri konan kendi modları).
+pub fn hand_back(mods: &Path) -> AppResult<(Vec<Move>, Vec<Move>)> {
     let record = load_record(mods);
     let present = scan_dir(mods);
     let disabled_dir = mods.join(DISABLED_DIR);
-    let mut off = 0;
+    let mut off = Vec::new();
     for m in &record.files {
         if present.get(&m.file) != Some(&m.sha1) {
             continue;
         }
         let dest = disabled_dir.join(&m.file);
-        std::fs::create_dir_all(&disabled_dir)?;
         if dest.exists() {
+            // Kenarda aynısı var: açıktaki kopya fazlalık.
             std::fs::remove_file(mods.join(&m.file))?;
         } else {
-            std::fs::rename(mods.join(&m.file), dest)?;
+            off.push(Move::new(mods.join(&m.file), dest));
         }
-        off += 1;
     }
+    crate::doctor::files::apply(&off)?;
     let back = if mods.join(OWN_DIR).join(AUTO_MARK).exists() {
-        restore_own(mods)?
+        restore_all(mods)?
     } else {
-        0
+        Vec::new()
     };
     Ok((off, back))
 }
@@ -796,6 +815,41 @@ pub fn needs_hand_back(mods: &Path) -> bool {
         .files
         .iter()
         .any(|m| present.get(&m.file) == Some(&m.sha1))
+}
+
+/// Jar'ın Fabric/Quilt mod kimliği (çöküş metnindeki kimliği dosyaya eşlemek için).
+pub fn mod_id(jar: &Path) -> Option<String> {
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(jar).ok()?).ok()?;
+    let mut json = |name: &str| -> Option<Value> {
+        let entry = zip.by_name(name).ok()?;
+        let mut text = String::new();
+        entry.take(1024 * 1024).read_to_string(&mut text).ok()?;
+        serde_json::from_str(&text).ok()
+    };
+    if let Some(v) = json("fabric.mod.json") {
+        return v.get("id").and_then(Value::as_str).map(str::to_string);
+    }
+    json("quilt.mod.json")?
+        .pointer("/quilt_loader/id")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+}
+
+/// Kayıtta mı (Cubby'nin koyduğu dosya).
+pub fn is_cubby_file(mods: &Path, file: &str) -> bool {
+    load_record(mods).files.iter().any(|m| m.file == file)
+}
+
+/// Oyuncunun kendi modunu (çöküşe yol açan) `_kendi-modlarim`'a alır.
+pub fn set_aside(mods: &Path, files: &[String]) -> AppResult<Vec<Move>> {
+    let dir = mods.join(OWN_DIR);
+    let moves: Vec<Move> = files
+        .iter()
+        .filter(|f| mods.join(f).is_file())
+        .map(|f| Move::new(mods.join(f), dir.join(f)))
+        .collect();
+    crate::doctor::files::apply(&moves)?;
+    Ok(moves)
 }
 
 pub fn stashed_count(mods: &Path) -> usize {
@@ -1186,11 +1240,12 @@ mod tests {
         };
         put(mods.clone()).await;
         std::fs::write(mods.join("iris-benim.jar"), b"x").unwrap();
-        assert_eq!(stash_own_auto(&mods).unwrap(), 1);
+        assert_eq!(stash_own_auto(&mods).unwrap().len(), 1);
         assert!(needs_hand_back(&mods));
         assert_eq!(stashed_count(&mods), 1, "işaret dosyası sayılmaz");
 
-        assert_eq!(hand_back(&mods).unwrap(), (1, 1));
+        let (off, back) = hand_back(&mods).unwrap();
+        assert_eq!((off.len(), back.len()), (1, 1));
         assert!(mods.join("iris-benim.jar").is_file(), "kendi modu yerinde");
         assert!(!mods.join("cubby.jar").exists(), "Cubby'ninki kenarda");
         assert!(!mods.join(AUTO_MARK).exists() && !mods.join(OWN_DIR).exists());
@@ -1199,7 +1254,8 @@ mod tests {
         // Elle kenara alınanlar (işaretsiz) oyun bitince geri gelmez.
         std::fs::write(mods.join("sodium-benim.jar"), b"y").unwrap();
         stash_own(&mods).unwrap();
-        assert_eq!(hand_back(&mods).unwrap(), (0, 0));
+        let (off, back) = hand_back(&mods).unwrap();
+        assert!(off.is_empty() && back.is_empty());
         assert!(!mods.join("sodium-benim.jar").exists());
         restore_own(&mods).unwrap();
 

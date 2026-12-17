@@ -408,11 +408,20 @@ impl ServerManager {
             h.set_status(app, ServerStatus::Stopped);
             return Ok(());
         }
-        // Dünya başka bir sunucuda açıksa Minecraft kilidi alamayıp hemen kapanır; nedenini söyle.
-        if world_in_use(&spec.cwd) {
+        // Dünya başka bir sunucuda açıksa Minecraft kilidi alamayıp hemen kapanır.
+        // Önceki bir Cubby'den arkada kalmış sunucuysa kontrolcü kapatır, sonra devam edilir.
+        if world_in_use(&spec.cwd) && {
+            let (a, cwd) = (app.clone(), spec.cwd.clone());
+            let stopped = tauri::async_runtime::spawn_blocking(move || {
+                crate::doctor::servers::stop_orphan_at(&a, &cwd)
+            })
+            .await
+            .unwrap_or(false);
+            !stopped || world_in_use(&spec.cwd)
+        } {
             let e = AppError::msg(tx!(
-                "Bu dünya zaten başka bir sunucuda açık (önceki bir Cubby'den kalmış olabilir). O sunucuyu kapatıp tekrar dene; bulamazsan bilgisayarı yeniden başlatmak da olur.",
-                "This world is already open in another server (maybe left over from an earlier Cubby). Close that server and try again; restarting your computer also works."
+                "Bu dünya şu an başka bir programda açık; o kapanınca tekrar dene.",
+                "This world is open in another program right now; try again once it closes."
             ));
             h.push_log(app, LogStream::System, e.to_string());
             h.set_status(app, ServerStatus::Stopped);

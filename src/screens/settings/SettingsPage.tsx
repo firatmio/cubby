@@ -17,6 +17,7 @@ import { SettingBlock, SettingList, SettingRow } from "../../ui/SettingRow";
 import { useProfile } from "../../store/profileStore";
 import { AccountCard } from "./AccountCard";
 import { DevicesCard, ProfileCard } from "./ProfileCard";
+import { DoctorCard } from "./DoctorCard";
 import { UpdateCard } from "./UpdateCard";
 import styles from "../instance/sections.module.css";
 import own from "./SettingsPage.module.css";
@@ -399,7 +400,12 @@ export function SettingsPage() {
 
           {current === "updates" && <UpdateCard settings={view.settings} save={save} />}
 
-          {current === "about" && <About />}
+          {current === "about" && (
+            <>
+              <DoctorCard />
+              <About />
+            </>
+          )}
 
           {error && <p className={styles.error}>{error}</p>}
         </div>

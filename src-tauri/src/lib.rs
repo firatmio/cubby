@@ -15,6 +15,7 @@ mod content;
 mod content_cmds;
 mod covers;
 mod credits;
+mod doctor;
 mod download;
 mod error;
 mod friends;
@@ -244,7 +245,7 @@ pub fn run() {
                 sessions::install(app.handle());
                 app.manage(updates::Updates::default());
                 updates::spawn(app.handle());
-                client_cmds::hand_back_on_start(app.handle());
+                doctor::install(app.handle());
 
                 // Uygulamalar arası doğrudan bağlantı: host olarak dinle, katılınan dünyaları aç.
                 let p2p = tauri::async_runtime::block_on(P2p::bind(&data))?;
@@ -417,6 +418,9 @@ pub fn run() {
             world_cmds::set_offline_mode,
             world_cmds::ban_player,
             client_cmds::stash_own_mods,
+            doctor::doctor_check,
+            doctor::doctor_fixes,
+            doctor::doctor_undo,
             client_cmds::restore_own_mods,
             world_cmds::unban_player,
             world_cmds::unbind_name,

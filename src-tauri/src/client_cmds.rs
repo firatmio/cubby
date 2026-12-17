@@ -317,6 +317,7 @@ pub async fn prepare_client(
                 &icon,
                 server_entry,
             )?;
+            crate::doctor::crash::prepared(&game.join("mods"));
             return Ok((Launcher::Prism, game.join("mods"), false, id));
         }
         Target::Mc { mc, launcher } => (mc, launcher),
@@ -331,6 +332,7 @@ pub async fn prepare_client(
         server_entry.map(|(ip, _)| ip),
     )?;
     let (game_dir, mods_dir) = client::targets(&mc, launcher, dir);
+    crate::doctor::crash::prepared(&mods_dir);
     if launcher == Launcher::Official {
         client::prepare_game_dir(&mc, &game_dir)?;
     }
@@ -499,7 +501,7 @@ pub async fn prepare_plain_cubby(
         return None;
     }
     // TLauncher'ın ortak klasöründeki kendi modları sorun değil: oyun açılmadan kenara alınır,
-    // bitince geri konur (`launch_tlauncher`, `watch_tlauncher_game`).
+    // bitince geri konur (`launch_tlauncher`, `doctor::crash::watch_game`).
     let r = async {
         let files = companion::install::files(app, mc_version, false).await?;
         let lv = companion::install::fabric_loader(app, mc_version).await?;
@@ -574,14 +576,14 @@ fn launch_tlauncher(app: &AppHandle, pick: String, mc_version: &str) -> LaunchRe
                 (client::own_mods(&mods), 0)
             } else {
                 match client::stash_own_auto(&mods) {
-                    Ok(n) => {
+                    Ok(moves) => {
+                        let n = moves.len();
                         if n > 0 {
                             crate::companion::log(
                                 app,
                                 &format!("TLauncher: kendi {n} mod kenara alındı"),
                             );
                         }
-                        watch_tlauncher_game(app, mods);
                         (Vec::new(), n)
                     }
                     Err(e) => {
@@ -608,71 +610,6 @@ fn launch_tlauncher(app: &AppHandle, pick: String, mc_version: &str) -> LaunchRe
     }
 }
 
-static WATCHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// TLauncher'la açılan modlu dünya: oyun kapanınca ortak `mods` oyuncunun hâline döner
-/// ([`client::hand_back`]); oyuncu kendi profiliyle oynarken Cubby'nin modları çakışmaz, kenara
-/// alınan kendi modları yerinde olur. Oyun hiç açılmadan TLauncher kapatılırsa da geri verilir.
-fn watch_tlauncher_game(app: &AppHandle, mods: PathBuf) {
-    use std::sync::atomic::Ordering;
-    use std::time::{Duration, Instant};
-    if WATCHING.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let start = Instant::now();
-        let mut seen = false;
-        loop {
-            std::thread::sleep(Duration::from_secs(5));
-            if crate::join::client::minecraft_running() {
-                seen = true;
-            } else if seen || (start.elapsed() > Duration::from_secs(120) && !tlauncher::running())
-            {
-                break;
-            }
-        }
-        // Oyunun dosyaları bırakması için kısa bir bekleme.
-        std::thread::sleep(Duration::from_secs(3));
-        hand_back(&app, &mods);
-        WATCHING.store(false, Ordering::SeqCst);
-    });
-}
-
-fn hand_back(app: &AppHandle, mods: &Path) {
-    match client::hand_back(mods) {
-        Ok((0, 0)) => {}
-        Ok((off, back)) => companion::log(
-            app,
-            &format!(
-                "TLauncher: oyun bitti, Cubby'nin {off} dosyası kenara, kendi {back} mod geri"
-            ),
-        ),
-        Err(e) => companion::log(
-            app,
-            &format!("TLauncher: mods klasörü geri verilemedi: {e}"),
-        ),
-    }
-}
-
-/// Açılışta: Cubby oyun sürerken kapandıysa TLauncher'ın klasörü geri verilmemiş olabilir.
-pub fn hand_back_on_start(app: &AppHandle) {
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let Ok(Target::Mc {
-            mc,
-            launcher: Launcher::TLauncher,
-        }) = target(&app)
-        else {
-            return;
-        };
-        let mods = mc.join("mods");
-        if client::needs_hand_back(&mods) && !crate::join::client::minecraft_running() {
-            hand_back(&app, &mods);
-        }
-    });
-}
-
 /// Launcher'ı açar ve sonucu döner. Prism'de oyun Prism'in komutuyla doğrudan dünyada açılır.
 pub fn launch_now(
     app: &AppHandle,
@@ -680,10 +617,15 @@ pub fn launch_now(
     pick: String,
     mc_version: &str,
 ) -> LaunchResult {
-    LaunchResult {
+    let result = LaunchResult {
         companion: companion::take_skip(app),
         ..open_game(app, launcher, pick, mc_version)
+    };
+    // Oyun kapanınca kontrolcü nedenine bakar (TLauncher'da klasörü de geri verir).
+    if result.opened {
+        crate::doctor::crash::watch_game(app, launcher);
     }
+    result
 }
 
 fn open_game(app: &AppHandle, launcher: Launcher, pick: String, mc_version: &str) -> LaunchResult {

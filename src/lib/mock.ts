@@ -31,6 +31,16 @@ function emit(event: string, payload: unknown) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+let doctorFixes: { id: string; at: number; title: string; undo: { kind: string; id?: string }; undone: boolean }[] = [
+  {
+    id: "fix-old",
+    at: Date.now() - 3 * 3600_000,
+    title: "Oyun Iris yüzünden kapandı; o modu bu dünya için kenara aldım. Tekrar Oyna'ya bas.",
+    undo: { kind: "moves" },
+    undone: false,
+  },
+];
+
 const JAVAS: JavaInfo[] = [
   { path: "C:\\Program Files\\Java\\jdk-27\\bin\\java.exe", major: 27, version: "27", managed: false },
   {
@@ -1509,6 +1519,24 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       emit("server://players", { id: args.id, players: players[args.id] });
       return accessView(args.id);
     }
+    case "doctor_fixes":
+      return doctorFixes;
+    case "doctor_check": {
+      await sleep(700);
+      const fix = {
+        id: `fix-${Date.now()}`,
+        at: Date.now(),
+        title: "Önceki Cubby'den açık kalan \"Yaz Kampı\" sunucusunu kapattım.",
+        undo: { kind: "startServer", id: "demo" },
+        undone: false,
+      };
+      doctorFixes = [fix, ...doctorFixes];
+      emit("doctor://fixed", { text: fix.title, fix });
+      return { fixed: [fix], fixes: doctorFixes };
+    }
+    case "doctor_undo":
+      doctorFixes = doctorFixes.map((f) => (f.id === args.id ? { ...f, undone: true } : f));
+      return doctorFixes;
     case "stash_own_mods":
       stashedOwn += 3;
       return 3;
