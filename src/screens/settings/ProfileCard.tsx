@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Globe, Laptop, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ExternalLink, Globe, Laptop, Link2, LogOut, Pencil, Plus, Trash2, X } from "lucide-react";
 import { locale, useT } from "../../i18n";
 import { api, errorMessage, openExternal, type ProfileDevice, type ProfileView, type WebLoginFrom } from "../../lib/api";
 import { relativeTime } from "../../lib/format";
@@ -19,28 +19,14 @@ import { useHandleCheck } from "../../shell/useHandleCheck";
 import sections from "../instance/sections.module.css";
 import styles from "./ProfileCard.module.css";
 
-type Confirm = { kind: "device"; device: ProfileDevice } | { kind: "delete" };
+type Confirm = { kind: "device"; device: ProfileDevice } | { kind: "delete" } | { kind: "signOut" };
 
-/** Ayarlar › Cubby hesabı: profil, avatar, cihazlar. */
-export function ProfileCard() {
-  const all = useT();
-  const t = all.profile;
-  const common = all.common;
-  const state = useProfile((s) => s.state);
+/** Hesap kartlarının ortak işi: istek, meşgul, hata ve not. */
+function useProfileRun() {
   const applyView = useProfile((s) => s.apply);
-  const openWelcome = useProfile((s) => s.openWelcome);
-  const [editing, setEditing] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [approving, setApproving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
-
-  useEffect(() => {
-    useProfile.getState().load(true).catch((e) => setError(errorMessage(e)));
-  }, []);
-
   const run = async (f: () => Promise<ProfileView>, after?: (v: ProfileView) => void) => {
     setBusy(true);
     setError(null);
@@ -57,6 +43,23 @@ export function ProfileCard() {
       setBusy(false);
     }
   };
+  return { busy, setBusy, error, setError, note, setNote, run };
+}
+
+/** Ayarlar › Hesap: profil, avatar, web hesabı, çıkış. Cihazlar kendi sekmesinde (`DevicesCard`). */
+export function ProfileCard() {
+  const all = useT();
+  const t = all.profile;
+  const state = useProfile((s) => s.state);
+  const openWelcome = useProfile((s) => s.openWelcome);
+  const [editing, setEditing] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const { busy, setBusy, error, setError, note, setNote, run } = useProfileRun();
+
+  useEffect(() => {
+    useProfile.getState().load(true).catch((e) => setError(errorMessage(e)));
+  }, [setError]);
 
   const account = state?.account ?? null;
 
@@ -112,11 +115,9 @@ export function ProfileCard() {
       <div className={styles.rows}>
         <SettingBlock>
           <SettingRow label={t.webTitle} help={account.hasLogin ? t.webManageText : t.webConvertText}>
-            {!approving && (
-              <Button size="sm" variant="ghost" icon={Globe} disabled={busy || !!state?.offline} onClick={() => setApproving(true)}>
-                {t.webApprove}
-              </Button>
-            )}
+            <Button size="sm" variant="ghost" icon={Globe} disabled={busy || !!state?.offline} onClick={() => setApproving(true)}>
+              {t.webApprove}
+            </Button>
             {account.hasLogin ? (
               <Button size="sm" icon={ExternalLink} onClick={() => state?.web && openExternal(`${state.web}/account`)}>
                 {t.webManage}
@@ -127,31 +128,6 @@ export function ProfileCard() {
               </Button>
             )}
           </SettingRow>
-          {approving && (
-            <ApproveWeb
-              busy={busy}
-              onCancel={() => setApproving(false)}
-              onRefuse={() => {
-                setApproving(false);
-                setError(null);
-                setNote(t.webRefused);
-              }}
-              onApprove={async (code) => {
-                setBusy(true);
-                setError(null);
-                setNote(null);
-                try {
-                  const handle = await api.webloginApprove(code);
-                  setNote(t.webApproved(handle));
-                  setApproving(false);
-                } catch (e) {
-                  setError(errorMessage(e));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            />
-          )}
         </SettingBlock>
 
         <SettingBlock>
@@ -169,15 +145,82 @@ export function ProfileCard() {
             />
           </SettingRow>
         </SettingBlock>
+      </div>
 
+      {note && <p className={sections.ok}>{note}</p>}
+      {error && <p className={sections.error}>{error}</p>}
+
+      <div className={styles.danger}>
+        <Button size="sm" variant="ghost" icon={LogOut} disabled={busy} className={styles.signOut} onClick={() => setConfirm({ kind: "signOut" })}>
+          {t.signOut}
+        </Button>
+        <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => setConfirm({ kind: "delete" })}>
+          {t.deleteAccount}
+        </Button>
+      </div>
+
+      {approving && (
+        <Dialog title={t.webApprove} onClose={() => !busy && setApproving(false)}>
+          <ApproveWeb
+            busy={busy}
+            onCancel={() => setApproving(false)}
+            onRefuse={() => {
+              setApproving(false);
+              setError(null);
+              setNote(t.webRefused);
+            }}
+            onApprove={async (code) => {
+              setBusy(true);
+              setError(null);
+              setNote(null);
+              try {
+                const handle = await api.webloginApprove(code);
+                setNote(t.webApproved(handle));
+                setApproving(false);
+              } catch (e) {
+                setError(errorMessage(e));
+                setApproving(false);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </Dialog>
+      )}
+
+      {confirm && <ConfirmDialog confirm={confirm} busy={busy} run={run} onClose={() => setConfirm(null)} />}
+    </Card>
+  );
+}
+
+/** Ayarlar › Cihazlar: hesabın açık olduğu bilgisayarlar; ekleme, ad değiştirme, çıkarma. */
+export function DevicesCard() {
+  const t = useT().profile;
+  const state = useProfile((s) => s.state);
+  const [adding, setAdding] = useState(false);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const { busy, error, setError, note, setNote, run } = useProfileRun();
+
+  useEffect(() => {
+    useProfile.getState().load(true).catch((e) => setError(errorMessage(e)));
+  }, [setError]);
+
+  if (!state?.account) return null;
+
+  return (
+    <Card
+      title={t.devices}
+      description={t.cardTextDevice}
+      actions={
+        !adding && (
+          <Button size="sm" variant="ghost" icon={Plus} disabled={!!state.offline} onClick={() => setAdding(true)}>
+            {t.addDevice}
+          </Button>
+        )
+      }
+    >
+      <div className={styles.rows}>
         <SettingBlock>
-          <SettingRow label={t.devices} help={t.cardTextDevice}>
-            {!adding && (
-              <Button size="sm" variant="ghost" icon={Plus} onClick={() => setAdding(true)}>
-                {t.addDevice}
-              </Button>
-            )}
-          </SettingRow>
           {adding && (
             <AddDevice
               busy={busy}
@@ -195,61 +238,112 @@ export function ProfileCard() {
             />
           )}
           <ul className={styles.devices}>
-            {(state?.devices ?? []).map((d) => (
+            {state.devices.map((d) => (
               <DeviceRow
                 key={d.key}
                 device={d}
                 busy={busy}
                 onRename={(label) => run(() => api.deviceRename(d.key, label))}
-                onRemove={() => setConfirm({ kind: "device", device: d })}
+                onRemove={() => setConfirm(d.self ? { kind: "signOut" } : { kind: "device", device: d })}
               />
             ))}
           </ul>
         </SettingBlock>
       </div>
-
+      {state.offline && <p className={sections.dim}>{t.offline}</p>}
       {note && <p className={sections.ok}>{note}</p>}
       {error && <p className={sections.error}>{error}</p>}
-
-      <div className={styles.danger}>
-        <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} onClick={() => setConfirm({ kind: "delete" })}>
-          {t.deleteAccount}
-        </Button>
-      </div>
-
-      {confirm && (
-        <Dialog
-          title={
-            confirm.kind === "delete"
-              ? t.deleteTitle
-              : confirm.device.self
-                ? t.removeSelfTitle
-                : t.removeTitle(confirm.device.label)
-          }
-          onClose={() => setConfirm(null)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setConfirm(null)}>
-                {common.cancel}
-              </Button>
-              <Button
-                variant="danger"
-                loading={busy}
-                onClick={async () => {
-                  const c = confirm;
-                  await run(() => (c.kind === "delete" ? api.profileDelete() : api.deviceRemove(c.device.key)));
-                  setConfirm(null);
-                }}
-              >
-                {confirm.kind === "delete" ? t.deleteAccount : t.removeDevice}
-              </Button>
-            </>
-          }
-        >
-          <p>{confirm.kind === "delete" ? t.deleteText : confirm.device.self ? t.removeSelfText : t.removeText}</p>
-        </Dialog>
-      )}
+      {confirm && <ConfirmDialog confirm={confirm} busy={busy} run={run} onClose={() => setConfirm(null)} />}
     </Card>
+  );
+}
+
+/**
+ * Onay pencereleri: başka cihazı çıkarmak, hesabı silmek, bu bilgisayardan çıkış. Çıkış, bu cihazı
+ * hesaptan çıkarmaktır; profil başka cihazda ya da web girişinde yaşamıyorsa sunucu izin vermez,
+ * o zaman önce web hesabına çevirmesi önerilir.
+ */
+function ConfirmDialog({
+  confirm,
+  busy,
+  run,
+  onClose,
+}: {
+  confirm: Confirm;
+  busy: boolean;
+  run: (f: () => Promise<ProfileView>) => Promise<boolean>;
+  onClose: () => void;
+}) {
+  const all = useT();
+  const t = all.profile;
+  const state = useProfile((s) => s.state);
+  const openWelcome = useProfile((s) => s.openWelcome);
+  const self = state?.devices.find((d) => d.self);
+  const canLeave = !!state?.account?.hasLogin || (state?.devices.length ?? 0) > 1;
+
+  if (confirm.kind === "signOut" && !canLeave) {
+    return (
+      <Dialog
+        title={t.signOutStuckTitle}
+        onClose={onClose}
+        actions={
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              {all.common.cancel}
+            </Button>
+            <Button
+              variant="primary"
+              icon={Link2}
+              disabled={!!state?.offline}
+              onClick={() => {
+                onClose();
+                openWelcome("link");
+              }}
+            >
+              {t.webConvert}
+            </Button>
+          </>
+        }
+      >
+        <p>{t.signOutStuckText}</p>
+      </Dialog>
+    );
+  }
+
+  const title =
+    confirm.kind === "delete" ? t.deleteTitle : confirm.kind === "signOut" ? t.signOutTitle : t.removeTitle(confirm.device.label);
+  const text = confirm.kind === "delete" ? t.deleteText : confirm.kind === "signOut" ? t.signOutText : t.removeText;
+  const label = confirm.kind === "delete" ? t.deleteAccount : confirm.kind === "signOut" ? t.signOut : t.removeDevice;
+  return (
+    <Dialog
+      title={title}
+      onClose={onClose}
+      actions={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {all.common.cancel}
+          </Button>
+          <Button
+            variant="danger"
+            loading={busy}
+            disabled={confirm.kind === "signOut" && !self}
+            onClick={async () => {
+              const c = confirm;
+              await run(() =>
+                c.kind === "delete"
+                  ? api.profileDelete()
+                  : api.deviceRemove(c.kind === "signOut" ? (self?.key ?? "") : c.device.key),
+              );
+              onClose();
+            }}
+          >
+            {label}
+          </Button>
+        </>
+      }
+    >
+      <p>{text}</p>
+    </Dialog>
   );
 }
 
@@ -363,7 +457,14 @@ function DeviceRow({
       {!renaming && (
         <div className={styles.deviceActions}>
           <IconButton icon={Pencil} label={t.rename} size="sm" variant="ghost" disabled={busy} onClick={() => setRenaming(true)} />
-          <IconButton icon={Trash2} label={t.removeDevice} size="sm" variant="ghost" disabled={busy} onClick={onRemove} />
+          <IconButton
+            icon={device.self ? LogOut : Trash2}
+            label={device.self ? t.signOut : t.removeDevice}
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={onRemove}
+          />
         </div>
       )}
     </li>
@@ -441,7 +542,7 @@ function ApproveWeb({
   if (from) {
     const where = place(from);
     return (
-      <div className={styles.add}>
+      <div className={styles.approve}>
         <div className={styles.warn} role="alert">
           <strong>{t.webWarnTitle}</strong>
           <p>{t.webWarnText}</p>
@@ -455,7 +556,7 @@ function ApproveWeb({
           </span>
         </div>
         <p className={sections.dim}>{t.webFromNote}</p>
-        <div className={sections.row}>
+        <div className={styles.approveActions}>
           <Button size="sm" variant="ghost" disabled={busy} onClick={onRefuse}>
             {t.webNotMine}
           </Button>
@@ -467,16 +568,16 @@ function ApproveWeb({
     );
   }
   return (
-    <div className={styles.add}>
+    <div className={styles.approve}>
       <p className={sections.dim}>{t.webApproveText}</p>
       <CodeInput initial="" onChange={setCode} onComplete={(c) => void check(c)} onEnter={() => void check(code)} disabled={busy || checking} />
       {error && <p className={styles.error}>{error}</p>}
-      <div className={sections.row}>
-        <Button size="sm" variant="primary" loading={checking} disabled={code.length !== 6} onClick={() => void check(code)}>
-          {t.webCheck}
-        </Button>
+      <div className={styles.approveActions}>
         <Button size="sm" variant="ghost" disabled={busy || checking} onClick={onCancel}>
           {all.common.cancel}
+        </Button>
+        <Button size="sm" variant="primary" loading={checking} disabled={code.length !== 6} onClick={() => void check(code)}>
+          {t.webCheck}
         </Button>
       </div>
     </div>

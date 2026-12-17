@@ -36,7 +36,7 @@ export type View = "home" | "setup";
 export type Page = "play" | "discover" | "friends" | "achievements" | "store" | "settings" | "profile";
 
 /** Ayarlar sayfasının bölümleri. */
-export type SettingsSection = "account" | "friends" | "minecraft" | "appearance" | "updates" | "about";
+export type SettingsSection = "account" | "devices" | "friends" | "minecraft" | "appearance" | "updates" | "about";
 
 /** Keşfet'in sekmeleri: içerik türleri. */
 export type DiscoverTab = ContentKind;

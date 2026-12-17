@@ -125,9 +125,33 @@
   border-radius: var(--radius);
 }
 
-.danger {
+/* Altta: solda çıkış (sık), sağda silme (seyrek, sönük). */
+/* Webe giriş onayı penceresinin içi. */
+.approve {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.approveActions {
   display: flex;
   justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.danger {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.danger button.signOut {
+  color: var(--text-2);
+}
+
+.danger button.signOut:hover:not(:disabled) {
+  color: var(--text);
 }
 
 .danger button {

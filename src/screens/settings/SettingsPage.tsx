@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, ExternalLink, FolderOpen, Info, Palette, Pickaxe, RotateCcw, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Download, ExternalLink, FolderOpen, Info, Laptop, Palette, Pickaxe, RotateCcw, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { settingFrom, useMotion, type MotionSetting } from "../../lib/perf";
 import { api, errorMessage, openExternal, pickExe, pickFolder, type AppSettings, type Launcher, type SettingsView } from "../../lib/api";
@@ -16,7 +16,7 @@ import { CubbyLogo } from "../../ui/CubbyLogo";
 import { SettingBlock, SettingList, SettingRow } from "../../ui/SettingRow";
 import { useProfile } from "../../store/profileStore";
 import { AccountCard } from "./AccountCard";
-import { ProfileCard } from "./ProfileCard";
+import { DevicesCard, ProfileCard } from "./ProfileCard";
 import { UpdateCard } from "./UpdateCard";
 import styles from "../instance/sections.module.css";
 import own from "./SettingsPage.module.css";
@@ -197,6 +197,7 @@ const CONTACT = "firattunaarslan@gmail.com";
 
 const ICONS: Record<SettingsSection, LucideIcon> = {
   account: UserRound,
+  devices: Laptop,
   friends: Users,
   minecraft: Pickaxe,
   appearance: Palette,
@@ -287,8 +288,15 @@ export function SettingsPage() {
     }
   };
 
-  const sections: SettingsSection[] = ["account", ...(hasAccount ? (["friends"] as const) : []), "minecraft", "appearance", "updates", "about"];
-  // Hesap silinince Arkadaşlar bölümü kalkar.
+  const sections: SettingsSection[] = [
+    "account",
+    ...(hasAccount ? (["devices", "friends"] as const) : []),
+    "minecraft",
+    "appearance",
+    "updates",
+    "about",
+  ];
+  // Hesap silinince (ya da çıkış yapılınca) Cihazlar ve Arkadaşlar bölümleri kalkar.
   const current = sections.includes(section) ? section : "account";
 
   const aside = sections.map((id) => {
@@ -312,6 +320,7 @@ export function SettingsPage() {
       {view && (
         <div className={styles.stack} key={current}>
           {current === "account" && <ProfileCard />}
+          {current === "devices" && <DevicesCard />}
 
           {current === "friends" && (
             <Card title={t.friends.settingsTitle}>
