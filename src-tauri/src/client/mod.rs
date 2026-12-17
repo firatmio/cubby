@@ -722,19 +722,80 @@ pub fn stash_own(mods: &Path) -> AppResult<usize> {
     Ok(names.len())
 }
 
+/// Kenara almayı Cubby kendisi yaptı (oyun bitince geri koyacak); oyuncunun Ayarlar'dan elle
+/// kenara aldıkları bu işaret olmadan durur.
+const AUTO_MARK: &str = ".cubby-auto";
+
+/// Modlu dünya açılmadan: oyuncunun kendi modları kenara, oyun bitince [`hand_back`] geri koyar.
+pub fn stash_own_auto(mods: &Path) -> AppResult<usize> {
+    let n = stash_own(mods)?;
+    if n > 0 {
+        std::fs::write(mods.join(OWN_DIR).join(AUTO_MARK), b"")?;
+    }
+    Ok(n)
+}
+
 /// Kenara alınanları geri koyar (aynı adlı bir dosya varsa o kalır); dönen: kaç dosya.
 pub fn restore_own(mods: &Path) -> AppResult<usize> {
     let dir = mods.join(OWN_DIR);
     let mut moved = 0;
     for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-        let dest = mods.join(e.file_name());
+        let name = e.file_name();
+        if name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let dest = mods.join(&name);
         if e.path().is_file() && !dest.exists() {
             std::fs::rename(e.path(), dest)?;
             moved += 1;
         }
     }
+    let _ = std::fs::remove_file(dir.join(AUTO_MARK));
     let _ = std::fs::remove_dir(&dir);
     Ok(moved)
+}
+
+/// Cubby'nin oyunu bitince TLauncher'ın ortak `mods` klasörü oyuncunun kendi hâline döner:
+/// Cubby'nin koyduğu dosyalar `_disabled`'a (sonraki açılışta eşitleme geri getirir), Cubby'nin
+/// kendiliğinden kenara aldıkları yerine. Oyuncu kendi profiliyle oynarken bir şey çakışmaz.
+/// Dönen: (kenara alınan Cubby dosyası, geri konan kendi modu).
+pub fn hand_back(mods: &Path) -> AppResult<(usize, usize)> {
+    let record = load_record(mods);
+    let present = scan_dir(mods);
+    let disabled_dir = mods.join(DISABLED_DIR);
+    let mut off = 0;
+    for m in &record.files {
+        if present.get(&m.file) != Some(&m.sha1) {
+            continue;
+        }
+        let dest = disabled_dir.join(&m.file);
+        std::fs::create_dir_all(&disabled_dir)?;
+        if dest.exists() {
+            std::fs::remove_file(mods.join(&m.file))?;
+        } else {
+            std::fs::rename(mods.join(&m.file), dest)?;
+        }
+        off += 1;
+    }
+    let back = if mods.join(OWN_DIR).join(AUTO_MARK).exists() {
+        restore_own(mods)?
+    } else {
+        0
+    };
+    Ok((off, back))
+}
+
+/// Geri verilecek bir şey var mı (Cubby dosyası açıkta ya da kendiliğinden kenara alınmış mod).
+pub fn needs_hand_back(mods: &Path) -> bool {
+    if mods.join(OWN_DIR).join(AUTO_MARK).exists() {
+        return true;
+    }
+    let record = load_record(mods);
+    let present = scan_dir(mods);
+    record
+        .files
+        .iter()
+        .any(|m| present.get(&m.file) == Some(&m.sha1))
 }
 
 pub fn stashed_count(mods: &Path) -> usize {
@@ -742,7 +803,7 @@ pub fn stashed_count(mods: &Path) -> usize {
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.path().is_file())
+        .filter(|e| e.path().is_file() && !e.file_name().to_string_lossy().starts_with('.'))
         .count()
 }
 
@@ -1098,6 +1159,54 @@ mod tests {
             mods.join("sodium-benim.jar").is_file() && mods.join("2-sodium-benim.jar").is_file()
         );
         assert_eq!(stashed_count(&mods), 0);
+    }
+
+    /// Oyun bitince klasör oyuncunun hâline döner; sonraki açılışta Cubby'ninkiler geri gelir.
+    #[tokio::test]
+    async fn hands_the_shared_folder_back() {
+        let mc = tmp("handback");
+        let mods = mc.join("mods");
+        let sha = hash_bytes(HashAlgo::Sha1, b"cubby");
+        let put = |mods: PathBuf| {
+            let sha = sha.clone();
+            async move {
+                sync(
+                    &mods,
+                    "W",
+                    &[w("cubby.jar", &sha)],
+                    true,
+                    |_, dest| async move {
+                        std::fs::write(dest, b"cubby")?;
+                        Ok(())
+                    },
+                )
+                .await
+                .unwrap()
+            }
+        };
+        put(mods.clone()).await;
+        std::fs::write(mods.join("iris-benim.jar"), b"x").unwrap();
+        assert_eq!(stash_own_auto(&mods).unwrap(), 1);
+        assert!(needs_hand_back(&mods));
+        assert_eq!(stashed_count(&mods), 1, "işaret dosyası sayılmaz");
+
+        assert_eq!(hand_back(&mods).unwrap(), (1, 1));
+        assert!(mods.join("iris-benim.jar").is_file(), "kendi modu yerinde");
+        assert!(!mods.join("cubby.jar").exists(), "Cubby'ninki kenarda");
+        assert!(!mods.join(AUTO_MARK).exists() && !mods.join(OWN_DIR).exists());
+        assert!(!needs_hand_back(&mods));
+
+        // Elle kenara alınanlar (işaretsiz) oyun bitince geri gelmez.
+        std::fs::write(mods.join("sodium-benim.jar"), b"y").unwrap();
+        stash_own(&mods).unwrap();
+        assert_eq!(hand_back(&mods).unwrap(), (0, 0));
+        assert!(!mods.join("sodium-benim.jar").exists());
+        restore_own(&mods).unwrap();
+
+        // Sonraki açılış: eşitleme Cubby'ninkini geri açar.
+        let r = put(mods.clone()).await;
+        assert_eq!(r.added, 0);
+        assert!(mods.join("cubby.jar").is_file());
     }
 
     #[test]

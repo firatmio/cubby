@@ -244,6 +244,7 @@ pub fn run() {
                 sessions::install(app.handle());
                 app.manage(updates::Updates::default());
                 updates::spawn(app.handle());
+                client_cmds::hand_back_on_start(app.handle());
 
                 // Uygulamalar arası doğrudan bağlantı: host olarak dinle, katılınan dünyaları aç.
                 let p2p = tauri::async_runtime::block_on(P2p::bind(&data))?;
