@@ -137,7 +137,8 @@ public final class PlayerList {
 	private static void row(GuiGraphicsExtractor g, Row r, int x, int y, int w, boolean solo, Scoreboard board, @Nullable Objective objective) {
 		PlayerInfo info = r.info();
 		if (r.me()) {
-			Ui.rect(g, x - 4, y, w + 8, ROW_H - 2, 0, 0x14FFFFFF);
+			// Kafanın çevresinde her yanda 2 px.
+			Ui.rect(g, x - 2, y - 1, w + 4, ROW_H, 0, 0x14FFFFFF);
 		}
 		PlayerFaceExtractor.extractRenderState(g, info.getSkin(), x, y + 1, 16);
 		int right = x + w;
