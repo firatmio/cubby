@@ -57,7 +57,7 @@ public final class Skins {
 	 * UUID verir; başlatıcının hesap kimliği tutmaz. Bu yüzden karakterin sunucudaki kimliğine ve
 	 * oyuncu adına da bakılır.
 	 */
-	private static boolean isMe(Minecraft mc, GameProfile profile) {
+	static boolean isMe(Minecraft mc, GameProfile profile) {
 		if (mc.isLocalPlayer(profile.id())) {
 			return true;
 		}

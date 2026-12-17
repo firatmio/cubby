@@ -157,6 +157,19 @@ function nameColor(equipped: Equipped | undefined): string | undefined {
   return def && def.slot === "color" ? def.colors[0] : undefined;
 }
 
+/** İsim rengi kozmetiğinin bütün renkleri (geçişse sırayla). */
+function nameColors(equipped: Equipped | undefined): string[] {
+  const def = cosmeticOf(equipped?.color) as ColorDef | undefined;
+  return def && def.slot === "color" ? def.colors : [];
+}
+
+/** Oyundaki ad etiketi ve Tab için renk ve unvan (ikisi de yoksa null). */
+function plateOf(equipped: Equipped | undefined, lang: Lang) {
+  const colors = nameColors(equipped);
+  const title = titleName(equipped, lang);
+  return colors.length > 0 || title ? { colors, title } : null;
+}
+
 function titleName(equipped: Equipped | undefined, lang: Lang): string | undefined {
   const def = cosmeticOf(equipped?.title);
   return def && def.slot === "title" ? def.name[lang] : undefined;
@@ -333,6 +346,15 @@ function build(s: CompanionState): unknown {
     if (look) skins.push({ player: f.presence!.player, ...look });
   }
 
+  // Ad etiketi ve Tab: aynı kişiler, isim rengi ve unvanla.
+  const names: unknown[] = [];
+  const myPlate = plateOf(equipped, lang);
+  if (myPlate) names.push({ self: true, ...myPlate });
+  for (const f of here) {
+    const plate = f.presence?.player ? plateOf(f.equipped, lang) : null;
+    if (plate) names.push({ player: f.presence!.player, ...plate });
+  }
+
   const herePlayers = world?.players?.length ?? null;
   return {
     v: 1,
@@ -352,6 +374,7 @@ function build(s: CompanionState): unknown {
     trophies: { summary: state ? tc.tiers(tiersGot(state), tiersAll) : "", items: trophies },
     cosmetics: { slots },
     skins,
+    names,
   };
 }
 

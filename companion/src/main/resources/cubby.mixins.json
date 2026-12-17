@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.quacomes.cubby.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["AbstractButtonMixin", "AbstractSliderButtonMixin", "GuiMixin", "PlayerInfoMixin", "ScreenMixin"],
+	"client": ["AbstractButtonMixin", "AbstractSliderButtonMixin", "GuiMixin", "AvatarRendererMixin", "PlayerInfoMixin", "PlayerTabOverlayMixin", "ScreenMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}
