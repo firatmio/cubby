@@ -6,13 +6,6 @@
   flex-direction: column;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  min-height: 36px;
-}
-
 .hero {
   flex: 1;
   display: flex;

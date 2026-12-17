@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAppStore, useSelected, useSelectedJoined } from "../../store/appStore";
 import { WorldPage } from "../world/WorldPage";
@@ -7,6 +7,7 @@ import { ActionBar } from "./ActionBar";
 import { EmptyHome } from "./EmptyHome";
 import { Hero } from "./Hero";
 import { InfoCards } from "./InfoCards";
+import { useToolbarSlot } from "../../shell/toolbarSlot";
 import styles from "./HomeScreen.module.css";
 
 /** Oyna: seçili dünyanın kimliği (sol alt), bilgi kartları ve ana eylem (sağ alt). Dünyalar kenar çubuğunda. */
@@ -16,8 +17,8 @@ export function HomeScreen() {
   const selected = useSelected();
   const joined = useSelectedJoined();
   const sheet = useAppStore((s) => s.sheet);
-  // Dünya araçları (Oyuncular, Dünya ayarları…) en üstte; düğmeleri eylem çubuğu buraya taşır.
-  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
+  // Dünya araçları (Oyuncular, Dünya ayarları…) başlık satırında; düğmeleri eylem çubuğu oraya taşır.
+  const toolbar = useToolbarSlot((s) => s.el);
 
   // ↑/↓ ile dünyalar arasında gezin (kenar çubuğundaki sırayla) (panel açıkken ya da yazı yazarken değil).
   useEffect(() => {
@@ -48,7 +49,6 @@ export function HomeScreen() {
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
           transition={{ duration: 0.2 }}
         >
-          <div ref={setToolbar} className={styles.toolbar} />
           <div className={styles.hero}>
             <AnimatePresence mode="wait">
               {selected ? (

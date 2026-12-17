@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 import type { LucideIcon } from "lucide-react";
 import styles from "./ToolButton.module.css";
 
-/** Simgeli ve yazılı, cam zeminli küçük düğme (Oyna'nın üstündeki dünya araçları). */
+/** Simgeli ve yazılı küçük düğme: başlık satırındaki dünya araçları kapsülünde. */
 export function ToolButton({
   icon: Icon,
   children,
@@ -11,7 +11,7 @@ export function ToolButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: LucideIcon }) {
   return (
     <button type="button" className={[styles.tool, className].filter(Boolean).join(" ")} {...rest}>
-      <Icon size={15} aria-hidden />
+      <Icon size={14} aria-hidden />
       {children}
     </button>
   );

@@ -123,11 +123,11 @@
   user-select: text;
 }
 
-/* İlk açılıştaki "güncellendi" bildirimi: başlık çubuğunun hemen altında, ortada. */
-/* İçerik alanının ortasında, başlık çubuğu şeridinde: altındaki düğmelerin üstüne binmez. */
+/* Kısa bildirimler (güncellendi, arkadaşlar): içerik alanının ortasında, başlık satırının hemen
+   altında (başlık satırında Oyna'nın dünya araçları var). */
 .toast {
   position: fixed;
-  top: 3px;
+  top: calc(var(--titlebar-h) + var(--sp-2));
   left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2);
   z-index: 60;
   display: flex;

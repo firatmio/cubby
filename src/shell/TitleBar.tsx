@@ -6,6 +6,7 @@ import { useAppStore } from "../store/appStore";
 import { IconButton } from "../ui/IconButton";
 import { useT } from "../i18n";
 import { UpdatePill } from "./Update";
+import { useToolbarSlot } from "./toolbarSlot";
 import styles from "./TitleBar.module.css";
 
 /** Pencere işlemleri; tarayıcıdaki mock modunda etkisiz. */
@@ -26,6 +27,7 @@ export function TitleBar() {
   const home = useAppStore((s) => s.view === "home");
   const t = useT().titleBar;
   const [maximized, setMaximized] = useState(false);
+  const setSlot = useToolbarSlot((s) => s.set);
 
   // Büyütülmüş mü: pencere boyutu her değiştiğinde sorulur (Windows'un kendi kısayolları da dahil).
   useEffect(() => {
@@ -41,6 +43,8 @@ export function TitleBar() {
   return (
     <header className={styles.bar} data-home={home || undefined} onMouseDown={dragWindow}>
       {!home && <span className={styles.name}>Cubby</span>}
+      {/* Oyna'daki dünya araçları buraya gelir; boşken görünmez. */}
+      {home && <div ref={setSlot} className={styles.slot} />}
       <div className={styles.actions}>
         <UpdatePill />
         <IconButton icon={Minus} label={t.minimize} size="sm" variant="ghost" tipBelow onClick={() => win()?.minimize()} />

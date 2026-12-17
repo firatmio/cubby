@@ -1,27 +1,43 @@
+/* Başlık satırındaki kapsülün içinde: zeminsiz, aralarında ince ayraç. */
 .tool {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  height: 36px;
-  padding: 0 var(--sp-4) 0 var(--sp-3);
-  border: 1px solid var(--line);
+  gap: 6px;
+  height: 24px;
+  padding: 0 var(--sp-3) 0 10px;
+  border: none;
   border-radius: var(--radius-full);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  color: var(--text);
+  background: transparent;
+  color: var(--text-2);
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background 120ms,
-    border-color 120ms;
+    color 120ms;
+}
+
+.tool + .tool::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--line);
 }
 
 .tool:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--glass) 70%, rgba(255, 255, 255, 0.12));
-  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.tool:hover::before,
+.tool:hover + .tool::before {
+  opacity: 0;
 }
 
 .tool:disabled {
@@ -30,5 +46,5 @@
 }
 
 .tool svg {
-  color: var(--text-2);
+  flex-shrink: 0;
 }
