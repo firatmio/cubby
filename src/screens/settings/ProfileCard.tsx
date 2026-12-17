@@ -379,7 +379,7 @@ export function EditProfile({
       <Field label={t.displayName} htmlFor="profile-name">
         <Input id="profile-name" value={name} maxLength={32} spellCheck={false} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label={t.handle} htmlFor="profile-handle" hint={<HandleHint check={check} />}>
+      <Field label={t.handle} htmlFor="profile-handle" hint={<HandleHint check={check} handle={handle} onPick={setHandle} />}>
         <HandleInput id="profile-handle" value={handle} onChange={setHandle} />
       </Field>
       <Field label={t.avatar}>

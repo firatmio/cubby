@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Upload } from "lucide-react";
+import { Search, Upload } from "lucide-react";
 import { useT } from "../i18n";
 import { pickSkin } from "../lib/api";
 import { PRESET_COUNT, presetUrl } from "./Avatar";
@@ -70,6 +70,7 @@ export function AvatarPicker({ value, skinUrl, skinNote, busy, onPreset, onFile,
         <Button size="sm" icon={Upload} disabled={busy} onClick={chooseFile}>
           {t.uploadSkin}
         </Button>
+        <span className={styles.or}>{t.or}</span>
         <form
           className={styles.premium}
           onSubmit={(e) => {
@@ -86,7 +87,7 @@ export function AvatarPicker({ value, skinUrl, skinNote, busy, onPreset, onFile,
             disabled={busy}
             onChange={(e) => setPremium(e.target.value)}
           />
-          <Button size="sm" type="submit" disabled={busy || !premium.trim()}>
+          <Button size="sm" type="submit" icon={Search} disabled={busy || !premium.trim()}>
             {t.premiumGet}
           </Button>
         </form>

@@ -12,6 +12,7 @@
 }
 
 .dialog {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
@@ -36,11 +37,6 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--sp-3);
   align-items: start;
-}
-
-.wide .choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
 }
 
 .hero {
@@ -105,81 +101,75 @@
   user-select: text;
 }
 
-.choices {
+.actions {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.choice {
-  display: flex;
-  align-items: flex-start;
   gap: var(--sp-3);
-  width: 100%;
-  padding: var(--sp-3) var(--sp-4);
-  text-align: left;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  cursor: pointer;
-  transition:
-    background 140ms ease,
-    border-color 140ms ease,
-    transform 140ms ease;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
 }
 
-.choice:hover:not(:disabled) {
-  background: var(--surface-2);
-  border-color: var(--line-strong);
-  transform: translateY(-1px);
-}
-
-.choice:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.choice svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--accent);
-}
-
-.choice span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.choice strong {
-  font-size: var(--fs-md);
-  font-weight: 600;
-}
-
-.choice small {
+.choiceText {
+  min-height: 1.45em;
   color: var(--text-2);
   font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
-.primary {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.primary small {
-  color: rgba(0, 0, 0, 0.6);
-}
-
-.primary:hover:not(:disabled) {
-  background: #e9e9e9;
-}
-
-.footer {
+.buttons {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--sp-2);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.close {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.close:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  padding: 2px 8px;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 140ms ease;
+}
+
+.chip:hover {
+  border-color: var(--accent);
 }
 
 .code {

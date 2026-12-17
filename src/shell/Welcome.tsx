@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Laptop, Link2 } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useT } from "../i18n";
 import { api, errorMessage, openExternal, type ProfileView } from "../lib/api";
 import { useProfile } from "../store/profileStore";
@@ -10,7 +10,7 @@ import { Button } from "../ui/Button";
 import { CodeDisplay } from "../ui/CodeCells";
 import { Field, Input } from "../ui/Input";
 import { SkinHead } from "../ui/SkinHead";
-import { useHandleCheck, suggestHandle } from "./useHandleCheck";
+import { useHandleCheck, useHandleSuggestions, suggestHandle } from "./useHandleCheck";
 import styles from "./Welcome.module.css";
 
 /** Profil oluşturulduktan sonra yüklenecek skin; `url` önizleme (`data:`). */
@@ -112,6 +112,9 @@ function Create({ onClose, onPair, onLink }: { onClose: () => void; onPair: () =
 
   return (
     <>
+      <button type="button" className={styles.close} aria-label={t.later} title={t.later} disabled={busy} onClick={onClose}>
+        <X size={16} aria-hidden />
+      </button>
       <div className={styles.hero}>
         <SkinHead url={chosen ? chosen.url : presetUrl(Number(avatar.split(":")[1] ?? 0))} size={64} />
         <div>
@@ -126,7 +129,11 @@ function Create({ onClose, onPair, onLink }: { onClose: () => void; onPair: () =
           <Field label={t.displayName} htmlFor="welcome-name">
             <Input id="welcome-name" value={name} maxLength={32} spellCheck={false} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label={t.handle} htmlFor="welcome-handle" hint={<HandleHint check={check} />}>
+          <Field
+            label={t.handle}
+            htmlFor="welcome-handle"
+            hint={<HandleHint check={check} handle={handle} name={name} onPick={setHandle} />}
+          >
             <HandleInput id="welcome-handle" value={handle} onChange={setHandle} />
           </Field>
         </div>
@@ -148,30 +155,20 @@ function Create({ onClose, onPair, onLink }: { onClose: () => void; onPair: () =
 
       {error && <p className={styles.error}>{error}</p>}
 
-      <div className={styles.choices}>
-        <button type="button" className={styles.choice} disabled={!ready} onClick={() => create("close")}>
-          <Laptop size={20} aria-hidden />
-          <span>
-            <strong>{t.continueDevice}</strong>
-            <small>{t.continueDeviceText}</small>
-          </span>
-        </button>
-        <button type="button" className={[styles.choice, styles.primary].join(" ")} disabled={!ready} onClick={() => create("link")}>
-          <Link2 size={20} aria-hidden />
-          <span>
-            <strong>{t.createAccount}</strong>
-            <small>{t.createAccountText}</small>
-          </span>
-        </button>
-      </div>
-
-      <div className={styles.footer}>
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onPair}>
-          {t.haveAccount}
-        </Button>
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
-          {t.later}
-        </Button>
+      <div className={styles.actions}>
+        <p className={styles.choiceText}>{!busy && check.status !== "ok" && check.status !== "checking" ? t.pickHandleFirst : t.choiceText}</p>
+        <div className={styles.buttons}>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onPair}>
+            {t.haveAccount}
+          </Button>
+          <span className={styles.spacer} />
+          <Button variant="secondary" disabled={!ready} onClick={() => create("close")}>
+            {t.continueDevice}
+          </Button>
+          <Button variant="primary" disabled={!ready} loading={busy} onClick={() => create("link")}>
+            {t.createAccount}
+          </Button>
+        </div>
       </div>
     </>
   );
@@ -194,7 +191,37 @@ export function HandleInput({ id, value, onChange }: { id: string; value: string
   );
 }
 
-export function HandleHint({ check }: { check: ReturnType<typeof useHandleCheck> }) {
+/**
+ * Kullanıcı adı alanının altı: denetim sonucu; ad alınmışsa boş olan öneriler (tıklayınca yazılır).
+ */
+export function HandleHint({
+  check,
+  handle,
+  name,
+  onPick,
+}: {
+  check: ReturnType<typeof useHandleCheck>;
+  handle: string;
+  name?: string;
+  onPick: (h: string) => void;
+}) {
+  const t = useT().profile;
+  const suggestions = useHandleSuggestions(check, handle, name);
+  if (suggestions.length > 0)
+    return (
+      <span className={styles.suggest}>
+        <span className={styles.bad}>{t.takenTry}</span>
+        {suggestions.map((h) => (
+          <button key={h} type="button" className={styles.chip} onClick={() => onPick(h)}>
+            @{h}
+          </button>
+        ))}
+      </span>
+    );
+  return <HandleStatus check={check} />;
+}
+
+function HandleStatus({ check }: { check: ReturnType<typeof useHandleCheck> }) {
   const t = useT().profile;
   switch (check.status) {
     case "checking":

@@ -67,3 +67,8 @@
   min-width: 0;
   height: var(--h-sm);
 }
+
+.or {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}

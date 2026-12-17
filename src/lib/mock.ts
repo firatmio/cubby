@@ -1730,7 +1730,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       const h = String(args.handle).toLowerCase();
       if (!/^[a-z0-9](?:[a-z0-9_]|\.(?!\.))*[a-z0-9_]$/.test(h) || h.length < 3) return { available: false, handle: null, reason: "bad_handle" };
       if (["admin", "cubby"].includes(h)) return { available: false, handle: null, reason: "handle_reserved" };
-      if (["steve", "selin", "deniz", "kerem", "ela.mc", "ayse"].includes(h)) return { available: false, handle: null, reason: "handle_taken" };
+      if (["steve", "selin", "deniz", "kerem", "ela.mc", "ayse", "firatmio", "firatmio2"].includes(h)) return { available: false, handle: null, reason: "handle_taken" };
       return { available: true, handle: h, reason: null };
     }
     case "profile_create":
