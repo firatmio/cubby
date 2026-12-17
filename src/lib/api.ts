@@ -854,6 +854,8 @@ export interface LaunchResult {
   error: string | null;
   /** TLauncher'ın ortak mods klasöründe oyuncunun kendi modları (modlu dünyayla çakışabilir) */
   ownMods: string[];
+  /** Oyun içi Cubby bu dünyaya eklenmedi: nedeni (eski sürümlerde yok) */
+  companion?: string | null;
   /** Arayüzde: kenara alınan kendi mod sayısı */
   stashed?: number;
 }

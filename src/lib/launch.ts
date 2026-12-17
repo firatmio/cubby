@@ -3,6 +3,12 @@ import type { GameProgress, LaunchResult } from "./api";
 
 /** Launcher açıldıktan sonra oyuncuya ne yapacağını söyleyen tek cümle. */
 export function launchHint(r: LaunchResult, worldName: string): { tone: "info" | "error"; text: string } {
+  const hint = baseHint(r, worldName);
+  // Oyun içi Cubby eklenemediyse nedeni sona eklenir (oyuncu neden gelmediğini bilsin).
+  return r.companion && !r.error ? { ...hint, text: `${hint.text} ${r.companion}` } : hint;
+}
+
+function baseHint(r: LaunchResult, worldName: string): { tone: "info" | "error"; text: string } {
   const t = getT().launch;
   if (r.error) return { tone: "error", text: t.error(r.error) };
   if (r.game) return { tone: "info", text: t.gameOpening };

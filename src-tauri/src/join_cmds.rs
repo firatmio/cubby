@@ -791,7 +791,8 @@ async fn install_client_mods(
         .iter()
         .any(|m| crate::companion::install::is_fabric_api(&m.file, m.project_id.as_deref()));
     let cubby = Arc::new(
-        crate::client_cmds::cubby_files(app, w.loader, &w.mc_version, Some(&lv), has_api).await,
+        crate::client_cmds::cubby_files(app, &w.name, w.loader, &w.mc_version, Some(&lv), has_api)
+            .await,
     );
     crate::companion::install::add(&mut wanted, &cubby);
     let extras = Arc::new(extras);
@@ -890,6 +891,17 @@ async fn install_client_mods(
             x.with_recommended = with_recommended;
         })
         .await
+}
+
+/// Modlu dünyaya oyun içi Cubby eklenecek mi (eklenemiyorsa nedeni günlüğe ve oyuncuya gider).
+fn wants_cubby(app: &AppHandle, w: &JoinedWorld) -> bool {
+    w.loader.is_modded()
+        && crate::companion::install::wants(
+            app,
+            w.loader,
+            &w.mc_version,
+            w.loader_version.as_deref(),
+        )
 }
 
 fn add_server_entry(app: &AppHandle, w: &JoinedWorld, force: bool) -> AppResult<()> {
@@ -998,7 +1010,9 @@ pub async fn join_world(
         let wants_any = list
             .iter()
             .any(|m| m.need == Need::Required || install_recommended);
-        if wants_any {
+        // Oyuncuya kurulacak modu olmayan Fabric dünyası: oyun içi Cubby için yine profil kurulur
+        // (yoksa oyun düz Minecraft açılır ve eşlikçi mod hiç eklenmez).
+        if wants_any || wants_cubby(&app, &joined) {
             joined = install_client_mods(&app, &joined, list, install_recommended).await?;
         }
     }
@@ -1091,6 +1105,37 @@ pub async fn play_joined(
         open_joined_session(&app, &w, &crate::client::prism::game_dir(&p, &dir));
         return play_in_prism(&app, w, &p, &dir, &profile_key, &key).await;
     }
+    // Daha önce modsuz katılınan Fabric dünyası: oyun içi Cubby için profil şimdi kurulur.
+    let w = if w.profile.is_none() && wants_cubby(&app, &w) {
+        let host = w
+            .host
+            .parse()
+            .map_err(|_| AppError::msg(tx!("Davet bozuk.", "Broken invite.")))?;
+        let list = app
+            .state::<Arc<P2p>>()
+            .manifest(host, &w.world, &w.token)
+            .await?;
+        let with = w.with_recommended;
+        install_client_mods(&app, &w, list, with).await?
+    } else {
+        if w.profile.is_none()
+            && w.loader.is_modded()
+            && let Err(skip) = crate::companion::install::check(
+                &app,
+                w.loader,
+                &w.mc_version,
+                w.loader_version.as_deref(),
+            )
+        {
+            crate::companion::skipped(
+                &app,
+                &w.name,
+                crate::companion::install::skip_reason(skip),
+                crate::companion::install::skip_text(skip),
+            );
+        }
+        w
+    };
     // Modsuz dünya, oyun içi Cubby açıksa: Fabric'le, dünyanın kendi klasöründe.
     let cubby = if w.loader.is_modded() {
         None

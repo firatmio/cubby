@@ -82,6 +82,8 @@ struct Inner {
     assets: HashMap<String, Arc<Vec<u8>>>,
     events: VecDeque<(u64, Value)>,
     seq: u64,
+    /// Son oynatmada eşlikçi mod eklenmediyse nedeni (oyuncuya Oyna'dan sonra söylenir).
+    skip: Option<(Instant, String)>,
 }
 
 pub struct Companion {
@@ -535,6 +537,54 @@ fn icon_png(bytes: &[u8]) -> Option<Vec<u8>> {
     let mut out = std::io::Cursor::new(Vec::new());
     small.write_to(&mut out, image::ImageFormat::Png).ok()?;
     Some(out.into_inner())
+}
+
+/// Günlük dosyası bu boyutu geçince eskisi `cubby.old.log` olur.
+const LOG_MAX: u64 = 512 * 1024;
+/// Atlanma notu bu kadar süre içindeki oynatmaya aittir.
+const SKIP_FRESH: Duration = Duration::from_secs(120);
+
+/// Oyun içi Cubby kararlarını `logs/cubby.log`'a yazar (sorun olunca nedeni buradan okunur).
+pub fn log(app: &AppHandle, line: &str) {
+    use std::io::Write;
+    let Ok(dir) = app.path().app_data_dir().map(|d| d.join("logs")) else {
+        return;
+    };
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let path = dir.join("cubby.log");
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > LOG_MAX) {
+        let _ = std::fs::rename(&path, dir.join("cubby.old.log"));
+    }
+    let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = writeln!(f, "[{now}] {line}");
+    }
+}
+
+/// Eşlikçi mod bu oynatmada eklenmedi: günlüğe yazılır; `tell` ise oyuncuya da söylenir.
+pub fn skipped(app: &AppHandle, world: &str, why: &str, tell: Option<String>) {
+    log(app, &format!("companion: {world}: eklenmedi ({why})"));
+    if let (Some(text), Some(c)) = (tell, app.try_state::<Companion>()) {
+        lock(&c.inner).skip = Some((Instant::now(), text));
+    }
+}
+
+/// Eşlikçi mod bu dünyaya eklendi (günlük için).
+pub fn added(app: &AppHandle, world: &str) {
+    log(app, &format!("companion: {world}: eklendi"));
+}
+
+/// Son oynatmanın atlanma notu (bir kez okunur).
+pub fn take_skip(app: &AppHandle) -> Option<String> {
+    let c = app.try_state::<Companion>()?;
+    let (at, text) = lock(&c.inner).skip.take()?;
+    (at.elapsed() < SKIP_FRESH).then_some(text)
 }
 
 /// Oyunda duyurulacak bir olay (başarım, arkadaş geldi, dünya kapanıyor…); `type` alanı şart.

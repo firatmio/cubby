@@ -60,6 +60,57 @@ pub fn supports(kind: LoaderKind, mc: &str, loader: Option<&str>) -> bool {
     JAR.is_some() && JAR_MC == Some(mc) && kind_ok
 }
 
+/// Eşlikçi mod neden eklenmiyor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Skip {
+    /// Oyuncu ayardan kapattı (söylenmez, yalnız günlüğe).
+    Off,
+    /// Dünyanın sürümü ya da mod altyapısı desteklenmiyor.
+    Unsupported,
+}
+
+/// Eklenebilir mi; değilse nedeni.
+pub fn check(
+    app: &AppHandle,
+    kind: LoaderKind,
+    mc: &str,
+    loader: Option<&str>,
+) -> Result<(), Skip> {
+    if !app.state::<SettingsStore>().get().in_game {
+        Err(Skip::Off)
+    } else if !supports(kind, mc, loader) {
+        Err(Skip::Unsupported)
+    } else {
+        Ok(())
+    }
+}
+
+/// Oyuncuya söylenecek neden (ayar kapalıysa hiçbir şey).
+pub fn skip_text(skip: Skip) -> Option<String> {
+    match skip {
+        Skip::Off => None,
+        Skip::Unsupported => Some(match JAR_MC {
+            Some(mc) => crate::tx!(
+                "Oyun içi Cubby bu dünyada yok: şimdilik yalnız Minecraft {} dünyalarında (saf, Paper ya da Fabric) çalışıyor.",
+                "In-game Cubby isn't in this world: for now it only works in Minecraft {} worlds (vanilla, Paper or Fabric).",
+                mc
+            ),
+            None => crate::tx!(
+                "Oyun içi Cubby bu sürümde yok.",
+                "In-game Cubby isn't included in this build."
+            ),
+        }),
+    }
+}
+
+/// Günlükteki kısa neden.
+pub fn skip_reason(skip: Skip) -> &'static str {
+    match skip {
+        Skip::Off => "ayar kapalı",
+        Skip::Unsupported => "dünya desteklenmiyor",
+    }
+}
+
 /// Ayar açık ve dünya uygun.
 pub fn wants(app: &AppHandle, kind: LoaderKind, mc: &str, loader: Option<&str>) -> bool {
     supports(kind, mc, loader) && app.state::<SettingsStore>().get().in_game

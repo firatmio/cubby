@@ -70,6 +70,8 @@ pub struct LaunchResult {
     /// TLauncher'ın ortak `mods` klasöründe oyuncunun kendi modları (modlu dünyayla çakışabilir).
     pub own_mods: Vec<String>,
     pub error: Option<String>,
+    /// Oyun içi Cubby bu dünyaya eklenmedi: nedeni (oyuncuya söylenir).
+    pub companion: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -431,21 +433,40 @@ pub fn prepare_plain(
 /// hazırlanamazsa boş: dünya yine açılır). `has_fabric_api`: dünyanın listesinde Fabric API var.
 pub async fn cubby_files(
     app: &AppHandle,
+    world: &str,
     kind: LoaderKind,
     mc_version: &str,
     loader_version: Option<&str>,
     has_fabric_api: bool,
 ) -> Vec<companion::install::Extra> {
-    if !companion::install::wants(app, kind, mc_version, loader_version) {
+    if let Err(skip) = companion::install::check(app, kind, mc_version, loader_version) {
+        let why = format!(
+            "{}; {} {mc_version}",
+            companion::install::skip_reason(skip),
+            kind.label()
+        );
+        companion::skipped(app, world, &why, companion::install::skip_text(skip));
         return Vec::new();
     }
     match companion::install::files(app, mc_version, has_fabric_api).await {
-        Ok(f) => f,
+        Ok(f) => {
+            companion::added(app, world);
+            f
+        }
         Err(e) => {
-            eprintln!("companion: dosyalar hazırlanamadı: {e}");
+            companion::skipped(app, world, &format!("hata: {e}"), Some(failed_text(&e)));
             Vec::new()
         }
     }
+}
+
+/// Eşlikçi mod hazırlanamadı: oyuncuya söylenecek cümle.
+fn failed_text(e: &AppError) -> String {
+    tx!(
+        "Oyun içi Cubby eklenemedi, dünya onsuz açılıyor: {}",
+        "In-game Cubby couldn't be added; the world opens without it: {}",
+        e
+    )
 }
 
 /// Modsuz dünya, oyun içi Cubby ile: Fabric sessizce kurulur, oyun dünyanın kendi klasörüyle açılır
@@ -463,7 +484,16 @@ pub async fn prepare_plain_cubby(
     icon: &str,
     addr: &str,
 ) -> Option<(Launcher, String, PathBuf)> {
-    if kind.is_modded() || !companion::install::wants(app, kind, mc_version, None) {
+    if kind.is_modded() {
+        return None;
+    }
+    if let Err(skip) = companion::install::check(app, kind, mc_version, None) {
+        let why = format!(
+            "{}; {} {mc_version}",
+            companion::install::skip_reason(skip),
+            kind.label()
+        );
+        companion::skipped(app, world_name, &why, companion::install::skip_text(skip));
         return None;
     }
     // TLauncher'da modlar ortak klasörde: oyuncunun kendi modları (başka sürüm için olabilir)
@@ -474,6 +504,15 @@ pub async fn prepare_plain_cubby(
     }) = target(app)
         && !client::own_mods(&mc.join("mods")).is_empty()
     {
+        companion::skipped(
+            app,
+            world_name,
+            "TLauncher'ın mods klasöründe oyuncunun kendi modları var",
+            Some(tx!(
+                "Oyun içi Cubby bu dünyada kapalı: TLauncher'ın mods klasöründe kendi modların var, oyun çökmesin diye Fabric eklenmedi.",
+                "In-game Cubby is off in this world: TLauncher's mods folder has your own mods, so Fabric wasn't added to avoid a crash."
+            )),
+        );
         return None;
     }
     let r = async {
@@ -511,9 +550,17 @@ pub async fn prepare_plain_cubby(
     }
     .await;
     match r {
-        Ok(v) => Some(v),
+        Ok(v) => {
+            companion::added(app, world_name);
+            Some(v)
+        }
         Err(e) => {
-            eprintln!("companion: Fabric hazırlanamadı, dünya modsuz açılacak: {e}");
+            companion::skipped(
+                app,
+                world_name,
+                &format!("Fabric hazırlanamadı: {e}"),
+                Some(failed_text(&e)),
+            );
             None
         }
     }
@@ -553,6 +600,13 @@ pub fn launch_now(
     pick: String,
     mc_version: &str,
 ) -> LaunchResult {
+    LaunchResult {
+        companion: companion::take_skip(app),
+        ..open_game(app, launcher, pick, mc_version)
+    }
+}
+
+fn open_game(app: &AppHandle, launcher: Launcher, pick: String, mc_version: &str) -> LaunchResult {
     if launcher == Launcher::Prism {
         let opened = prism_install(app).is_some_and(|p| prism::launch(&p, &pick));
         return LaunchResult {
@@ -594,6 +648,7 @@ pub fn start_or_fallback(
                     pick: Some(pick),
                     direct: true,
                     game: true,
+                    companion: companion::take_skip(app),
                     ..Default::default()
                 };
             }
@@ -684,7 +739,15 @@ async fn sync_host_inner(app: &AppHandle, inst: &Instance, solo: bool) -> AppRes
     let has_api = list
         .iter()
         .any(|m| companion::install::is_fabric_api(&m.file, m.project_id.as_deref()));
-    let cubby = cubby_files(app, inst.loader, &inst.mc_version, Some(&lv), has_api).await;
+    let cubby = cubby_files(
+        app,
+        &inst.name,
+        inst.loader,
+        &inst.mc_version,
+        Some(&lv),
+        has_api,
+    )
+    .await;
     companion::install::add(&mut wanted, &cubby);
     let src = server_mods.clone();
     let result = client::sync(&mods_dir, &inst.id, &wanted, shared, move |w, dest| {
