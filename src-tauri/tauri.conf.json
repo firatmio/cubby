@@ -93,7 +93,7 @@
         "https://cubby.quacomes.com/api/update?channel=stable&target={{target}}&arch={{arch}}&current={{current_version}}"
       ],
       "windows": {
-        "installMode": "passive"
+        "installMode": "quiet"
       }
     }
   }
