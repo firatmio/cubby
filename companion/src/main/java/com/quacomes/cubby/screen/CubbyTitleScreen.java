@@ -73,6 +73,12 @@ public final class CubbyTitleScreen extends Screen {
 		if (s == null || s.address().isEmpty()) {
 			return;
 		}
+		// Tek başına oyna: dünya oyunun kendi kayıtlarında (klasör adıyla) tek oyunculu açılır.
+		if (s.address().startsWith("solo:")) {
+			String folder = s.address().substring("solo:".length());
+			this.minecraft.createWorldOpenFlows().openWorld(folder, () -> this.minecraft.gui.setScreen(this));
+			return;
+		}
 		ServerData data = new ServerData(s.world().isEmpty() ? "Cubby" : s.world(), s.address(), ServerData.Type.OTHER);
 		ConnectScreen.startConnecting(this, this.minecraft, ServerAddress.parseString(s.address()), data, false, null);
 	}
