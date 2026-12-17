@@ -149,11 +149,16 @@ final class PacksView {
 	private int installed(GuiGraphicsExtractor g, int x, int y, int w) {
 		PackRepository repo = repo();
 		// Oyun düşükten yükseğe sıralar; listede en üstte en baskın paket.
-		List<Pack> on = new ArrayList<>(repo.getSelectedPacks());
+		List<Pack> on = new ArrayList<>();
+		for (Pack p : repo.getSelectedPacks()) {
+			if (!hidden(p)) {
+				on.add(p);
+			}
+		}
 		java.util.Collections.reverse(on);
 		List<Pack> off = new ArrayList<>();
 		for (Pack p : repo.getAvailablePacks()) {
-			if (!repo.getSelectedIds().contains(p.getId())) {
+			if (!repo.getSelectedIds().contains(p.getId()) && !hidden(p)) {
 				off.add(p);
 			}
 		}
@@ -179,6 +184,32 @@ final class PacksView {
 		Ui.draw(g, title, x, y + 2, Ui.TEXT_2);
 		Ui.draw(g, Ui.bold(String.valueOf(count)), x + Ui.width(title) + 5, y + 2, Ui.TEXT_3);
 		return y + 14;
+	}
+
+	private static java.lang.reflect.@Nullable Method hiddenCheck;
+	private static boolean hiddenLooked;
+
+	/**
+	 * Fabric'in modlar için açtığı paketler (her mod bir "paket"): oyunun Kaynak Paketleri ekranı
+	 * gibi gösterilmez. Fabric bunu kendi arayüzüyle işaretler; sürümü değişirse hiçbiri gizlenmez.
+	 */
+	private static boolean hidden(Pack p) {
+		if (!hiddenLooked) {
+			hiddenLooked = true;
+			try {
+				hiddenCheck = Class.forName("net.fabricmc.fabric.impl.resource.pack.FabricPack").getMethod("fabric$isHidden");
+			} catch (ReflectiveOperationException | LinkageError e) {
+				hiddenCheck = null;
+			}
+		}
+		if (hiddenCheck == null || !hiddenCheck.getDeclaringClass().isInstance(p)) {
+			return false;
+		}
+		try {
+			return Boolean.TRUE.equals(hiddenCheck.invoke(p));
+		} catch (ReflectiveOperationException e) {
+			return false;
+		}
 	}
 
 	/** Oyunun kendi paketleri (varsayılan, programmer art…) ve zorunlu olanlar. */
@@ -238,10 +269,22 @@ final class PacksView {
 
 	/** `dir` 1: daha baskın (listede yukarı), -1: daha az. */
 	private void move(Pack p, int dir) {
-		List<String> ids = new ArrayList<>(repo().getSelectedIds());
+		PackRepository repo = repo();
+		List<String> ids = new ArrayList<>(repo.getSelectedIds());
 		int i = ids.indexOf(p.getId());
+		if (i < 0) {
+			return;
+		}
+		// Komşu: gizli mod paketleri atlanır (listede görünen bir sonraki paketle yer değişir).
 		int j = i + dir;
-		if (i < 0 || j < 0 || j >= ids.size()) {
+		while (j >= 0 && j < ids.size()) {
+			Pack other = repo.getPack(ids.get(j));
+			if (other == null || !hidden(other)) {
+				break;
+			}
+			j += dir;
+		}
+		if (j < 0 || j >= ids.size()) {
 			return;
 		}
 		ids.set(i, ids.get(j));
