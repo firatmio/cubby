@@ -40,9 +40,21 @@ public final class CubbyClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> {
+			if (!Link.present()) {
+				return;
+			}
 			ServerData server = mc.getCurrentServer();
-			if (server != null && Link.present()) {
+			if (server != null) {
 				Link.hello(server.ip, mc.getUser().getName());
+			} else if (mc.getSingleplayerServer() != null) {
+				// Tek oyunculu dünya (Cubby'nin "Tek başına oyna"sı): dünyanın klasör adıyla.
+				java.nio.file.Path root = mc.getSingleplayerServer()
+					.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+					.normalize()
+					.getFileName();
+				if (root != null) {
+					Link.hello("solo:" + root, mc.getUser().getName());
+				}
 			}
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {

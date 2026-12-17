@@ -481,6 +481,8 @@ pub async fn solo_play(
     }
 
     let (launcher, pick, own_dir) = client_cmds::prepare_play_inner(&app, &inst, true).await?;
+    // Oyun içi Cubby tek oyunculuda da: mod dünyanın klasör adıyla tanıtır.
+    client_cmds::open_companion(&app, &inst, own_dir, true);
     let dir = dir_name(&inst.name, &inst.id);
     let game_dir = target(&app)?.dirs(&dir, own_dir).0;
     let saves = game_dir.join("saves");

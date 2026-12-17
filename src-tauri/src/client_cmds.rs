@@ -822,13 +822,14 @@ async fn sync_host_mode(app: &AppHandle, id: &str, force: bool, solo: bool) -> C
 async fn prepare_play(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, String, bool)> {
     let r = prepare_play_inner(app, inst, false).await;
     if let Ok((_, _, own)) = &r {
-        open_companion(app, inst, *own);
+        open_companion(app, inst, *own, false);
     }
     r
 }
 
 /// Oyun içi Cubby: dünyanın oyun klasörüne oturum dosyası (mod oradan bağlanır).
-fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool) {
+/// `solo`: dünya tek oyunculu açılıyor (mod `solo:<klasör>` ile tanıtır).
+pub(crate) fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool, solo: bool) {
     let (Ok(t), Ok(server_dir)) = (target(app), paths::server_dir(app, &inst.id)) else {
         return;
     };
@@ -839,9 +840,12 @@ fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool) {
         id: inst.id.clone(),
         name: inst.name.clone(),
     };
-    if let Err(e) =
-        crate::companion::open_session(app, &game_dir, world, &format!("localhost:{port}"))
-    {
+    let address = if solo {
+        client::solo_addr(&crate::solo::folder(&inst.id))
+    } else {
+        format!("localhost:{port}")
+    };
+    if let Err(e) = crate::companion::open_session(app, &game_dir, world, &address) {
         eprintln!("companion: oturum yazılamadı: {e}");
     }
 }

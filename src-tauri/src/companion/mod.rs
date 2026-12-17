@@ -108,6 +108,14 @@ fn new_token() -> String {
 
 /// `localhost:25565` ≡ `127.0.0.1:25565` ≡ `localhost` (varsayılan kapı); büyük-küçük harf önemsiz.
 pub fn same_address(a: &str, b: &str) -> bool {
+    // Tek oyunculu dünya (`solo:<klasör>`): klasör adı tutmalı.
+    let (sa, sb) = (
+        crate::client::solo_world(a.trim()),
+        crate::client::solo_world(b.trim()),
+    );
+    if sa.is_some() || sb.is_some() {
+        return matches!((sa, sb), (Some(x), Some(y)) if x.eq_ignore_ascii_case(y));
+    }
     fn norm(s: &str) -> Option<(String, u16)> {
         let s = s.trim().to_ascii_lowercase();
         let (host, port) = match s.rsplit_once(':') {
@@ -639,6 +647,10 @@ mod tests {
         assert!(!same_address("127.0.0.1:25601", "127.0.0.1:25602"));
         assert!(!same_address("play.example.com:25565", "localhost:25565"));
         assert!(!same_address("localhost:abc", "localhost:abc"));
+        // Tek oyunculu dünya: klasör adı tutmalı, sunucu adresiyle karışmaz.
+        assert!(same_address("solo:cubby-abc", "solo:CUBBY-abc"));
+        assert!(!same_address("solo:cubby-abc", "solo:cubby-xyz"));
+        assert!(!same_address("solo:cubby-abc", "localhost:25565"));
     }
 
     #[test]
