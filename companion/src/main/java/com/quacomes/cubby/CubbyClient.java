@@ -33,6 +33,12 @@ public final class CubbyClient implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(PANEL_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			devOpen(mc);
+			// Açılıştan sonraki ilk ana ekran: Cubby dünyayı yeni açtıysa oyuncu beklemeden girer.
+			// Dünyadan çıkıp ana ekrana dönen bir daha sokulmaz.
+			if (!autoJoinDone && mc.gui.screen() instanceof com.quacomes.cubby.screen.CubbyTitleScreen title) {
+				autoJoinDone = true;
+				title.autoJoin();
+			}
 			while (PANEL_KEY.consumeClick()) {
 				if (Link.present() && mc.gui.screen() == null) {
 					mc.gui.setScreen(new CubbyPanel(null, CubbyPanel.Tab.FRIENDS));
@@ -40,6 +46,8 @@ public final class CubbyClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> {
+			// Quick Play çalıştıysa oyun dünyada: ana ekrana dönüşte kendiliğinden giriş olmaz.
+			autoJoinDone = true;
 			if (!Link.present()) {
 				return;
 			}
@@ -75,6 +83,7 @@ public final class CubbyClient implements ClientModInitializer {
 	}
 
 	private static boolean devOpened;
+	private static boolean autoJoinDone;
 
 	/**
 	 * Yalnız geliştirme ortamında: {@code CUBBY_DEV_OPEN=friends|trophies|cosmetics|options|disconnect|serverlist} ile panel, görünüm

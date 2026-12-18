@@ -12,7 +12,15 @@ import org.jspecify.annotations.Nullable;
  * Cubby'nin bu oyun klasörüne yazdığı oturum ({@code config/cubby/session.json}). Dosya yoksa dünya
  * Cubby'den açılmamıştır ya da Cubby kapalıdır: mod hiçbir şey yapmaz.
  */
-public record Session(int port, String token, String id, String address, String world) {
+public record Session(int port, String token, String id, String address, String world, long joinUntil) {
+	/**
+	 * Cubby oyunu bu dünya için yeni açtı: ilk ana ekranda kendiliğinden girilir. Bazı launcher'lar
+	 * (TLauncher) Quick Play bayrağını komuttan siler; giriş o zaman buradan yapılır.
+	 */
+	public boolean wantsJoin() {
+		return !this.address.isEmpty() && this.joinUntil > System.currentTimeMillis() / 1000L;
+	}
+
 	public static Path file() {
 		return FabricLoader.getInstance().getGameDir().resolve("config").resolve("cubby").resolve("session.json");
 	}
@@ -35,7 +43,8 @@ public record Session(int port, String token, String id, String address, String 
 				token,
 				id,
 				o.has("address") ? o.get("address").getAsString() : "",
-				o.has("world") ? o.get("world").getAsString() : ""
+				o.has("world") ? o.get("world").getAsString() : "",
+				o.has("joinUntil") ? o.get("joinUntil").getAsLong() : 0L
 			);
 		} catch (Exception e) {
 			return null;

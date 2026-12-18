@@ -289,6 +289,23 @@ pub fn session_path(game_dir: &Path) -> PathBuf {
     game_dir.join("config").join("cubby").join(SESSION_FILE)
 }
 
+/// Oyun bu kadar saniye içinde açılırsa mod ilk ana ekranda dünyaya kendiliğinden girer.
+const JOIN_WINDOW_SECS: u64 = 10 * 60;
+
+/// Modun okuduğu oturum dosyasının içeriği. `joinUntil`: TLauncher gibi Quick Play bayrağını silen
+/// launcher'larda giriş modun ana ekranından yapılır; süre geçtiyse (eski oturum) girilmez.
+fn session_body(port: u16, token: &str, id: &str, address: &str, world: &str, now: u64) -> Value {
+    json!({
+        "v": 1,
+        "port": port,
+        "token": token,
+        "session": id,
+        "address": address,
+        "world": world,
+        "joinUntil": now + JOIN_WINDOW_SECS,
+    })
+}
+
 /// Bu dünya Cubby'den açılıyor: oturum açar ve modun okuyacağı dosyayı yazar. Aynı oyun
 /// klasöründeki eski oturum kapanır (tek oyun bir klasörü kullanır).
 pub fn open_session(
@@ -302,14 +319,11 @@ pub fn open_session(
         return Err(AppError::msg("companion: kapı açık değil"));
     }
     let id = uuid::Uuid::new_v4().simple().to_string();
-    let body = json!({
-        "v": 1,
-        "port": c.port(),
-        "token": c.token(),
-        "session": id,
-        "address": address,
-        "world": world.name,
-    });
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let body = session_body(c.port(), c.token(), &id, address, &world.name, now);
     let path = session_path(game_dir);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
@@ -608,6 +622,14 @@ pub fn companion_event(app: AppHandle, event: Value) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn session_asks_for_join_for_a_while() {
+        let b = session_body(4000, "t", "s", "localhost:25565", "Modlu dünya", 1_000);
+        assert_eq!(b["joinUntil"], 1_000 + JOIN_WINDOW_SECS);
+        assert_eq!(b["address"], "localhost:25565");
+        assert_eq!(b["session"], "s");
+    }
 
     #[test]
     fn pack_icon_becomes_a_small_png() {

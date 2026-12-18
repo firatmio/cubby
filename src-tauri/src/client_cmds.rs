@@ -561,7 +561,16 @@ pub fn tlauncher_path(app: &AppHandle) -> Option<PathBuf> {
 
 /// TLauncher'ı dünyanın sürümü seçili açar (açıksa seçim değiştirilemez; oyuncuya söylenir).
 fn launch_tlauncher(app: &AppHandle, pick: String, mc_version: &str) -> LaunchResult {
-    let was_running = tlauncher::running();
+    // TLauncher açıksa seçilen sürüm kaybolur (kapanırken kendi ayarını yazar): oyun açık değilse
+    // kapanmaya çağrılır, sonra doğru sürümle açılır. Oyuncuya sürüm adı seçtirilmez.
+    let mut was_running = tlauncher::running();
+    if was_running
+        && !crate::join::client::minecraft_running()
+        && tlauncher::close_gracefully(std::time::Duration::from_secs(8))
+    {
+        crate::companion::log(app, "TLauncher: doğru sürümle açılmak için kapatıldı");
+        was_running = false;
+    }
     if !was_running && let Some(props) = tlauncher::props_path() {
         tlauncher::select_version(&props, &pick);
     }

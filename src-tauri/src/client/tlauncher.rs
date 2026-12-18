@@ -39,6 +39,40 @@ pub fn select_version(props: &Path, id: &str) -> bool {
 
 /// TLauncher açık mı: başlatıcı exe ya da onun açtığı Java süreci.
 pub fn running() -> bool {
+    !pids().is_empty()
+}
+
+/// TLauncher'ı kapanmaya çağırır (pencereye kapan isteği; zorla sonlandırma yok) ve kapanmasını
+/// en çok `timeout` bekler. Açık bir sürüm seçmek için: TLauncher kapanırken kendi ayarlarını yazar,
+/// açıkken yazılan sürüm kaybolur. Dönen: kapandı mı.
+pub fn close_gracefully(timeout: std::time::Duration) -> bool {
+    let list = pids();
+    if list.is_empty() {
+        return true;
+    }
+    for pid in &list {
+        let mut c = std::process::Command::new("taskkill");
+        c.args(["/PID", &pid.to_string()]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let _ = c.output();
+    }
+    let until = std::time::Instant::now() + timeout;
+    while std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        if pids().is_empty() {
+            // Ayarlarını yazıp bitirsin.
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            return true;
+        }
+    }
+    false
+}
+
+fn pids() -> Vec<u32> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
     let mut sys = System::new();
     sys.refresh_processes_specifics(
@@ -46,21 +80,27 @@ pub fn running() -> bool {
         true,
         ProcessRefreshKind::nothing().with_cmd(UpdateKind::OnlyIfNotSet),
     );
-    sys.processes().values().any(|p| {
-        let name = p.name().to_string_lossy().to_ascii_lowercase();
-        if name == EXE {
-            return true;
-        }
-        (name == "java.exe" || name == "javaw.exe")
+    sys.processes()
+        .iter()
+        .filter(|(_, p)| {
+            let name = p.name().to_string_lossy().to_ascii_lowercase();
+            if name == EXE {
+                return true;
+            }
+            (name == "java.exe" || name == "javaw.exe")
             && p.cmd()
                 .iter()
                 .any(|a| a.to_string_lossy().to_ascii_lowercase().contains("tlauncher"))
-            // TLauncher'ın açtığı oyunun kendisi de "tlauncher" içerebilir; oyun ayrı sayılır.
-            && !p
-                .cmd()
-                .iter()
-                .any(|a| a.to_string_lossy() == "net.minecraft.client.main.Main")
-    })
+            // TLauncher'ın açtığı oyunun kendisi de "tlauncher" içerebilir (authlib yolu); oyun
+            // (vanilla, Fabric, Forge) ayrı sayılır ve hiçbir zaman kapatılmaz.
+            && !p.cmd().iter().any(|a| {
+                let a = a.to_string_lossy();
+                a == "net.minecraft.client.main.Main" || a == "--accessToken" || a == "--gameDir"
+                    || a.contains("KnotClient")
+            })
+        })
+        .map(|(pid, _)| pid.as_u32())
+        .collect()
 }
 
 /// TLauncher'ı açmanın yolu: exe ya da (yeri bilinmiyorsa) kısayolu.

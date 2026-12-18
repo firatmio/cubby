@@ -68,6 +68,14 @@ public final class CubbyTitleScreen extends Screen {
 		return new CubbyButton(x, y, MENU_W - 2, ROW_H, Component.literal(label), CubbyButton.Style.ROW, action);
 	}
 
+	/** Oyun açılınca dünyaya kendiliğinden giriş (bkz. {@link Session#wantsJoin()}). */
+	public void autoJoin() {
+		Session s = Link.session();
+		if (s != null && s.wantsJoin()) {
+			this.play();
+		}
+	}
+
 	private void play() {
 		Session s = Link.session();
 		if (s == null || s.address().isEmpty()) {
