@@ -180,7 +180,7 @@ const en: Dict = {
     tlauncherMissing: "Couldn't find TLauncher; you can point to it in Settings. ",
     ownModsWarn: (n: number) =>
       `You have ${n} mods of your own in the mods folder; they can clash with this world's mods and crash the game. Set them aside before pressing Play. `,
-    ownModsStashed: (n: number) => `Set aside ${n} of your own mods from the mods folder so they don't clash with this world; put them back in Settings › Minecraft. `,
+    ownModsStashed: (n: number) => `Set aside ${n} of your own mods from the mods folder so they don't clash with this world; I'll put them back when the game ends. `,
     stashOwn: "Set aside",
     openLauncher: (pick: string) => `Open the Minecraft Launcher and pick the "${pick}" profile. `,
     alreadyOpen: (pick: string) => `The Launcher was already open: pick the "${pick}" profile. `,

@@ -528,7 +528,8 @@ pub async fn prepare_plain_cubby(
                 Ok(())
             }
         })
-        .await?;
+        .await
+        .inspect(|r| crate::client_cmds::log_stash(app, r))?;
         let game = mods_dir
             .parent()
             .map(Path::to_path_buf)
@@ -577,11 +578,12 @@ fn launch_tlauncher(app: &AppHandle, pick: String, mc_version: &str) -> LaunchRe
             } else {
                 match client::stash_own_auto(&mods) {
                     Ok(moves) => {
-                        let n = moves.len();
-                        if n > 0 {
+                        // Eşitleme çoğunlukla önceden kenara almıştır; oyuncuya kenarda duranlar söylenir.
+                        let n = client::auto_stashed(&mods);
+                        if !moves.is_empty() {
                             crate::companion::log(
                                 app,
-                                &format!("TLauncher: kendi {n} mod kenara alındı"),
+                                &format!("TLauncher: kendi {} mod kenara alındı", moves.len()),
                             );
                         }
                         (Vec::new(), n)
@@ -607,6 +609,16 @@ fn launch_tlauncher(app: &AppHandle, pick: String, mc_version: &str) -> LaunchRe
         was_running,
         direct: client::quickplay_supported(mc_version),
         ..Default::default()
+    }
+}
+
+/// Eşitleme TLauncher'ın ortak klasöründe oyuncunun kendi modlarını kenara aldıysa günlüğe yazar.
+pub fn log_stash(app: &AppHandle, r: &client::SyncResult) {
+    if r.stashed > 0 {
+        companion::log(
+            app,
+            &format!("TLauncher: kendi {} mod kenara alındı", r.stashed),
+        );
     }
 }
 
@@ -665,7 +677,14 @@ pub fn start_or_fallback(
         None => None,
         Some(Ok(p)) => match crate::game_cmds::start(app, p) {
             Ok(()) => {
+                // Launcher'sız açılan oyunda da: bitince çöküşe bakılır, TLauncher klasörü geri verilir.
+                crate::doctor::crash::watch_game(app, launcher);
+                let stashed = match (launcher, minecraft_dir(app)) {
+                    (Launcher::TLauncher, Ok(mc)) => client::auto_stashed(&mc.join("mods")),
+                    _ => 0,
+                };
                 return LaunchResult {
+                    stashed,
                     launcher: Some(launcher),
                     pick: Some(pick),
                     direct: true,
@@ -785,7 +804,8 @@ async fn sync_host_inner(app: &AppHandle, inst: &Instance, solo: bool) -> AppRes
             Ok(())
         }
     })
-    .await?;
+    .await
+    .inspect(|r| crate::client_cmds::log_stash(app, r))?;
     Ok(ClientStatus {
         state: "ok",
         launcher: Some(launcher),

@@ -495,7 +495,8 @@ async fn sync_extras(app: &AppHandle, w: &World, dropped: &[String]) -> AppResul
             Ok(())
         }
     })
-    .await?;
+    .await
+    .inspect(|r| crate::client_cmds::log_stash(app, r))?;
     Ok(())
 }
 

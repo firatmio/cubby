@@ -880,7 +880,8 @@ async fn install_client_mods(
             Ok(())
         }
     })
-    .await?;
+    .await
+    .inspect(|r| crate::client_cmds::log_stash(app, r))?;
 
     let rev = manifest::rev(&list);
     app.state::<Arc<JoinManager>>()

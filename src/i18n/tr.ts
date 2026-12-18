@@ -183,7 +183,7 @@ const tr = {
     tlauncherMissing: "TLauncher'ı bulamadım; Ayarlar'dan yerini gösterebilirsin. ",
     ownModsWarn: (n: number) =>
       `mods klasöründe kendi ${n} modun var; bu dünyanın modlarıyla çakışıp oyunu çökertebilir. Oyna'ya basmadan önce kenara al. `,
-    ownModsStashed: (n: number) => `mods klasöründeki kendi ${n} modun bu dünyayla çakışmasın diye kenara alındı; Ayarlar › Minecraft'tan geri koyabilirsin. `,
+    ownModsStashed: (n: number) => `mods klasöründeki kendi ${n} modun bu dünyayla çakışmasın diye kenara alındı; oyun bitince geri koyarım. `,
     stashOwn: "Kenara al",
     prism: "Prism oyunu açıyor; doğrudan dünyaya bağlanacaksın. Prism hesap sorarsa bir kez seç.",
     prismClosed: (world: string) => `Prism'i aç ve "${world} · Cubby" örneğini başlat; doğrudan dünyaya bağlanır.`,

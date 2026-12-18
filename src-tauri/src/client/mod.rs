@@ -594,6 +594,8 @@ pub struct SyncResult {
     pub added: usize,
     pub removed: usize,
     pub blocked: Vec<String>,
+    /// TLauncher'ın ortak klasöründe bu eşitlemede kenara alınan kendi modları.
+    pub stashed: usize,
 }
 
 /// Eşitlemeler sırayla: TLauncher'ın ortak `mods` klasöründe ikisi aynı anda çalışırsa biri
@@ -616,6 +618,17 @@ where
 {
     let _guard = SYNC_LOCK.lock().await;
     std::fs::create_dir_all(mods)?;
+    // TLauncher'ın ortak klasörü: oyuncunun kendi modları (başka sürümler için) dünyanın modlarıyla
+    // yan yana yüklenip oyunu çökertir. Oyun hangi yoldan açılırsa açılsın (Başlat, Başlat ve katıl,
+    // tek başına, katılma) Cubby'nin modları konmadan kenara alınır; oyun bitince geri konur
+    // (`doctor::crash`). Oyun açıksa dosyalar kilitli, oyuncu kendi profilinde: dokunulmaz.
+    // Testlerde bilgisayarda açık bir oyun sonucu değiştirmesin.
+    let game_open = !cfg!(test) && crate::join::client::minecraft_running();
+    let stashed = if shared && !wanted.is_empty() && !game_open {
+        stash_own_auto(mods)?.len()
+    } else {
+        0
+    };
     let disabled_dir = mods.join(DISABLED_DIR);
     let mut record = load_record(mods);
     let ops = plan(
@@ -685,6 +698,7 @@ where
         added: ops.add.len(),
         removed: ops.remove.len(),
         blocked: ops.blocked,
+        stashed,
     })
 }
 
@@ -767,6 +781,20 @@ fn restore_all(mods: &Path) -> AppResult<Vec<Move>> {
     let _ = std::fs::remove_file(dir.join(AUTO_MARK));
     let _ = std::fs::remove_dir(&dir);
     Ok(moves)
+}
+
+/// Cubby'nin kendiliğinden kenara aldığı (oyun bitince geri koyacağı) mod sayısı.
+pub fn auto_stashed(mods: &Path) -> usize {
+    let dir = mods.join(OWN_DIR);
+    if !dir.join(AUTO_MARK).exists() {
+        return 0;
+    }
+    std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_file() && !e.file_name().to_string_lossy().starts_with('.'))
+        .count()
 }
 
 /// Kenara alınanları geri koyar (aynı adlı bir dosya varsa o kalır); dönen: kaç dosya.
@@ -1213,6 +1241,46 @@ mod tests {
             mods.join("sodium-benim.jar").is_file() && mods.join("2-sodium-benim.jar").is_file()
         );
         assert_eq!(stashed_count(&mods), 0);
+    }
+
+    /// Ortak klasörde (TLauncher) eşitleme oyuncunun kendi modlarını kenara alır; Cubby'nin kayıtlı
+    /// dosyalarına dokunmaz. Launcher'ın dünyaya özel klasöründe hiçbir şey taşınmaz.
+    #[tokio::test]
+    async fn shared_sync_sets_own_mods_aside() {
+        let sha = hash_bytes(HashAlgo::Sha1, b"cubby");
+        let fetch = |_, dest: PathBuf| async move {
+            std::fs::write(dest, b"cubby")?;
+            Ok(())
+        };
+        let mc = tmp("syncstash");
+        let mods = mc.join("mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        std::fs::write(mods.join("iris-26.1.jar"), b"x").unwrap();
+        let r = sync(&mods, "W", &[w("cubby.jar", &sha)], true, fetch)
+            .await
+            .unwrap();
+        assert_eq!(r.stashed, 1);
+        assert!(!mods.join("iris-26.1.jar").exists());
+        assert!(mods.join("cubby.jar").is_file());
+        assert_eq!(auto_stashed(&mods), 1);
+        // İkinci eşitleme: Cubby'nin dosyası kendi modu sayılmaz.
+        let again = sync(&mods, "W", &[w("cubby.jar", &sha)], true, fetch)
+            .await
+            .unwrap();
+        assert_eq!(again.stashed, 0);
+        assert!(mods.join("cubby.jar").is_file());
+
+        let own = tmp("syncprofile").join("mods");
+        std::fs::create_dir_all(&own).unwrap();
+        std::fs::write(own.join("iris-26.1.jar"), b"x").unwrap();
+        let r = sync(&own, "W", &[w("cubby.jar", &sha)], false, fetch)
+            .await
+            .unwrap();
+        assert_eq!(r.stashed, 0);
+        assert!(
+            own.join("iris-26.1.jar").is_file(),
+            "kendi profil klasöründe dokunulmaz"
+        );
     }
 
     /// Oyun bitince klasör oyuncunun hâline döner; sonraki açılışta Cubby'ninkiler geri gelir.

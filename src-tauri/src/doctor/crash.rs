@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use super::{Fix, Undo, record, tell};
 use crate::client::{self, Launcher, tlauncher};
@@ -122,6 +122,14 @@ fn hand_back(
 /// oyuncuya geri verilmemiş olabilir. İzleyici çalışırken ve oyun açıkken dokunulmaz.
 pub fn check_tlauncher(app: &AppHandle, notify: bool) -> Option<Fix> {
     if WATCHING.load(Ordering::SeqCst) || preparing() {
+        return None;
+    }
+    // Sunucu açıkken oyuncu oyuna TLauncher'dan kendisi girebilir: dünyanın modları yerinde kalır.
+    if app
+        .state::<crate::commands::AppState>()
+        .servers
+        .any_active()
+    {
         return None;
     }
     let Ok(crate::client_cmds::Target::Mc {
