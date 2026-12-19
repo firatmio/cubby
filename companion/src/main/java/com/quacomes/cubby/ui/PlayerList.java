@@ -141,6 +141,9 @@ public final class PlayerList {
 			Ui.rect(g, x - 2, y - 1, w + 4, ROW_H, 0, 0x14FFFFFF);
 		}
 		PlayerFaceExtractor.extractRenderState(g, info.getSkin(), x, y + 1, 16);
+		if (r.plate() != null) {
+			Ui.frame(g, r.plate().frame(), x, y + 1, 16);
+		}
 		int right = x + w;
 		// Ping (tek başına oynarken anlamsız).
 		if (!solo) {

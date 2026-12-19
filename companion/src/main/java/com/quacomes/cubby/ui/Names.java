@@ -21,8 +21,8 @@ public final class Names {
 	/** Unvanın rengi (Tab'da ve ad etiketinde ikincil yazı). */
 	public static final int TITLE_COLOR = 0xFFAAAAAA;
 
-	/** `friend`: Cubby'deki arkadaşın (oyuncu listesinde işaretlenir). */
-	public record Plate(int[] colors, @Nullable String title, boolean friend) {
+	/** `friend`: Cubby'deki arkadaşın (oyuncu listesinde işaretlenir). `frame`: Tab'da kafanın çerçevesi (görsel anahtarı). */
+	public record Plate(int[] colors, @Nullable String title, boolean friend, @Nullable String frame) {
 		/** Rengi ya da unvanı var (yoksa ad etiketi ve Tab oyununki kalır). */
 		public boolean decorated() {
 			return this.colors.length > 0 || this.title != null;
@@ -102,10 +102,11 @@ public final class Names {
 			}
 			String title = View.opt(o, "title");
 			boolean friend = View.bool(o, "friend");
-			if (list.isEmpty() && title == null && !friend) {
+			String frame = View.opt(o, "frame");
+			if (list.isEmpty() && title == null && !friend && frame == null) {
 				continue;
 			}
-			Plate plate = new Plate(list.stream().mapToInt(Integer::intValue).toArray(), title, friend);
+			Plate plate = new Plate(list.stream().mapToInt(Integer::intValue).toArray(), title, friend, frame);
 			if (View.bool(o, "self")) {
 				self = plate;
 			} else {

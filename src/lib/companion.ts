@@ -164,11 +164,12 @@ function nameColors(equipped: Equipped | undefined): string[] {
   return def && def.slot === "color" ? def.colors : [];
 }
 
-/** Oyundaki ad etiketi ve Tab için renk ve unvan (ikisi de yoksa null). */
+/** Oyundaki ad etiketi ve Tab için renk, unvan ve (Tab'daki kafa için) çerçeve; hiçbiri yoksa null. */
 function plateOf(equipped: Equipped | undefined, lang: Lang) {
   const colors = nameColors(equipped);
   const title = titleName(equipped, lang);
-  return colors.length > 0 || title ? { colors, title } : null;
+  const frame = frameAsset(equipped);
+  return colors.length > 0 || title || frame ? { colors, title, frame } : null;
 }
 
 function titleName(equipped: Equipped | undefined, lang: Lang): string | undefined {
@@ -368,7 +369,7 @@ function build(s: CompanionState): unknown {
       cover: world.cover,
       faces: here.slice(0, 4).map((f) => skinAsset(f.avatar, null, null)),
       // Duraklat menüsünün dünya kartı: bu dünyadaki arkadaşlar (en çok 4, fazlası sayıyla).
-      online: here.slice(0, 4).map((f) => ({ name: f.name || `@${f.handle}`, avatar: skinAsset(f.avatar, null, null), color: nameColor(f.equipped) })),
+      online: here.slice(0, 4).map((f) => ({ name: f.name || `@${f.handle}`, avatar: skinAsset(f.avatar, null, null), color: nameColor(f.equipped), frame: frameAsset(f.equipped) })),
       more: Math.max(0, here.length - 4),
       here: tc.here(here.map((f) => f.name || f.handle)),
       players: herePlayers !== null ? tc.players(herePlayers, here.length) : "",

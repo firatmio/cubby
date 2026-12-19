@@ -279,6 +279,7 @@ public final class PauseLayout {
 				for (JsonObject p : online) {
 					Ui.rect(g, x + 10, cy - 1, 10, 10, 0, 0xFF000000);
 					Ui.image(g, View.opt(p, "avatar"), x + 10, cy - 1, 10, 10);
+					Ui.frame(g, View.opt(p, "frame"), x + 10, cy - 1, 10);
 					Ui.draw(g, Ui.fit(Ui.bold(View.str(p, "name")), inner - 16), x + 26, cy, Ui.color(View.opt(p, "color"), Ui.TEXT));
 					cy += 13;
 				}
