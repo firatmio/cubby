@@ -3,10 +3,13 @@
 //! paket içe alma yoluyla oluşturulur:
 //!
 //! 1. Örnek henüz yokken modlar ve sunucu listesi Cubby'deki hazırlık klasörüne yazılır.
-//! 2. "Oyna"da bu klasörden bir `.mrpack` yapılır ve Modrinth App'e verilir (dosya ilişkilendirmesi;
-//!    açıksa çalışan uygulamaya iletilir). Pakette dünyanın işaret dosyası (`cubby-world.txt`) vardır.
-//! 3. Modrinth App paketi kurunca örnek klasörü (`profiles/<ad>`) işaretinden bulunur; sonraki
-//!    eşitlemeler doğrudan oraya yazılır, "Oyna" Modrinth App'i öne getirir.
+//! 2. "Oyna"da bir `.mrpack` yapılır ve Modrinth App'e verilir (dosya ilişkilendirmesi; açıksa
+//!    çalışan uygulamaya iletilir). Pakette yalnız dünyanın işaret dosyası (`cubby-world.txt`) ve sunucu
+//!    listesi vardır: Modrinth'te yayınlanmamış dosya (ör. oyun içi Cubby) olsa Modrinth App korkutucu
+//!    bir "bilinmeyen dosya" uyarısı gösterir.
+//! 3. Modrinth App kurmaya başlayınca örnek klasörü (`profiles/<ad>`) işaretinden bulunur ve hazırlık
+//!    klasöründekiler (modlar) oraya kopyalanır; kurulum bitip oyuncu "Oyna"ya basmadan yetişir.
+//!    Sonraki eşitlemeler doğrudan oraya yazılır, "Oyna" Modrinth App'i öne getirir.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -174,7 +177,10 @@ pub fn index(spec: &InstanceSpec) -> serde_json::Value {
     })
 }
 
-/// Hazırlık klasöründen `.mrpack` (oyuncunun dosyaları `overrides/` altında).
+/// Pakete giren dosyalar: modlar ve diğer oyun dosyaları örnek kurulunca kopyalanır.
+const IN_PACK: &[&str] = &[MARK, "servers.dat"];
+
+/// Hazırlık klasöründen `.mrpack` (işaret ve sunucu listesi `overrides/` altında).
 pub fn build_pack(install: &ModrinthInstall, dir: &str) -> AppResult<PathBuf> {
     let src = install.staging.join(dir);
     let index = std::fs::read(install.staging.join(format!("{dir}.index.json")))?;
@@ -186,36 +192,27 @@ pub fn build_pack(install: &ModrinthInstall, dir: &str) -> AppResult<PathBuf> {
     zip.start_file("modrinth.index.json", opts)
         .map_err(|e| AppError::msg(e.to_string()))?;
     zip.write_all(&index)?;
-    let mut stack = vec![src.clone()];
-    while let Some(d) = stack.pop() {
-        for e in std::fs::read_dir(&d)?.flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                stack.push(p);
-                continue;
-            }
-            let rel = p
-                .strip_prefix(&src)
-                .map_err(|e| AppError::msg(e.to_string()))?
-                .to_string_lossy()
-                .replace('\\', "/");
-            zip.start_file(format!("overrides/{rel}"), opts)
-                .map_err(|e| AppError::msg(e.to_string()))?;
-            zip.write_all(&std::fs::read(&p)?)?;
-        }
+    for name in IN_PACK {
+        let Ok(bytes) = std::fs::read(src.join(name)) else {
+            continue;
+        };
+        zip.start_file(format!("overrides/{name}"), opts)
+            .map_err(|e| AppError::msg(e.to_string()))?;
+        zip.write_all(&bytes)?;
     }
     zip.finish().map_err(|e| AppError::msg(e.to_string()))?;
     Ok(out)
 }
 
-/// Kurulu örnekte Modrinth App öne getirilir; değilse paket Modrinth App'e verilir (içe alma).
-/// Dönen: açılabildi mi.
+/// Kurulu örnekte Modrinth App öne getirilir; değilse paket Modrinth App'e verilir (içe alma) ve
+/// örnek klasörü belirince hazırlık klasöründekiler oraya taşınır. Dönen: açılabildi mi.
 pub fn launch(install: &ModrinthInstall, dir: &str) -> bool {
     let Some(exe) = &install.exe else {
         return false;
     };
     let mut cmd = std::process::Command::new(exe);
-    if installed(install, dir).is_none() {
+    let fresh = installed(install, dir).is_none();
+    if fresh {
         match build_pack(install, dir) {
             Ok(pack) => {
                 cmd.arg(pack);
@@ -226,9 +223,56 @@ pub fn launch(install: &ModrinthInstall, dir: &str) -> bool {
             }
         }
     }
-    cmd.current_dir(exe.parent().unwrap_or(Path::new(".")))
+    let opened = cmd
+        .current_dir(exe.parent().unwrap_or(Path::new(".")))
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
         .spawn()
-        .is_ok()
+        .is_ok();
+    if opened && fresh {
+        let (install, dir) = (install.clone(), dir.to_string());
+        std::thread::spawn(move || hand_over_when_installed(&install, &dir));
+    }
+    opened
+}
+
+/// Oyuncu içe almayı onaylayıp Modrinth App örneği kurmaya başlayınca (en çok 30 dk beklenir)
+/// hazırlık klasöründekiler örneğe kopyalanır.
+fn hand_over_when_installed(install: &ModrinthInstall, dir: &str) {
+    for _ in 0..30 * 60 {
+        if let Some(profile) = installed(install, dir) {
+            // Klasör yeni açıldıysa Modrinth App paketi açarken yazmaya devam ediyor olabilir.
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            if let Err(e) = hand_over(install, dir, &profile) {
+                eprintln!("Modrinth App örneğine kopyalanamadı: {e}");
+            }
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+}
+
+/// Hazırlık klasörünün içeriğini kurulu örneğe kopyalar (aynı adlıların üzerine yazar).
+pub fn hand_over(install: &ModrinthInstall, dir: &str, profile: &Path) -> AppResult<()> {
+    let src = install.staging.join(dir);
+    let mut stack = vec![src.clone()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d)?.flatten() {
+            let p = e.path();
+            let rel = p
+                .strip_prefix(&src)
+                .map_err(|e| AppError::msg(e.to_string()))?;
+            let to = profile.join(rel);
+            if p.is_dir() {
+                std::fs::create_dir_all(&to)?;
+                stack.push(p);
+            } else {
+                std::fs::copy(&p, &to)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Dünya silindi: hazırlık klasörü ve paket kaldırılır; Modrinth App'teki örnek oyuncunundur, kalır.
@@ -288,14 +332,61 @@ mod tests {
         assert_eq!(v["dependencies"]["minecraft"], "26.3");
         assert_eq!(v["dependencies"]["fabric-loader"], "0.19.5");
         assert_eq!(v["name"], "Ada · Cubby");
-        for f in [
-            "overrides/mods/a.jar",
-            "overrides/servers.dat",
-            "overrides/cubby-world.txt",
-        ] {
+        for f in ["overrides/servers.dat", "overrides/cubby-world.txt"] {
             assert!(zip.by_name(f).is_ok(), "{f} pakette olmalı");
         }
+        // Modlar pakete girmez (Modrinth App "bilinmeyen dosya" uyarısı); kurulunca kopyalanır.
+        assert!(zip.by_name("overrides/mods/a.jar").is_err());
+        let profile = i.data_dir.join("profiles").join("ada-1234");
+        std::fs::create_dir_all(&profile).unwrap();
+        std::fs::write(profile.join(MARK), "ada-1234").unwrap();
+        hand_over(&i, "ada-1234", &profile).unwrap();
+        assert_eq!(
+            std::fs::read(profile.join("mods").join("a.jar")).unwrap(),
+            b"jar"
+        );
+        assert_eq!(installed(&i, "ada-1234"), Some(profile));
         let _ = std::fs::remove_dir_all(base);
+    }
+
+    /// Bu bilgisayardaki Modrinth App'e "deneme" dünyasını verir (Cubby'nin eşlikçi moduyla).
+    #[test]
+    #[ignore]
+    fn live_hand_pack() {
+        let staging = std::env::temp_dir().join("cubby-mra-live");
+        let i = find(None, staging).expect("Modrinth App bulunmalı");
+        let (game, id) = prepare(
+            &i,
+            "deneme2",
+            &InstanceSpec {
+                name: "Cubby deneme 2 · Cubby",
+                kind: LoaderKind::Fabric,
+                mc_version: "26.3",
+                loader_version: Some("0.19.5"),
+                addr: None,
+                icon_png: None,
+            },
+        )
+        .unwrap();
+        std::fs::create_dir_all(game.join("mods")).unwrap();
+        std::fs::copy(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/resources/companion/cubby.jar"),
+            game.join("mods").join("cubby.jar"),
+        )
+        .unwrap();
+        println!("{} kurulu={:?}", game.display(), installed(&i, &id));
+        assert!(launch(&i, &id));
+        // Oyuncu içe almayı onaylayınca modlar örneğe geçer (test bunu en çok 2 dk bekler).
+        for _ in 0..120 {
+            if let Some(p) = installed(&i, &id)
+                && p.join("mods").join("cubby.jar").is_file()
+            {
+                println!("örneğe geçti: {}", p.display());
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+        panic!("örnek kurulmadı ya da modlar geçmedi");
     }
 
     #[test]

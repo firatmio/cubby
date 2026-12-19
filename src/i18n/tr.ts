@@ -190,7 +190,7 @@ const tr = {
     curseForge: "CurseForge oyunu açıyor; oyun açılınca dünyaya bağlanırsın. CurseForge hesap sorarsa bir kez giriş yap.",
     curseForgeClosed: (world: string) => `CurseForge'u aç ve "${world} · Cubby" örneğinde Oyna'ya bas.`,
     modrinth: (world: string) =>
-      `Modrinth App açılıyor: "${world} · Cubby" örneğinde Oyna'ya bas. İlk seferde Modrinth App örneği kurmak için onay ister.`,
+      `Modrinth App açılıyor: "${world} · Cubby" örneğinde Oyna'ya bas. İlk seferde Modrinth App, paketin Modrinth'te yayınlanmadığını söyleyip onay ister; paketi Cubby hazırladı, "Install anyway" ile kur.`,
     modrinthClosed: "Modrinth App açılamadı. Ayarlar › Oyunu açan launcher'dan Modrinth App'in yerini seç.",
     openLauncher: (pick: string) => `Minecraft Launcher'ı aç, "${pick}" profilini seç. `,
     alreadyOpen: (pick: string) => `Launcher zaten açıktı: "${pick}" profilini seç. `,

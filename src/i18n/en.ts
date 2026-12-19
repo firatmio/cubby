@@ -177,7 +177,7 @@ const en: Dict = {
     curseForge: "CurseForge is opening the game; you'll join the world once it starts. If CurseForge asks for an account, sign in once.",
     curseForgeClosed: (world: string) => `Open CurseForge and press Play on the "${world} · Cubby" instance.`,
     modrinth: (world: string) =>
-      `Modrinth App is opening: press Play on the "${world} · Cubby" instance. The first time, Modrinth App asks you to confirm setting up the instance.`,
+      `Modrinth App is opening: press Play on the "${world} · Cubby" instance. The first time, Modrinth App says the pack isn't published on Modrinth and asks to confirm; Cubby made the pack, so choose "Install anyway".`,
     modrinthClosed: "Modrinth App couldn't be opened. Choose where Modrinth App is in Settings › Launcher that opens the game.",
     tlauncher: (pick: string) => `Open TLauncher and pick the "${pick}" version. `,
     tlauncherOpening: (pick: string) => `TLauncher is opening with "${pick}" selected. `,
