@@ -22,7 +22,7 @@ describe("Cubby Kredisi (PGlite)", () => {
     d = await testDb();
   });
   beforeEach(async () => {
-    await d.query("truncate accounts, handle_history cascade");
+    await d.query("truncate accounts, handle_history, account_trash cascade");
     kv = new MemKv();
   });
   const make = async (handle: string): Promise<Account & { device: string }> => {

@@ -8,6 +8,7 @@
 
 import { accountById, type Account } from "./accounts.js";
 import { constraintOf, isUniqueViolation, type Db } from "./db.js";
+import { HANDLE_IN_TRASH, trashAccount } from "./trash.js";
 
 export type LoginKind = "email" | "password" | "discord" | "google";
 /** Kimliği kendi başına kanıtlayan yöntemler (parola e-postaya bağlı). */
@@ -129,6 +130,7 @@ export async function createWebAccount(
          insert into accounts (handle, display_name, avatar)
          select $1, $2, $3
          where not exists (select 1 from handle_history h where h.handle = $1 and h.until > now())
+           and not ${HANDLE_IN_TRASH("$1")}
          returning id
        )
        insert into logins (account_id, kind, subject, label, verified_at)
@@ -159,10 +161,11 @@ export async function mergeAccounts(d: Db, keep: string, drop: string): Promise<
          and not exists (select 1 from logins where account_id = $1::uuid and kind = 'password')
        returning id
      )
-     delete from accounts where id = $2::uuid
-       and (select count(*) from dev) >= 0 and (select count(*) from log) >= 0 and (select count(*) from pw) >= 0`,
+     select (select count(*) from dev) + (select count(*) from log) + (select count(*) from pw) as n`,
     [keep, drop],
   );
+  // Düşen hesabın kalanı (kupalar, CC, arkadaşlar) kaydıyla saklanır; kendi kendine geri getirilmez.
+  await trashAccount(d, drop, "merge");
   return accountById(d, keep);
 }
 

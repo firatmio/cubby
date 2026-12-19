@@ -62,6 +62,18 @@ pub struct AccountView {
     /// Sunucuya ulaşılamadı; gösterilen önbellekten.
     #[serde(default, skip_deserializing)]
     pub offline: bool,
+    /// Bu cihazdan silinmiş, 30 gün içinde geri getirilebilir hesap (önbelleğe alınmaz).
+    #[serde(default, skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub restorable: Option<Restorable>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Restorable {
+    pub handle: String,
+    pub display_name: String,
+    /// saniye
+    pub deleted_at: u64,
 }
 
 /// Önbellek (`account.json`).
@@ -216,10 +228,15 @@ pub fn view_of(v: &Value, prev: &AccountView) -> AppResult<AccountView> {
         None if account.is_some() => prev.devices.clone(),
         None => Vec::new(),
     };
+    let restorable = match v.get("restorable") {
+        Some(r) if account.is_none() && !r.is_null() => serde_json::from_value(r.clone()).ok(),
+        _ => None,
+    };
     Ok(AccountView {
         account,
         devices,
         offline: false,
+        restorable,
     })
 }
 
@@ -246,6 +263,31 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn view_offers_restore_only_without_account() {
+        let r = json!({ "handle": "firat", "displayName": "Fırat", "deletedAt": 7 });
+        let v = view_of(
+            &json!({ "account": null, "restorable": r }),
+            &AccountView::default(),
+        )
+        .unwrap();
+        assert_eq!(v.restorable.unwrap().handle, "firat");
+        let v = view_of(&json!({ "account": null }), &AccountView::default()).unwrap();
+        assert!(v.restorable.is_none());
+        // Önbelleğe yazılan görünümden geri okunmaz (bayat teklif kalmasın).
+        let cached = AccountView {
+            restorable: Some(Restorable {
+                handle: "x".into(),
+                display_name: "X".into(),
+                deleted_at: 1,
+            }),
+            ..AccountView::default()
+        };
+        let back: AccountView =
+            serde_json::from_str(&serde_json::to_string(&cached).unwrap()).unwrap();
+        assert!(back.restorable.is_none());
+    }
+
+    #[test]
     fn view_keeps_devices_when_only_account_comes() {
         let prev = AccountView {
             account: None,
@@ -257,6 +299,7 @@ mod tests {
                 this: true,
             }],
             offline: false,
+            restorable: None,
         };
         let acc = json!({ "id": "x", "handle": "firat", "displayName": "F", "avatar": "preset:0",
             "avatarVersion": 0, "profilePublic": false, "createdAt": 5, "hasLogin": false });

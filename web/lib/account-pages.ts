@@ -307,13 +307,33 @@ function presetPicker(t: AccountText, selected: string, skin: string | null): st
 }
 
 export function signupPage(
-  o: Base & { who: string; name: string; handle: string; avatar: string; withPassword: boolean; error?: string | null },
+  o: Base & {
+    who: string;
+    name: string;
+    handle: string;
+    avatar: string;
+    withPassword: boolean;
+    error?: string | null;
+    /** Bu girişle silinmiş, geri getirilebilir hesap. */
+    restorable?: { handle: string; deletedAt: number } | null;
+  },
 ): string {
   const t = ACCOUNT_TEXT[o.lang];
+  const r = o.restorable;
   return page(
     o,
     t.signupTitle,
-    `<section class="card">
+    `${
+      r
+        ? `<section class="card">
+<h1>${e(t.restoreTitle)}</h1>
+<p>${e(t.restoreLede(r.handle, ago(o.lang, r.deletedAt, Math.floor(Date.now() / 1000))))}</p>
+<form method="post" action="${action("signup.restore")}"><button class="btn primary full" type="submit">${e(t.restoreButton)}</button></form>
+<p class="hint">${e(t.restoreOr)}</p>
+</section>
+`
+        : ""
+    }<section class="card">
 <h1>${e(t.signupTitle)}</h1>
 <p>${e(t.signupLede(o.who))}</p>
 ${err(t, o.error)}

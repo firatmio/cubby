@@ -27,7 +27,7 @@ beforeAll(async () => {
   d = await testDb();
 });
 beforeEach(async () => {
-  await d.query("truncate accounts, handle_history, sessions cascade");
+  await d.query("truncate accounts, handle_history, sessions, account_trash cascade");
   kv = new MemKv();
   deps = { db: d, kv };
 });

@@ -18,6 +18,7 @@ import { HandleHint, HandleInput } from "../../shell/Welcome";
 import { useHandleCheck } from "../../shell/useHandleCheck";
 import sections from "../instance/sections.module.css";
 import styles from "./ProfileCard.module.css";
+import { RestoreAccount } from "./RestoreAccount";
 
 type Confirm = { kind: "device"; device: ProfileDevice } | { kind: "delete" } | { kind: "signOut" };
 
@@ -66,6 +67,7 @@ export function ProfileCard() {
   if (!account) {
     return (
       <Card title={t.cardTitle} description={t.cardTextNone}>
+        <RestoreAccount />
         <div className={sections.row}>
           <Button size="sm" variant="primary" onClick={() => openWelcome("create")}>
             {t.createProfile}
@@ -280,6 +282,10 @@ function ConfirmDialog({
   const openWelcome = useProfile((s) => s.openWelcome);
   const self = state?.devices.find((d) => d.self);
   const canLeave = !!state?.account?.hasLogin || (state?.devices.length ?? 0) > 1;
+  // Silme, kullanıcı adı yazılınca açılır (sitedeki gibi): yanlışlıkla silinmesin.
+  const [typed, setTyped] = useState("");
+  const handle = state?.account?.handle ?? "";
+  const typedOk = typed.trim().replace(/^@/, "").toLowerCase() === handle;
 
   if (confirm.kind === "signOut" && !canLeave) {
     return (
@@ -326,7 +332,7 @@ function ConfirmDialog({
           <Button
             variant="danger"
             loading={busy}
-            disabled={confirm.kind === "signOut" && !self}
+            disabled={(confirm.kind === "signOut" && !self) || (confirm.kind === "delete" && !typedOk)}
             onClick={async () => {
               const c = confirm;
               await run(() =>
@@ -343,6 +349,19 @@ function ConfirmDialog({
       }
     >
       <p>{text}</p>
+      {confirm.kind === "delete" && (
+        <Field label={t.deleteConfirm(handle)} htmlFor="delete-confirm">
+          <Input
+            id="delete-confirm"
+            value={typed}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={`@${handle}`}
+            data-autofocus
+            onChange={(e) => setTyped(e.target.value)}
+          />
+        </Field>
+      )}
     </Dialog>
   );
 }

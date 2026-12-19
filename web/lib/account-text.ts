@@ -103,9 +103,15 @@ export const ACCOUNT_TEXT = {
     connectDiscord: "Discord bağla",
     connectGoogle: "Google bağla",
     danger: "Hesabı sil",
-    deleteText: "Hesabın, cihaz bağlantıların ve giriş yöntemlerin silinir; geri alınamaz. Onaylamak için kullanıcı adını yaz.",
-    deleteButton: "Hesabı kalıcı olarak sil",
-    deleted: "Hesabın silindi.",
+    deleteText:
+      "Hesabın, cihaz bağlantıların ve giriş yöntemlerin silinir. 30 gün içinde aynı girişle ya da aynı bilgisayardan geri getirebilirsin; sonra kalıcı olarak silinir. Onaylamak için kullanıcı adını yaz.",
+    deleteButton: "Hesabı sil",
+    deleted: "Hesabın silindi. 30 gün içinde aynı girişle ya da aynı bilgisayardan geri getirebilirsin.",
+    restoreTitle: "Silinmiş bir hesabın var",
+    restoreLede: (handle: string, when: string) =>
+      `Bu girişle bağlı @${handle} hesabı ${when} silindi. Kupaların, CC'n ve arkadaşlarınla birlikte geri getirebilirsin.`,
+    restoreButton: "Hesabımı geri getir",
+    restoreOr: "Ya da yeni bir hesap aç:",
     // Bağlama
     linkTitle: "Bu bilgisayarı bağla",
     linkLogin: (label: string) => `${label} hesabına bağlanmak istiyor. Önce gir ya da kaydol.`,
@@ -276,9 +282,14 @@ export const ACCOUNT_TEXT = {
     connectGoogle: "Connect Google",
     danger: "Delete account",
     deleteText:
-      "Your account, linked computers and sign-in methods are deleted; this can't be undone. Type your username to confirm.",
-    deleteButton: "Delete account permanently",
-    deleted: "Your account was deleted.",
+      "Your account, linked computers and sign-in methods are deleted. You can bring it back within 30 days with the same sign-in or from the same computer; after that it's gone for good. Type your username to confirm.",
+    deleteButton: "Delete account",
+    deleted: "Your account was deleted. You can bring it back within 30 days with the same sign-in or from the same computer.",
+    restoreTitle: "You have a deleted account",
+    restoreLede: (handle: string, when: string) =>
+      `The account @${handle} linked to this sign-in was deleted ${when}. You can bring it back with your trophies, CC and friends.`,
+    restoreButton: "Bring my account back",
+    restoreOr: "Or create a new account:",
     linkTitle: "Link this computer",
     linkLogin: (label: string) => `${label} wants to link to an account. Sign in or sign up first.`,
     linkConvert: (handle: string) =>

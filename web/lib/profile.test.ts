@@ -101,7 +101,7 @@ describe("profil sayfası (PGlite)", () => {
     d = await testDb();
   });
   beforeEach(async () => {
-    await d.query("truncate accounts, handle_history cascade");
+    await d.query("truncate accounts, handle_history, account_trash cascade");
     kv = new MemKv();
   });
   const make = (handle: string, dev = "a") =>
@@ -128,7 +128,7 @@ describe("profil sayfası (PGlite)", () => {
       avatar: "/heads/preset-2.png",
     });
     // Hesap silinince bağlantı kalmaz.
-    await deleteAccount(d, a.id);
+    await deleteAccount(d, a.id, "app");
     expect((await loadPreview("K7M2QX", { kv, db: d }))?.hostProfile).toBeNull();
   });
 

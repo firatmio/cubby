@@ -373,6 +373,7 @@ pub fn run() {
             identity_cmds::device_rename,
             identity_cmds::device_remove,
             identity_cmds::profile_delete,
+            identity_cmds::profile_restore,
             friends_cmds::friends_view,
             friends_cmds::friend_request,
             friends_cmds::friend_accept,

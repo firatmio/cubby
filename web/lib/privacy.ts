@@ -59,7 +59,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         items: [
           "Google ile girdiğinde Google'dan yalnız iki şey alırız: Google hesabının kimliği ve e-posta adresin (openid ve email izinleri). Kişilerine, Drive'ına, takvimine ya da başka bir Google verisine erişmeyiz.",
           "Bunları yalnız seni Cubby hesabına tanıyıp giriş yaptırmak için kullanırız. Reklam, profil çıkarma ya da yapay zekâ eğitimi için kullanmayız, kimseye satmaz ya da vermeyiz.",
-          "Hesabınla birlikte Neon (Postgres) üzerinde, şifreli bağlantıyla tutulur. Google girişini hesabından kaldırdığında ya da hesabını sildiğinde hemen silinir. Google hesabından Cubby'nin erişimini myaccount.google.com/permissions adresinden de kaldırabilirsin.",
+          "Hesabınla birlikte Neon (Postgres) üzerinde, şifreli bağlantıyla tutulur. Google girişini hesabından kaldırdığında hemen silinir; hesabını sildiğinde hesabınla birlikte 30 gün sonra kalıcı olarak silinir. Google hesabından Cubby'nin erişimini myaccount.google.com/permissions adresinden de kaldırabilirsin.",
           "Google API'lerinden gelen verilerin kullanımı, Sınırlı Kullanım koşulları dahil Google API Hizmetleri Kullanıcı Verileri Politikası'na uyar.",
         ],
       },
@@ -81,7 +81,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
       },
       {
         title: "Silme ve hakların",
-        text: "Hesabını istediğin an cubby.quacomes.com/account sayfasındaki \"Hesabı sil\" ile silebilirsin: hesabın, avatarın, cihaz bağlantıların, giriş yöntemlerin, oturumların, kupaların, CC defterin ve kozmetiklerin hemen silinir. Tek tek giriş yöntemlerini ve bilgisayarları da aynı sayfadan kaldırabilirsin. KVKK ve GDPR kapsamındaki bilgi alma, düzeltme ve silme isteklerin için bize yazabilirsin.",
+        text: "Hesabını istediğin an cubby.quacomes.com/account sayfasındaki \"Hesabı sil\" ile silebilirsin: oturumların hemen kapanır; hesabın, avatarın, cihaz bağlantıların, giriş yöntemlerin, kupaların, CC defterin ve kozmetiklerin hemen görünmez olur ve yanlışlıkla silmeye karşı 30 gün saklanır. Bu sürede aynı girişle ya da aynı bilgisayardan geri getirebilirsin; sonra kalıcı olarak silinir. Silmenin ne zaman ve nereden (uygulama ya da site) yapıldığı kaydı kalır; 30 gün sonra adın ve hesabının içeriği bu kayıttan da silinir. Uygulamada da Ayarlar › Hesap'tan silebilirsin. Tek tek giriş yöntemlerini ve bilgisayarları da aynı sayfadan kaldırabilirsin. KVKK ve GDPR kapsamındaki bilgi alma, düzeltme ve silme isteklerin için bize yazabilirsin.",
       },
     ],
     contact: "Sorular ve istekler için:",
@@ -114,7 +114,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         items: [
           "When you sign in with Google we get only two things from Google: your Google account ID and your email address (the openid and email scopes). We don't access your contacts, Drive, calendar or any other Google data.",
           "We use them only to recognise you and sign you in to your Cubby account. We don't use them for ads, profiling or training AI, and we never sell or hand them to anyone.",
-          "They're stored with your account in Neon (Postgres) over an encrypted connection. They're deleted right away when you remove Google sign-in from your account or delete your account. You can also revoke Cubby's access from your Google account at myaccount.google.com/permissions.",
+          "They're stored with your account in Neon (Postgres) over an encrypted connection. They're deleted right away when you remove Google sign-in from your account; when you delete your account they're deleted for good with it after 30 days. You can also revoke Cubby's access from your Google account at myaccount.google.com/permissions.",
           "Cubby's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
         ],
       },
@@ -136,7 +136,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
       },
       {
         title: "Deletion and your rights",
-        text: "You can delete your account at any time with \"Delete account\" on cubby.quacomes.com/account: your account, avatar, linked computers, sign-in methods, sessions, trophies, CC ledger and cosmetics are deleted right away. You can also remove single sign-in methods and computers there. For access, correction or deletion requests under GDPR or KVKK, write to us.",
+        text: "You can delete your account at any time with \"Delete account\" on cubby.quacomes.com/account: your sessions end right away; your account, avatar, linked computers, sign-in methods, trophies, CC ledger and cosmetics disappear right away and are kept for 30 days in case you deleted by mistake. During that time you can bring them back with the same sign-in or from the same computer; after that they're deleted for good. A record of when and where (app or site) the deletion happened stays; after 30 days your name and your account's contents are removed from that record too. You can also delete it in the app under Settings › Account. You can also remove single sign-in methods and computers there. For access, correction or deletion requests under GDPR or KVKK, write to us.",
       },
     ],
     contact: "Questions and requests:",

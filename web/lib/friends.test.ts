@@ -36,7 +36,7 @@ describe("arkadaşlar (PGlite)", () => {
     d = await testDb();
   });
   beforeEach(async () => {
-    await d.query("truncate accounts, handle_history cascade");
+    await d.query("truncate accounts, handle_history, account_trash cascade");
     kv = new MemKv();
   });
   const make = async (handle: string): Promise<Account> => {
@@ -202,8 +202,8 @@ describe("arkadaşlar (PGlite)", () => {
     await requestFriend(d, ali.id, "can");
     await acceptRequest(d, can.id, ali.id);
     await requestFriend(d, eda.id, "can");
-    await deleteAccount(d, ali.id);
-    await deleteAccount(d, eda.id);
+    await deleteAccount(d, ali.id, "app");
+    await deleteAccount(d, eda.id, "app");
     const v = await friendsOf(d, kv, can.id, T);
     expect(v.friends).toEqual([]);
     expect(v.incoming).toEqual([]);

@@ -25,6 +25,7 @@ import {
 import { ACCOUNT_TEXT } from "./account-text.js";
 import { accountById, deleteAccount, listDevices, removeDevice, updateProfile, type Account } from "./accounts.js";
 import { normalizeCode } from "./code.js";
+import { restorableByLogin, restoreAccount } from "./trash.js";
 import { db, type Db } from "./db.js";
 import { checkEmailCode, issueEmailCode, normalizeEmail } from "./email-code.js";
 import { cleanDisplay, normalizeHandle, parseAvatar } from "./handle.js";
@@ -257,6 +258,7 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
           handle: suggestHandle(name),
           avatar: "preset:0",
           withPassword: p.proof.kind === "email",
+          restorable: await restorableByLogin(c.d, p.proof.kind, p.proof.subject),
         }),
       );
     }
@@ -423,6 +425,16 @@ export async function webPost(req: Request, op: string): Promise<Response> {
       return signIn(c, p.accountId);
     }
 
+    // Kayıt formundaki "Hesabımı geri getir": bu girişle silinmiş hesap (30 gün içinde) geri gelir.
+    case "signup.restore": {
+      const pending = await pendingSignup(c.kv, c.jar[SIGNUP] ?? "");
+      if (!pending) return redirect("/login", [clearCookie(SIGNUP)]);
+      const r = await restorableByLogin(c.d, pending.proof.kind, pending.proof.subject);
+      const back = r ? await restoreAccount(c.d, r.trashId) : null;
+      if (!back) return redirect("/signup");
+      return withCookies(await signIn(c, back.accountId), [clearCookie(SIGNUP)]);
+    }
+
     case "signup": {
       const token = c.jar[SIGNUP] ?? "";
       const name = cleanDisplay(f.get("name"));
@@ -551,7 +563,7 @@ export async function webPost(req: Request, op: string): Promise<Response> {
       const fresh = needsFresh(c);
       if (fresh) return fresh;
       if ((f.get("confirm") ?? "").trim().replace(/^@/, "").toLowerCase() !== c.me.handle) return flashTo("error:confirm_handle");
-      await deleteAccount(c.d, c.me.id);
+      await deleteAccount(c.d, c.me.id, "web");
       return withCookies(html(messageCard({ lang: c.lang, origin: c.origin }, t.danger, t.deleted, { href: "/", label: "Cubby" })), [
         clearCookie(SID),
       ]);

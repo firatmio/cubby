@@ -68,6 +68,7 @@ import { buy, creditState, equip, playingKey, reconcile } from "./credits.js";
 import { attachInvite, listedKey } from "./profile.js";
 import { forgetProfile } from "./profile-cache.js";
 import { isDevice, type SignedBase } from "./signed.js";
+import { restorableByDevice, restoreAccount } from "./trash.js";
 
 /** Eşleme kodu bu kadar geçerli. */
 export const PAIR_TTL_SECONDS = 10 * 60;
@@ -143,6 +144,7 @@ export const ACCOUNT_ACTIONS = [
   "account.device.rename",
   "account.device.remove",
   "account.delete",
+  "account.restore",
   "handle.check",
   "pair.start",
   "pair.status",
@@ -209,7 +211,22 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
     : await accountByDevice(d, p.device);
   switch (p.action) {
     case "account.me":
-      return ok(me ? await withDevices(d, me, p.device) : { account: null });
+      if (me) return ok(await withDevices(d, me, p.device));
+      {
+        const restorable = await restorableByDevice(d, p.device);
+        return ok(restorable ? { account: null, restorable } : { account: null });
+      }
+
+    // Bu cihazdan silinmiş hesap (30 gün içinde) geri gelir; cihaz kopyadaki cihazlardan biri olmalı.
+    case "account.restore": {
+      if (me) return fail("device_has_account", 409);
+      const r = await restorableByDevice(d, p.device);
+      if (!r) return fail("not_found", 404);
+      const done = await restoreAccount(d, r.trashId);
+      const back = done ? await accountByDevice(d, p.device) : null;
+      if (!back) return fail("not_found", 404);
+      return ok(await withDevices(d, back, p.device));
+    }
 
     case "handle.check": {
       const h = await checkHandle(d, p.handle, me?.id ?? null);
@@ -313,7 +330,7 @@ export async function runAction(p: Payload, body: Record<string, unknown>, { db:
     }
 
     case "account.delete":
-      await deleteAccount(d, me.id);
+      await deleteAccount(d, me.id, "app", p.device);
       return ok({ account: null });
   }
   return fail("bad_request");

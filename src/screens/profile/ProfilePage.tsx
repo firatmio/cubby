@@ -19,6 +19,7 @@ import { Art } from "../achievements/Art";
 import { EditProfile } from "../settings/ProfileCard";
 import { CosmeticsDialog } from "./CosmeticsDialog";
 import styles from "./ProfilePage.module.css";
+import { RestoreAccount } from "../settings/RestoreAccount";
 
 const EMPTY: EmblemState = { progress: {}, specials: [], shelf: [] };
 
@@ -87,6 +88,7 @@ export function ProfilePage() {
     return (
       <div className={styles.page}>
         <div className={styles.empty}>
+          <RestoreAccount />
           <EmptyState
             icon={UserRound}
             title={all.achievements.noAccountTitle}

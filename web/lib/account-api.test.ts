@@ -18,7 +18,7 @@ describe("hesap uçları", () => {
     d = await testDb();
   });
   beforeEach(async () => {
-    await d.query("truncate accounts, handle_history cascade");
+    await d.query("truncate accounts, handle_history, account_trash cascade");
     kv = new MemKv();
   });
 
@@ -123,7 +123,8 @@ describe("hesap uçları", () => {
     // Son cihaz çıkarılamaz, hesap silinir.
     expect((await call(a, { action: "account.device.remove", target: a.id })).status).toBe(409);
     expect((await call(a, { action: "account.delete" })).body).toEqual({ account: null });
-    expect((await call(a, { action: "account.me" })).body).toEqual({ account: null });
+    // Silinen hesap 30 gün bu cihazdan geri getirilebilir.
+    expect((await call(a, { action: "account.me" })).body).toMatchObject({ account: null, restorable: { handle: "firat" } });
   });
   test("arkadaş eylemleri: istek, kabul, durum, liste; hesapsız cihaz ve sınır", async () => {
     const [a, b, c] = [await device(), await device(), await device()];

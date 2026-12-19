@@ -347,7 +347,16 @@ pub async fn device_remove(app: AppHandle, target: String) -> AppResult<AccountV
     store(&app, &v)
 }
 
-/// Hesap ve bağlı her şey silinir.
+/// Bu cihazdan silinmiş hesap (30 gün içinde) her şeyiyle geri gelir.
+#[tauri::command]
+pub async fn profile_restore(app: AppHandle) -> AppResult<AccountView> {
+    let v = call(&app, "account.restore", json!({}), None).await?;
+    let view = store(&app, &v)?;
+    crate::invite_live::spawn_meta_all(&app);
+    Ok(view)
+}
+
+/// Hesap silinir; sunucu 30 gün geri getirilebilir bir kopyasını tutar.
 #[tauri::command]
 pub async fn profile_delete(app: AppHandle) -> AppResult<AccountView> {
     let v = call(&app, "account.delete", json!({}), None).await?;

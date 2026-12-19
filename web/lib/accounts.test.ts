@@ -73,7 +73,7 @@ describe("hesaplar (PGlite)", () => {
     d = await testDb();
   });
   beforeEach(async () => {
-    await d.query("truncate accounts, handle_history cascade");
+    await d.query("truncate accounts, handle_history, account_trash cascade");
   });
   const make = (device: string, handle: string) =>
     createAccount(d, { device, label: "Masaüstü", handle, displayName: handle, avatar: "preset:1" }) as Promise<Account>;
@@ -148,12 +148,15 @@ describe("hesaplar (PGlite)", () => {
     expect(await addDevice(d, a.id, dev("e"), "fazla")).toBe("too_many");
   });
 
-  test("hesap silinince her şey gider", async () => {
+  test("hesap silinince her şey gider; adı 30 gün geri getirme için ayrılır", async () => {
     const a = await make(A, "firat");
     await updateProfile(d, a.id, { handle: "firat2" });
-    await deleteAccount(d, a.id);
+    await deleteAccount(d, a.id, "app");
     expect(await accountByDevice(d, A)).toBeNull();
+    // Eski ad (handle_history) hesapla gider; son ad geri getirilebilir hesabın.
     expect(await handleAvailable(d, "firat")).toBe(true);
+    expect(await handleAvailable(d, "firat2")).toBe(false);
+    await d.query(`update account_trash set deleted_at = now() - interval '31 days'`);
     expect(await handleAvailable(d, "firat2")).toBe(true);
   });
 });

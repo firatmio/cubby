@@ -146,6 +146,15 @@ export interface ProfileView {
   devices: ProfileDevice[];
   /** Sunucuya ulaşılamadı; gösterilen önbellekten. */
   offline: boolean;
+  /** Bu cihazdan silinmiş, 30 gün içinde geri getirilebilir hesap. */
+  restorable?: RestorableAccount | null;
+}
+
+export interface RestorableAccount {
+  handle: string;
+  displayName: string;
+  /** saniye */
+  deletedAt: number;
 }
 
 /** Webden "Uygulamayla gir" kodunu isteyen tarayıcı: yaklaşık yer (IP'den) ve adı. */
@@ -1047,6 +1056,7 @@ export const api = {
   deviceRename: (target: string, label: string) => invoke<ProfileView>("device_rename", { target, label }),
   deviceRemove: (target: string) => invoke<ProfileView>("device_remove", { target }),
   profileDelete: () => invoke<ProfileView>("profile_delete"),
+  profileRestore: () => invoke<ProfileView>("profile_restore"),
   friendsView: (refresh: boolean) => invoke<FriendsView>("friends_view", { refresh }),
   /** Hesap yoksa null. */
   emblemsGet: () => invoke<EmblemsView | null>("emblems_get"),

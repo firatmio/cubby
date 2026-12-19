@@ -12,7 +12,7 @@ describe("profil önbelleği (PGlite)", () => {
     d = await testDb();
   });
   beforeEach(async () => {
-    await d.query("truncate accounts, handle_history cascade");
+    await d.query("truncate accounts, handle_history, account_trash cascade");
   });
   const make = async (handle: string, profilePublic = true): Promise<Account> => {
     const device = (n++).toString(16).padStart(64, "0");

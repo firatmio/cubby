@@ -12,6 +12,7 @@ import { Field, Input } from "../ui/Input";
 import { SkinHead } from "../ui/SkinHead";
 import { useHandleCheck, useHandleSuggestions, suggestHandle } from "./useHandleCheck";
 import styles from "./Welcome.module.css";
+import { RestoreAccount } from "../screens/settings/RestoreAccount";
 
 /** Profil oluşturulduktan sonra yüklenecek skin; `url` önizleme (`data:`). */
 type Skin = ({ kind: "file"; path: string } | { kind: "premium"; name: string }) & { url: string };
@@ -122,6 +123,8 @@ function Create({ onClose, onPair, onLink }: { onClose: () => void; onPair: () =
           <p className={styles.text}>{t.welcomeText}</p>
         </div>
       </div>
+
+      <RestoreAccount onDone={onClose} />
 
       <div className={styles.fields}>
         {/* Ad ve kullanıcı adı yan yana: pencere 720 yükseklikte de kaydırmadan sığar. */}

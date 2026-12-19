@@ -6,6 +6,7 @@
 import type { Equipped } from "./cosmetics-data.js";
 import { cleanEquipped } from "./cosmetics.js";
 import { constraintOf, isUniqueViolation, type Db } from "./db.js";
+import { HANDLE_IN_TRASH, trashAccount, type DeleteVia } from "./trash.js";
 
 /** Hesap başına en çok cihaz. */
 export const MAX_DEVICES = 10;
@@ -48,7 +49,8 @@ const tidyDevice = (d: Device): Device => ({ ...d, addedAt: Math.floor(d.addedAt
 
 /** Adı başkası tutuyor mu (hesap ya da bırakılmış ad). `self`: kendi eski adını geri alabilir. */
 const HANDLE_FREE = (param: string, self: string) =>
-  `not exists (select 1 from handle_history h where h.handle = ${param} and h.until > now() and h.account_id is distinct from ${self})`;
+  `not exists (select 1 from handle_history h where h.handle = ${param} and h.until > now() and h.account_id is distinct from ${self})
+   and not ${HANDLE_IN_TRASH(param)}`;
 
 export async function accountById(d: Db, id: string): Promise<Account | null> {
   const rows = await d.query<Account>(`select ${ACCOUNT_COLS} from accounts a where a.id = $1`, [id]);
@@ -226,7 +228,10 @@ export async function renameDevice(d: Db, id: string, device: string, label: str
   return rows.length > 0;
 }
 
-/** Hesap ve bağlı her şey silinir (cihazlar, avatar, giriş yöntemleri, tutulan adlar). */
-export async function deleteAccount(d: Db, id: string): Promise<void> {
-  await d.query(`delete from accounts where id = $1`, [id]);
+/**
+ * Hesap ve bağlı her şey silinir (cihazlar, avatar, giriş yöntemleri, tutulan adlar); önce kopyası
+ * 30 gün geri getirilebilsin diye `account_trash`'e alınır (`trash.ts`).
+ */
+export async function deleteAccount(d: Db, id: string, via: DeleteVia, device: string | null = null): Promise<void> {
+  await trashAccount(d, id, via, device);
 }

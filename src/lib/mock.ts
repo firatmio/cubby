@@ -736,6 +736,13 @@ function mockProfileLoad(): MockProfile {
     ],
   };
 }
+function mockRestorable() {
+  const raw = localStorage.getItem("mockTrash");
+  if (!raw || mockProfileLoad().account) return null;
+  const t = JSON.parse(raw);
+  return { handle: t.account.handle, displayName: t.account.displayName, deletedAt: t.deletedAt };
+}
+
 function mockProfileSave(p: MockProfile) {
   localStorage.setItem("mockProfileData", JSON.stringify(p));
   return { ...p, offline: false };
@@ -1775,7 +1782,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     case "friends_link":
       return `https://cubby.quacomes.com/@${mockProfileLoad().account?.handle ?? "firat"}/add`;
     case "profile_view":
-      return { ...mockProfileLoad(), offline: false, playerName: "Firat_Mio", promptSeen: localStorage.getItem("mockProfile") !== "none", tourSeen: localStorage.getItem("mockTour") !== "new", web: "https://cubby.quacomes.com" };
+      return { ...mockProfileLoad(), restorable: mockRestorable(), offline: false, playerName: "Firat_Mio", promptSeen: localStorage.getItem("mockProfile") !== "none", tourSeen: localStorage.getItem("mockTour") !== "new", web: "https://cubby.quacomes.com" };
     case "tour_seen":
       localStorage.removeItem("mockTour");
       return null;
@@ -1864,8 +1871,19 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       p.devices = p.devices.filter((d) => d.key !== args.target);
       return mockProfileSave(p);
     }
-    case "profile_delete":
-      return mockProfileSave({ account: null, devices: [] });
+    // Silinen hesap localStorage.mockTrash'te durur; profil görünümü onu geri getirme olarak sunar.
+    case "profile_delete": {
+      const p = mockProfileLoad();
+      if (p.account) localStorage.setItem("mockTrash", JSON.stringify({ ...p, deletedAt: Date.now() / 1000 }));
+      return { ...mockProfileSave({ account: null, devices: [] }), restorable: mockRestorable() };
+    }
+    case "profile_restore": {
+      const raw = localStorage.getItem("mockTrash");
+      if (!raw) throw "[NOT_FOUND] Bulunamadı.";
+      localStorage.removeItem("mockTrash");
+      const { deletedAt: _, ...p } = JSON.parse(raw);
+      return mockProfileSave(p);
+    }
     default:
       return null;
   }
