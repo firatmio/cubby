@@ -55,6 +55,7 @@ Cubby opens the game with the launcher your friend already has, and never touche
 - **Prism Launcher:** one click, straight into the world
 - **TLauncher:** opens with the world's version selected
 - **Minecraft Launcher:** a per-world profile, ready to play
+- **CurseForge and Modrinth App:** each world gets its own instance, mods and server list included
 
 </td>
 <td width="50%"><img src=".github/assets/launcher-en.jpg" alt="Settings: the launcher that opens the game, set to Prism"></td>
@@ -95,6 +96,12 @@ together with everything they need. A modpack becomes a new world in one click, 
 they need on their own.
 
 <img src=".github/assets/discover-en.jpg" alt="Discover: featured shaders and a shelf of popular ones">
+
+### Bring your worlds, keep Cubby in the game
+Import a world you already play in Minecraft (Minecraft Launcher, TLauncher, Prism): it's copied, items
+go back to their owners and compatible mods come along. In modded worlds Cubby is in the game too: the
+pause menu shows who's in the world, the invite code and today's quest, and your Cubby frame appears in
+the Tab list.
 
 ### An invite page your friends will actually open
 The link opens on your world's cover and shows who's inviting, the version and whether the world is open

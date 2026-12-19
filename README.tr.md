@@ -55,6 +55,7 @@ Cubby oyunu arkadaşının zaten kullandığı launcher'la açar, hesabına doku
 - **Prism Launcher:** tek tık, doğrudan dünyada
 - **TLauncher:** dünyanın sürümü seçili açılır
 - **Minecraft Launcher:** her dünyaya özel profil, Oyna'ya hazır
+- **CurseForge ve Modrinth App:** her dünyanın kendi örneği olur, modlar ve sunucu listesi içinde
 
 </td>
 <td width="50%"><img src=".github/assets/launcher-tr.jpg" alt="Ayarlar: oyunu açan launcher, Prism seçili"></td>
@@ -94,6 +95,11 @@ Modlar, mod paketleri, shader'lar, kaynak paketleri ve veri paketleri; dünyanı
 birlikte kurulur. Bir mod paketi tek tıkla yeni dünya olur, arkadaşların gereken modları kendiliğinden alır.
 
 <img src=".github/assets/discover-tr.jpg" alt="Keşfet: öne çıkan shader'lar ve popüler olanların rafı">
+
+### Dünyanı getir, Cubby oyunda da yanında
+Minecraft'ta oynadığın bir dünyayı içeri aktar (Resmi Launcher, TLauncher, Prism): dünya kopyalanır, eşyalar
+sahibine geçer, uyumlu modlar da gelir. Modlu dünyalarda Cubby oyunun içinde de var: duraklat menüsünde
+dünyadakiler, davet kodu ve bugünkü görev durur, Cubby çerçeven Tab listesinde görünür.
 
 ### Arkadaşının gerçekten açacağı bir davet sayfası
 Link dünyanın kapağıyla açılır; kimin çağırdığı, sürüm ve dünyanın şu an açık olup olmadığı görünür.
