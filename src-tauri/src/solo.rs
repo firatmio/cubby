@@ -55,7 +55,7 @@ struct Mark {
 
 // ---- NBT (gzip) ----
 
-fn read_gz(path: &Path) -> AppResult<Value> {
+pub(crate) fn read_gz(path: &Path) -> AppResult<Value> {
     let mut bytes = Vec::new();
     GzDecoder::new(std::fs::File::open(path)?).read_to_end(&mut bytes)?;
     fastnbt::from_bytes(&bytes).map_err(|e| AppError::msg(format!("NBT okunamadı: {e}")))

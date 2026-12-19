@@ -25,6 +25,7 @@ mod game_cmds;
 mod hash;
 mod identity;
 mod identity_cmds;
+mod import_world;
 mod instance;
 mod invite;
 mod invite_live;
@@ -430,6 +431,8 @@ pub fn run() {
             net_cmds::set_internet,
             net_cmds::net_allow_firewall,
             solo::solo_play,
+            import_world::import_list,
+            import_world::import_inspect,
             join_cmds::create_invite,
             join_cmds::reset_invite,
             join_cmds::instance_set_profile_listed,

@@ -171,6 +171,32 @@
   pointer-events: none;
 }
 
+/* Kartların ve altyapı satırının altında: var olan bir dünyayı getirmek. */
+.importRow {
+  grid-column: 1 / -1;
+  order: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.stripClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.stripClose:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
 .modLoadersLabel {
   color: var(--text-2);
   font-size: var(--fs-sm);

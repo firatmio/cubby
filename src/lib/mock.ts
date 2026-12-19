@@ -16,6 +16,52 @@ import { COSMETICS, cosmeticById } from "../../web/lib/cosmetics-data";
 import { freeOwned, meets, onSale } from "../../web/lib/cosmetics";
 import { DAILY, activeEvents, weekOf, weeklyQuests } from "../../web/lib/credits-data";
 
+/** İçeri aktarılabilecek örnek dünyalar (Yeni dünya › İçeri aktar). */
+const MOCK_IMPORT = [
+  {
+    path: "C:/Users/Deniz/AppData/Roaming/.minecraft/saves/Ada Evi",
+    folder: "Ada Evi",
+    name: "Ada Evi",
+    version: "1.21.4",
+    loader: "vanilla",
+    lastPlayed: Date.now() - 2 * 86_400_000,
+    size: 184_000_000,
+    icon: null,
+    source: "Minecraft",
+    modsDir: null,
+    modsVersioned: false,
+    modCount: 0,
+  },
+  {
+    path: "C:/Users/Deniz/AppData/Roaming/.minecraft/saves/Teknik Köy",
+    folder: "Teknik Köy",
+    name: "Teknik Köy",
+    version: "26.4",
+    loader: "fabric",
+    lastPlayed: Date.now() - 3 * 3_600_000,
+    size: 420_000_000,
+    icon: null,
+    source: "TLauncher",
+    modsDir: "C:/Users/Deniz/AppData/Roaming/.minecraft/mods",
+    modsVersioned: false,
+    modCount: 0,
+  },
+  {
+    path: "C:/Users/Deniz/AppData/Roaming/PrismLauncher/instances/Create/.minecraft/saves/Fabrika",
+    folder: "Fabrika",
+    name: "Fabrika",
+    version: "1.20.1",
+    loader: "forge",
+    lastPlayed: Date.now() - 40 * 86_400_000,
+    size: 960_000_000,
+    icon: null,
+    source: "Prism Launcher · Create",
+    modsDir: "C:/Users/Deniz/AppData/Roaming/PrismLauncher/instances/Create/.minecraft/mods",
+    modsVersioned: true,
+    modCount: 87,
+  },
+];
+
 type Handler = (e: { payload: unknown }) => void;
 const listeners = new Map<string, Set<Handler>>();
 
@@ -843,10 +889,19 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     }
     case "get_instance":
       return { ...byId(args.id) };
+    case "import_list":
+      await sleep(400);
+      return localStorage.getItem("mockImport") === "empty" ? [] : MOCK_IMPORT;
+    case "import_inspect":
+      return { ...MOCK_IMPORT[0], path: args.path, folder: String(args.path).split(/[\\/]/).pop(), source: "Seçilen klasör" };
     case "create_instance": {
       const req = args.req;
       const id = `mock-${Date.now()}`;
       emit("install://progress", { id, stage: "meta", file: null, downloaded: 0, total: null });
+      if (req.import) {
+        emit("install://progress", { id, stage: "import", file: null, downloaded: 0, total: null });
+        await sleep(1200);
+      }
       await progress("install://progress", { id, file: "server" }, 12);
       if (req.loader === "fabric") await progress("install://progress", { id, file: "fabric" }, 3);
       if (req.modpack) await progress("install://progress", { id, file: "modpack" }, 20);

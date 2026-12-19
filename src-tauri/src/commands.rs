@@ -134,6 +134,9 @@ pub struct CreateInstanceRequest {
     /// "Yalnız ben": tek başına oynamak için kuruldu.
     #[serde(default)]
     solo: bool,
+    /// Oyuncunun Minecraft'ındaki bir dünyadan: dünya (ve uyumlu modları) kopyalanır.
+    #[serde(default)]
+    import: Option<crate::import_world::ImportRef>,
 }
 
 #[derive(Deserialize)]
@@ -226,6 +229,9 @@ pub async fn create_instance(
 ) -> AppResult<Instance> {
     let name = validate_name(&req.name)?;
     validate_ram(req.ram_min_mb, req.ram_max_mb)?;
+    if let Some(imp) = &req.import {
+        crate::import_world::check(imp)?;
+    }
     // İsimler indirmelerden önce çözülür: premium hesap yoksa kurulum hiç başlamasın.
     // Premium olmayan dünyada da beyaz liste isteğe bağlı: davetle gelenlerin adlarını Cubby korur.
     let whitelist_on = req.whitelist.is_some();
@@ -322,6 +328,40 @@ pub async fn create_instance(
                 &progress,
             )
             .await?;
+        }
+        if let Some(imp) = &req.import {
+            emit("import", None, 0, None);
+            let (from, to) = (imp.path.clone(), server_dir.join("world"));
+            tokio::task::spawn_blocking(move || crate::import_world::copy_world(&from, &to))
+                .await
+                .map_err(|e| AppError::msg(e.to_string()))??;
+            crate::import_world::move_items(
+                &app,
+                &state.http,
+                &server_dir.join("world"),
+                req.offline_mode,
+            )
+            .await;
+            if let Some(sub) = state
+                .loaders
+                .content_dir(loader)
+                .filter(|_| loader.is_modded())
+            {
+                match crate::import_world::install_mods(
+                    &state.http,
+                    imp,
+                    &mc_version,
+                    loader,
+                    &server_dir.join(sub),
+                    &dir.join(crate::sessions::META_DIR),
+                )
+                .await
+                {
+                    Ok(n) if n > 0 => eprintln!("içeri aktarma: {n} mod kuruldu"),
+                    Ok(_) => {}
+                    Err(e) => eprintln!("içeri aktarma: modlar kurulamadı: {e}"),
+                }
+            }
         }
         // Uygun Java yoksa indirilip sunucuya bağlanır. Başarısız olursa kurulum yine biter;
         // başlatırken arayüz Java'yı tekrar önerir.

@@ -803,6 +803,26 @@ export interface CreateInstanceRequest {
   modpack?: { projectId: string; versionId: string } | null;
   /** "Yalnız ben": tek başına oynamak için */
   solo?: boolean;
+  /** Oyuncunun Minecraft'ındaki bir dünyadan: kopyalanır (asıl dünya yerinde kalır) */
+  import?: { path: string; modsDir: string | null; modsVersioned: boolean } | null;
+}
+
+/** İçeri aktarılabilecek bir dünya (oyuncunun kendi Minecraft'ında). */
+export interface ImportWorld {
+  path: string;
+  folder: string;
+  name: string;
+  version: string | null;
+  loader: LoaderKind;
+  /** ms */
+  lastPlayed: number;
+  size: number;
+  /** data URL */
+  icon: string | null;
+  source: string;
+  modsDir: string | null;
+  modsVersioned: boolean;
+  modCount: number;
 }
 
 /** Mod paketinin bir sürümü (önizlemedeki sürüm seçici). */
@@ -882,7 +902,7 @@ export interface GameProgress {
 
 export interface InstallProgress {
   id: string;
-  stage: "meta" | "download" | "extract" | "installer" | "done";
+  stage: "meta" | "download" | "extract" | "installer" | "import" | "done";
   /** download/extract aşamasında hangi dosya */
   file: "server" | "fabric" | "paper" | "installer" | "java" | "modpack" | null;
   downloaded: number;
@@ -921,6 +941,8 @@ export const api = {
   listInstances: () => invoke<Instance[]>("list_instances"),
   getInstance: (id: string) => invoke<Instance>("get_instance", { id }),
   createInstance: (req: CreateInstanceRequest) => invoke<Instance>("create_instance", { req }),
+  importList: () => invoke<ImportWorld[]>("import_list"),
+  importInspect: (path: string) => invoke<ImportWorld>("import_inspect", { path }),
   updateInstance: (id: string, changes: UpdateInstanceRequest) =>
     invoke<Instance>("update_instance", { id, changes }),
   deleteInstance: (id: string) => invoke<void>("delete_instance", { id }),

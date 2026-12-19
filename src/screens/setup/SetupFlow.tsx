@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, FolderOpen, Plus, RotateCcw, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, FolderInput, FolderOpen, Plus, RotateCcw, X } from "lucide-react";
 import {
   api,
   errorMessage,
   pickFolder,
   type GameVersionList,
+  type ImportWorld,
   type InstallProgress,
   type Instance,
   type LoaderKind,
@@ -36,6 +37,7 @@ import { Slider } from "../../ui/Slider";
 import { Toggle } from "../../ui/Toggle";
 import { LOADER_ART, LoaderLogo } from "../../ui/LoaderLogo";
 import { ModIcon } from "../discover/parts";
+import { ImportPicker } from "./ImportPicker";
 import styles from "./SetupFlow.module.css";
 
 type Step = "kind" | "version" | "name" | "access" | "whitelist" | "install";
@@ -68,6 +70,7 @@ const MAX_NAME_LEN = 48;
 function progressText(p: InstallProgress | null, kind: LoaderKind): string {
   const t = getT();
   if (p?.stage === "extract") return t.setup.javaPreparing;
+  if (p?.stage === "import") return t.setup.import.copying;
   if (p?.stage === "installer") return t.setup.installing(LOADER_LABELS[kind], p.line ?? "");
   if (p?.stage !== "download" || !p.file) return t.common.preparing;
   const total = p.total ? ` / ${formatBytesMb(p.total)} MB` : " MB";
@@ -125,6 +128,9 @@ export function SetupFlow() {
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
+  /** Oyuncunun Minecraft'ından içeri aktarılan dünya (kopyalanır). */
+  const [imported, setImported] = useState<ImportWorld | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
   const [installError, setInstallError] = useState<string | null>(null);
   const [created, setCreated] = useState<Instance | null>(null);
@@ -224,6 +230,7 @@ export function SetupFlow() {
         whitelist: useWhitelist ? allowed : null,
         solo,
         modpack: preset ? { projectId: preset.projectId, versionId: preset.versionId } : null,
+        import: imported ? { path: imported.path, modsDir: imported.modsDir, modsVersioned: imported.modsVersioned } : null,
       })
       .then((inst) => {
         addInstance(inst);
@@ -252,6 +259,21 @@ export function SetupFlow() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [asking]);
+  // Seçilen dünyanın altyapısı, sürümü ve adı gelir; sürüm biliniyorsa ad sorusundan devam edilir.
+  const pickImport = (w: ImportWorld) => {
+    setImportOpen(false);
+    setImported(w);
+    setKind(w.loader);
+    if (isModded(w.loader)) setLastModLoader(w.loader);
+    setLoaderVersion(null);
+    setName(w.name.trim().slice(0, MAX_NAME_LEN));
+    if (w.version) {
+      setVersion(w.version);
+      setNav({ step: "name", dir: 1 });
+    } else {
+      setNav({ step: "version", dir: 1 });
+    }
+  };
   const next = () => {
     if (step === "version" && !name) setName(defaultName);
     if (step === lastStep) install();
@@ -318,6 +340,11 @@ export function SetupFlow() {
             </motion.button>
           );
         })}
+        <div className={styles.importRow}>
+          <Button variant="ghost" icon={FolderInput} onClick={() => setImportOpen(true)}>
+            {t.import.button}
+          </Button>
+        </div>
         <div className={[styles.modLoaders, !isModded(kind) && styles.hiddenRow].filter(Boolean).join(" ")}>
           <span className={styles.modLoadersLabel}>{t.modLoader}</span>
           <PillTabs
@@ -604,6 +631,22 @@ export function SetupFlow() {
 
   return (
     <div className={styles.setup}>
+      {importOpen && <ImportPicker onPick={pickImport} onClose={() => setImportOpen(false)} />}
+      {imported && !preset && (
+        <div className={styles.packStrip}>
+          <LoaderLogo kind={imported.loader} size={22} />
+          <span>{t.fromWorld(imported.name)}</span>
+          <span className={styles.packTech}>
+            {imported.loader === "vanilla" ? kindLabel("vanilla") : LOADER_LABELS[imported.loader]}
+            {imported.version ? ` · ${imported.version}` : ""}
+          </span>
+          {step !== "install" && (
+            <button type="button" className={styles.stripClose} aria-label={t.import.cancel} data-tip={t.import.cancel} onClick={() => setImported(null)}>
+              <X size={14} aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
       {preset && (
         <div className={styles.packStrip}>
           <ModIcon icon={preset.icon} plugin={false} size={26} />
