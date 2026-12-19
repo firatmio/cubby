@@ -718,7 +718,13 @@ async fn installed_view(
         }
     }
     let _ = mods::save_records(&c.meta, &records);
-    let shas: Vec<String> = records.iter().map(|r| r.sha1.clone()).collect();
+    // Yalnız oyuncudaki modlar da aynı istekle güncellemeye bakılır.
+    let own: Vec<ModRecord> = Record::load(&c.meta)
+        .own_mods
+        .into_iter()
+        .filter(|m| c.meta.join(EXTRAS_DIR).join(&m.file).is_file())
+        .collect();
+    let shas: Vec<String> = records.iter().chain(&own).map(|r| r.sha1.clone()).collect();
     let latest = if check_updates {
         api.latest_for(&shas, c.inst.loader, &c.inst.mc_version)
             .await
@@ -726,7 +732,11 @@ async fn installed_view(
     } else {
         HashMap::new()
     };
-    let vids: Vec<String> = records.iter().map(|r| r.version_id.clone()).collect();
+    let vids: Vec<String> = records
+        .iter()
+        .chain(&own)
+        .map(|r| r.version_id.clone())
+        .collect();
     let versions = api.versions(&vids).await.unwrap_or_default();
 
     Ok(files
@@ -734,9 +744,7 @@ async fn installed_view(
         .map(|(file, sha1)| {
             let rec = records.iter().find(|r| r.sha1 == sha1);
             let project = rec.and_then(|r| projects.iter().find(|p| p.id == r.project_id));
-            let update = rec
-                .and_then(|r| latest.get(&r.sha1))
-                .filter(|v| Some(&v.id) != rec.map(|r| &r.version_id));
+            let update = rec.and_then(|r| newer(r, &latest));
             InstalledView {
                 title: project.map_or_else(
                     || file.trim_end_matches(".jar").to_string(),
@@ -760,30 +768,36 @@ async fn installed_view(
                 file,
             }
         })
-        .chain(own_view(&c, &projects_of_own(&api, &c).await, icons))
+        .chain(own_view(
+            &own,
+            &projects_of_own(&api, &own).await,
+            icons,
+            &latest,
+            &versions,
+        ))
         .collect())
 }
 
-async fn projects_of_own(api: &Modrinth<'_>, c: &Ctx) -> Vec<crate::modrinth::Project> {
-    let ids: Vec<String> = Record::load(&c.meta)
-        .own_mods
-        .into_iter()
-        .map(|m| m.project_id)
-        .collect();
+async fn projects_of_own(api: &Modrinth<'_>, own: &[ModRecord]) -> Vec<crate::modrinth::Project> {
+    let ids: Vec<String> = own.iter().map(|m| m.project_id.clone()).collect();
     api.projects(&ids).await.unwrap_or_default()
+}
+
+/// Kayıttaki sürümden farklı (daha yeni) bir uygun sürüm varsa o.
+fn newer<'a>(rec: &ModRecord, latest: &'a HashMap<String, Version>) -> Option<&'a Version> {
+    latest.get(&rec.sha1).filter(|v| v.id != rec.version_id)
 }
 
 /// Oyuncuya kurulu, yalnız oyuncuda çalışan modlar (dosyası ekstralarda olanlar).
 fn own_view(
-    c: &Ctx,
+    own: &[ModRecord],
     projects: &[crate::modrinth::Project],
     icons: &ModIcons,
+    latest: &HashMap<String, Version>,
+    versions: &[Version],
 ) -> Vec<InstalledView> {
-    let extras = c.meta.join(EXTRAS_DIR);
-    Record::load(&c.meta)
-        .own_mods
-        .into_iter()
-        .filter(|m| extras.join(&m.file).is_file())
+    own.iter()
+        .cloned()
         .map(|m| {
             let project = projects.iter().find(|p| p.id == m.project_id);
             InstalledView {
@@ -795,10 +809,13 @@ fn own_view(
                 client_need: Some(ClientNeed::ClientOnly),
                 managed: false,
                 project_id: Some(m.project_id.clone()),
-                version_number: None,
+                version_number: versions
+                    .iter()
+                    .find(|v| v.id == m.version_id)
+                    .map(|v| v.version_number.clone()),
                 dependency: m.dependency,
                 known: true,
-                update: None,
+                update: newer(&m, latest).map(|v| v.version_number.clone()),
                 own: true,
                 file: m.file,
             }
@@ -855,25 +872,16 @@ pub async fn mods_remove(
     installed_view(&app, &state, &icons, &id, false).await
 }
 
-async fn update_one(
+/// Modun daha yeni sürümü varsa `dir`'e eskisinin yerine indirir; yoksa None.
+async fn download_newer(
     app: &AppHandle,
     state: &AppState,
     c: &Ctx,
     id: &str,
-    file: &str,
-) -> AppResult<()> {
+    rec: &ModRecord,
+    dir: &std::path::Path,
+) -> AppResult<Option<ModRecord>> {
     let api = Modrinth::new(&state.http);
-    let mut records = mods::load_records(&c.meta);
-    let rec = records
-        .iter()
-        .find(|r| r.file == file)
-        .cloned()
-        .ok_or_else(|| {
-            AppError::msg(tx!(
-                "Bu dosya Modrinth'te tanınmadı; elle güncellemen gerekiyor.",
-                "Modrinth doesn't recognize this file; you'll need to update it by hand."
-            ))
-        })?;
     let latest = api
         .latest_for(
             std::slice::from_ref(&rec.sha1),
@@ -881,20 +889,20 @@ async fn update_one(
             &c.inst.mc_version,
         )
         .await?;
-    let Some(v) = latest.get(&rec.sha1).filter(|v| v.id != rec.version_id) else {
-        return Ok(());
+    let Some(v) = newer(rec, &latest) else {
+        return Ok(None);
     };
     let title = api
         .project(&v.project_id)
         .await
         .map(|p| p.title)
-        .unwrap_or_else(|_| file.to_string());
+        .unwrap_or_else(|_| rec.file.clone());
     let mut new = mods::download_into(
         &state.http,
         &c.meta,
-        &c.content,
+        dir,
         v,
-        Some(file),
+        Some(&rec.file),
         |downloaded, total| {
             let _ = app.emit(
                 EVENT_PROGRESS,
@@ -909,14 +917,54 @@ async fn update_one(
     )
     .await?;
     new.dependency = rec.dependency;
-    // Hızlandırıcı'nın modu güncellenince de onun kalır (yalnız sunucuda).
-    new.managed = rec.managed;
-    if rec.managed {
-        new.need = Some(ClientNeed::None);
+    new.title = Some(title);
+    Ok(Some(new))
+}
+
+async fn update_one(
+    app: &AppHandle,
+    state: &AppState,
+    c: &Ctx,
+    id: &str,
+    file: &str,
+) -> AppResult<()> {
+    let mut records = mods::load_records(&c.meta);
+    if let Some(rec) = records.iter().find(|r| r.file == file).cloned() {
+        let Some(mut new) = download_newer(app, state, c, id, &rec, &c.content).await? else {
+            return Ok(());
+        };
+        // Hızlandırıcı'nın modu güncellenince de onun kalır (yalnız sunucuda).
+        new.managed = rec.managed;
+        if rec.managed {
+            new.need = Some(ClientNeed::None);
+        }
+        records.retain(|r| r.file != file && r.file != new.file);
+        records.push(new);
+        return mods::save_records(&c.meta, &records);
     }
-    records.retain(|r| r.file != file && r.file != new.file);
-    records.push(new);
-    mods::save_records(&c.meta, &records)
+    // Yalnız oyuncudaki mod: ekstralarda güncellenir, eşitleme oyuncuya götürür.
+    let mut record = Record::load(&c.meta);
+    let rec = record
+        .own_mods
+        .iter()
+        .find(|m| m.file == file)
+        .cloned()
+        .ok_or_else(|| {
+            AppError::msg(tx!(
+                "Bu dosya Modrinth'te tanınmadı; elle güncellemen gerekiyor.",
+                "Modrinth doesn't recognize this file; you'll need to update it by hand."
+            ))
+        })?;
+    let extras = c.meta.join(EXTRAS_DIR);
+    let Some(mut new) = download_newer(app, state, c, id, &rec, &extras).await? else {
+        return Ok(());
+    };
+    new.need = Some(ClientNeed::ClientOnly);
+    record
+        .own_mods
+        .retain(|m| m.file != file && m.file != new.file);
+    record.own_mods.push(new);
+    record.save(&c.meta)
 }
 
 #[tauri::command]
@@ -945,6 +993,7 @@ pub async fn mods_update_all(
     let c = ctx(&app, &state, &id)?;
     let files: Vec<String> = mods::load_records(&c.meta)
         .into_iter()
+        .chain(Record::load(&c.meta).own_mods)
         .map(|r| r.file)
         .collect();
     for f in files {
@@ -1135,6 +1184,55 @@ fn image_response_bytes(bytes: Vec<u8>) -> Response<Vec<u8>> {
 mod tests {
     use super::*;
 
+    fn version(id: &str, number: &str) -> Version {
+        serde_json::from_str(&format!(
+            r#"{{"id":"{id}","project_id":"minimap","version_number":"{number}","version_type":"release",
+            "date_published":"2026-12-01T00:00:00Z","files":[]}}"#
+        ))
+        .unwrap()
+    }
+
+    fn own(file: &str, sha1: &str, version_id: &str) -> ModRecord {
+        ModRecord {
+            file: file.into(),
+            sha1: sha1.into(),
+            project_id: "minimap".into(),
+            version_id: version_id.into(),
+            dependency: false,
+            title: Some("Minimap".into()),
+            need: Some(ClientNeed::ClientOnly),
+            managed: false,
+        }
+    }
+
+    #[test]
+    fn own_mods_show_version_and_update() {
+        let old = own("minimap-1.0.jar", "aaa", "v1");
+        let fresh = own("other-2.0.jar", "bbb", "w2");
+        // Modrinth: eski dosyanın uygun en yenisi v2; diğerininki zaten kurulu olan.
+        let latest = HashMap::from([
+            ("aaa".to_string(), version("v2", "2.0")),
+            ("bbb".to_string(), version("w2", "2.0")),
+        ]);
+        let versions = vec![version("v1", "1.0"), version("w2", "2.0")];
+        let view = own_view(&[old, fresh], &[], &ModIcons::default(), &latest, &versions);
+        assert_eq!(view[0].version_number.as_deref(), Some("1.0"));
+        assert_eq!(view[0].update.as_deref(), Some("2.0"));
+        assert!(view[0].own);
+        assert_eq!(view[1].version_number.as_deref(), Some("2.0"));
+        assert_eq!(view[1].update, None);
+        // Ağ yoksa (boş sonuç) bugünkü gibi boş.
+        let offline = own_view(
+            &[own("m.jar", "aaa", "v1")],
+            &[],
+            &ModIcons::default(),
+            &HashMap::new(),
+            &[],
+        );
+        assert_eq!(offline[0].update, None);
+        assert_eq!(offline[0].version_number, None);
+    }
+
     fn hit(categories: &str) -> SearchHit {
         serde_json::from_str(&format!(
             r#"{{"project_id":"AANobbMI","slug":"x","title":"X","description":"","downloads":1,"icon_url":null,
@@ -1270,5 +1368,47 @@ mod tests {
         )
         .await
         .unwrap();
+    }
+
+    /// Yalnız oyuncudaki modun eski sürümü: güncellemesi bulunur, yenisi ekstralarda eskisinin yerine iner.
+    #[tokio::test]
+    #[ignore]
+    async fn live_own_mod_update() {
+        let http = reqwest::Client::builder()
+            .user_agent(crate::consts::USER_AGENT)
+            .build()
+            .unwrap();
+        let api = Modrinth::new(&http);
+        let base = std::env::temp_dir().join(format!("mcsm-ownupdate-{}", uuid::Uuid::new_v4()));
+        let (meta, extras) = (base.join("meta"), base.join("meta").join(EXTRAS_DIR));
+        let versions = api
+            .project_versions("xaeros-minimap", LoaderKind::Fabric, "26.3")
+            .await
+            .unwrap();
+        assert!(versions.len() >= 2, "en az iki sürüm gerekli");
+        let old = mods::download_into(
+            &http,
+            &meta,
+            &extras,
+            versions.last().unwrap(),
+            None,
+            |_, _| {},
+        )
+        .await
+        .unwrap();
+        let latest = api
+            .latest_for(std::slice::from_ref(&old.sha1), LoaderKind::Fabric, "26.3")
+            .await
+            .unwrap();
+        let v = newer(&old, &latest).expect("güncelleme bulunmalı");
+        println!("{} → {}", old.file, v.version_number);
+        let new = mods::download_into(&http, &meta, &extras, v, Some(&old.file), |_, _| {})
+            .await
+            .unwrap();
+        assert!(extras.join(&new.file).is_file());
+        if new.file != old.file {
+            assert!(!extras.join(&old.file).exists(), "eski dosya kalkmalı");
+        }
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

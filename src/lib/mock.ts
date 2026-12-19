@@ -570,12 +570,14 @@ const MODS: MockMod[] = [
 ];
 const modsInstalled: Record<
   string,
-  { file: string; projectId: string | null; dependency: boolean; update: string | null; managed?: boolean }[]
+  { file: string; projectId: string | null; dependency: boolean; update: string | null; managed?: boolean; own?: { title: string } }[]
 > = {
   "mock-1": [
     { file: "fabric-api-0.161.0+26.3.jar", projectId: "P7dR8mSH", dependency: true, update: "0.162.0+26.3" },
     { file: "lithium-fabric-0.18.1+mc26.3.jar", projectId: "gvQqBUqZ", dependency: false, update: null, managed: true },
     { file: "benim-modum.jar", projectId: null, dependency: false, update: null },
+    // Keşfet'ten "Yalnız senin oyununda" kurulmuş (sunucuda yok); güncellemesi var.
+    { file: "xaeros-minimap-25.2.jar", projectId: "1bokaNcj", dependency: false, update: "25.3", own: { title: "Xaero's Minimap" } },
   ],
   "mock-2": [],
 };
@@ -641,16 +643,17 @@ function installedView(id: string) {
     const mod = modById(m.projectId);
     return {
       file: m.file,
-      title: mod?.title ?? m.file.replace(/\.jar$/, ""),
+      title: m.own?.title ?? mod?.title ?? m.file.replace(/\.jar$/, ""),
       projectId: m.projectId,
       versionNumber: m.projectId ? m.file.replace(/^[a-z-]+-/, "").replace(/\.jar$/, "") : null,
       icon: m.projectId ? `modicon/${m.projectId}` : null,
       // Hızlandırıcı'nınkiler yalnız sunucuda (Rust'taki `installed_view` gibi).
-      clientNeed: m.managed ? "none" : (mod?.clientNeed ?? null),
+      clientNeed: m.own ? "clientOnly" : m.managed ? "none" : (mod?.clientNeed ?? null),
       dependency: m.dependency,
       known: !!m.projectId,
       update: m.update,
       managed: !!m.managed,
+      own: !!m.own,
     };
   });
 }
