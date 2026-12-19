@@ -39,6 +39,12 @@ describe("katalog", () => {
     expect(parseItem({ ...cape, extra: "<script>" })).toEqual(cape as never);
   });
 
+  test("çerçeve biçimi yalnız bilinenlerden olur", () => {
+    const f = { id: "frame.x", slot: "frame", name: { tr: "X", en: "X" }, price: 0, metal: ["#111111", "#222222", "#333333"], edge: "#000000" };
+    expect(parseItem({ ...f, style: "laurel" })).toMatchObject({ style: "laurel" });
+    expect(parseItem({ ...f, style: "<script>" })).toBeNull();
+  });
+
   test("tanınmayan sürüm yok sayılır", () => {
     expect(parseCatalog({ v: 2, items: [cape] })).toBeNull();
     expect(parseCatalog("x")).toBeNull();

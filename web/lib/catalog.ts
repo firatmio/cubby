@@ -8,7 +8,7 @@
  * bir yuva eklense eski uygulama bozulmaz, yalnız onu görmez.
  */
 
-import { COSMETICS, type CosmeticDef, type Requires } from "./cosmetics-data.js";
+import { COSMETICS, FRAME_STYLES, type CosmeticDef, type Requires } from "./cosmetics-data.js";
 import { EVENTS, type EventDef, type QuestKind } from "./credits-data.js";
 
 /** Biçim sürümü: uygulamanın anlamadığı (daha büyük) sürüm bütünüyle yok sayılır. */
@@ -101,7 +101,8 @@ export function parseItem(v: unknown): CosmeticDef | null {
       const glow = opt("glow");
       const gem = v.gem === undefined ? undefined : colors(v.gem, 2) ?? null;
       const art = v.art === undefined ? undefined : str(v.art, ART.frame) ?? null;
-      if (studs === null || glow === null || gem === null || art === null) return null;
+      const style = v.style === undefined ? undefined : FRAME_STYLES.find((x) => x === v.style) ?? null;
+      if (studs === null || glow === null || gem === null || art === null || style === null) return null;
       return {
         ...base,
         slot: "frame",
@@ -111,6 +112,7 @@ export function parseItem(v: unknown): CosmeticDef | null {
         ...(gem ? { gem: gem as [string, string] } : {}),
         ...(glow ? { glow } : {}),
         ...(art ? { art } : {}),
+        ...(style ? { style } : {}),
       };
     }
     case "color": {

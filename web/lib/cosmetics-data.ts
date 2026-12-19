@@ -51,8 +51,13 @@ export interface FrameDef extends Base {
   studs?: string;
   gem?: [string, string];
   glow?: string;
+  /** Kendine özgü biçim: defne çelengi ve "100" plaketi, taç. Bilmeyen eski uygulama düz çerçeve çizer. */
+  style?: FrameStyle;
   art?: string;
 }
+
+export type FrameStyle = "laurel" | "crown";
+export const FRAME_STYLES: readonly FrameStyle[] = ["laurel", "crown"];
 
 export interface ColorDef extends Base {
   slot: "color";
@@ -117,9 +122,9 @@ export const FRAMES: FrameDef[] = [
     glow: "#9b4dff",
   },
   // Özel rozetlerin çerçeveleri: yalnız o rozete sahip olana, ücretsiz.
-  { id: "frame.founder", slot: "frame", name: { tr: "Kurucu çerçevesi", en: "Founder frame" }, price: 0, requires: { special: "founder" }, metal: ["#fff6c9", "#f0c24b", "#9a6a12"], edge: "#4a2a06", studs: "#fff6c9", gem: ["#f0d8ff", "#9b4dff"], glow: "#f0c24b" },
+  { id: "frame.founder", slot: "frame", name: { tr: "Kurucu çerçevesi", en: "Founder frame" }, price: 0, requires: { special: "founder" }, metal: ["#8f63f5", "#4b22a8", "#1f0c47"], edge: "#f0c24b", studs: "#f0c24b", glow: "#f0c24b", style: "crown" },
   { id: "frame.dev", slot: "frame", name: { tr: "Geliştirici çerçevesi", en: "Developer frame" }, price: 0, requires: { special: "dev" }, metal: ["#d6ffe4", "#3ccf73", "#167a45"], edge: "#0a3d22", studs: "#d6ffe4" },
-  { id: "frame.first", slot: "frame", name: { tr: "İlk 100 çerçevesi", en: "First 100 frame" }, price: 0, requires: { special: "first" }, metal: GOLD, edge: "#6e4a0c", studs: "#c9343b" },
+  { id: "frame.first", slot: "frame", name: { tr: "İlk 100 çerçevesi", en: "First 100 frame" }, price: 0, requires: { special: "first" }, metal: ["#ef6a6f", "#b3202d", "#5c0b16"], edge: "#3a0610", studs: "#f0c24b", style: "laurel" },
   { id: "frame.tester", slot: "frame", name: { tr: "Test ekibi çerçevesi", en: "Tester frame" }, price: 0, requires: { special: "tester" }, metal: IRON, edge: "#525a61", studs: "#3fd0f0" },
   { id: "frame.winter", slot: "frame", name: { tr: "Kış çerçevesi", en: "Winter frame" }, price: 0, requires: { special: "winter" }, metal: ["#f2fdff", "#a5e8ff", "#4aa3c9"], edge: "#1f5f7d", studs: "#ffffff" },
 ];

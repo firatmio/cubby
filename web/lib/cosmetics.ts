@@ -56,7 +56,13 @@ export function frameSvg(def: FrameDef, uid: string): string {
   parts.push(`<path d="${band}" fill="url(#${g})" fill-rule="evenodd" stroke="${def.edge}" stroke-width="1.2"/>`);
   // İç kenarda ince ışık çizgisi: metal hissi.
   parts.push(`<path d="M24.8 9.2H75.2" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>`);
-  if (def.studs) {
+  // Biçimli çerçevede mine iki ince altın çizgi arasında durur (iç ve dış kenar).
+  if (def.style) {
+    parts.push(
+      `<path d="${band}" fill="none" stroke="${GOLD_LINE}" stroke-width=".9" fill-rule="evenodd" transform="translate(50 50) scale(.965) translate(-50 -50)" opacity=".9"/>`,
+    );
+  }
+  if (def.studs && def.style !== "laurel") {
     for (const [x, y] of [[8, 8], [92, 8], [8, 92], [92, 92]]) {
       parts.push(`<rect x="${x - 3}" y="${y - 3}" width="6" height="6" transform="rotate(45 ${x} ${y})" fill="${def.studs}" stroke="${def.edge}" stroke-width=".8"/>`);
     }
@@ -66,7 +72,62 @@ export function frameSvg(def: FrameDef, uid: string): string {
       `<path d="M50 -1L57 4L50 11L43 4Z" fill="${def.gem[1]}" stroke="${def.edge}" stroke-width=".8"/><path d="M50 -1L53.5 4L50 6L46.5 4Z" fill="${def.gem[0]}" opacity=".85"/>`,
     );
   }
+  if (def.style === "laurel") parts.push(laurel(g));
+  if (def.style === "crown") parts.push(crown(g));
   return `<svg viewBox="-4 -4 108 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${parts.join("")}</svg>`;
+}
+
+const GOLD_LINE = "#f6d36b";
+const GOLD_STOPS = `<stop offset="0" stop-color="#fff4b8"/><stop offset=".5" stop-color="#f0c24b"/><stop offset="1" stop-color="#a8721a"/>`;
+
+/** Çerçeve bandının ortasından geçen yolda d uzunluğundaki nokta ve yön (alt ortadan sola, yukarı). */
+function alongLeft(d: number): [number, number, number] {
+  if (d <= 26) return [50 - d, 96, 180];
+  const arc = (Math.PI / 2) * 20;
+  if (d <= 26 + arc) {
+    const a = Math.PI / 2 + (d - 26) / 20;
+    return [24 + 20 * Math.cos(a), 76 + 20 * Math.sin(a), (a * 180) / Math.PI + 90];
+  }
+  return [4, 76 - (d - 26 - arc), 270];
+}
+
+/** İlk 100: iki yandan yükselen altın defne dalı, altta "100" plaketi. */
+function laurel(g: string): string {
+  const leaves: string[] = [];
+  for (let i = 0; i < 11; i++) {
+    const [x, y, dir] = alongLeft(12 + i * 8.6);
+    const side = i % 2 ? 1 : -1;
+    const a = dir + side * 38;
+    const r = (a * Math.PI) / 180;
+    const cx = x + Math.cos(r) * 3.3;
+    const cy = y + Math.sin(r) * 3.3;
+    leaves.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="5" ry="2.15" transform="rotate(${a.toFixed(1)} ${cx.toFixed(2)} ${cy.toFixed(2)})"/>`);
+  }
+  // Dalın ucunda küçük bir tomurcuk.
+  const [tx, ty] = alongLeft(12 + 11 * 8.6);
+  const branch = `<g fill="url(#${g}-l)" stroke="#6b3d06" stroke-width=".45">${leaves.join("")}<circle cx="${tx}" cy="${ty.toFixed(2)}" r="1.6"/></g>`;
+  return (
+    `<defs><linearGradient id="${g}-l" x1="0" y1="0" x2="1" y2="1">${GOLD_STOPS}</linearGradient></defs>` +
+    branch +
+    `<g transform="translate(100 0) scale(-1 1)">${branch}</g>` +
+    `<rect x="37" y="93" width="26" height="10.5" rx="2.2" fill="url(#${g}-l)" stroke="#6b3d06" stroke-width=".7"/>` +
+    `<text x="50" y="101.4" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="8.4" font-weight="900" fill="#6e0f1b">100</text>`
+  );
+}
+
+/** Kurucu: tepede mücevherli altın taç, köşelerde altın perçin (bant mor mine). */
+function crown(g: string): string {
+  return (
+    `<defs><linearGradient id="${g}-c" x1="0" y1="0" x2="0" y2="1">${GOLD_STOPS}</linearGradient></defs>` +
+    `<path d="M29.5 13.5L27.5 -1.8L39.5 5.5L50 -2.6L60.5 5.5L72.5 -1.8L70.5 13.5Z" fill="url(#${g}-c)" stroke="#4a2a06" stroke-width=".8" stroke-linejoin="round"/>` +
+    `<path d="M29.9 9.6H70.1" stroke="#4a2a06" stroke-width=".6" opacity=".7"/>` +
+    `<circle cx="27.5" cy="-1.8" r="1.5" fill="#fff4b8" stroke="#4a2a06" stroke-width=".5"/>` +
+    `<circle cx="72.5" cy="-1.8" r="1.5" fill="#fff4b8" stroke="#4a2a06" stroke-width=".5"/>` +
+    `<circle cx="50" cy="-2.6" r="1.4" fill="#fff4b8" stroke="#4a2a06" stroke-width=".5"/>` +
+    `<path d="M50 2.6L53.2 6.1L50 9.6L46.8 6.1Z" fill="#c084ff" stroke="#4a2a06" stroke-width=".5"/>` +
+    `<circle cx="39.5" cy="11.6" r="1.5" fill="#e8455a" stroke="#4a2a06" stroke-width=".45"/>` +
+    `<circle cx="60.5" cy="11.6" r="1.5" fill="#e8455a" stroke="#4a2a06" stroke-width=".45"/>`
+  );
 }
 
 /** İsim rengi CSS'i: tek renk ya da metne kesilmiş geçiş. */
