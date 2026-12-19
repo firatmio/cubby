@@ -3,7 +3,7 @@ package com.quacomes.cubby;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.quacomes.cubby.screen.CubbyPanel;
-import com.quacomes.cubby.screen.PauseDecor;
+import com.quacomes.cubby.screen.PauseLayout;
 import com.quacomes.cubby.ui.CubbyToast;
 import com.quacomes.cubby.ui.Notice;
 import com.quacomes.cubby.ui.Ui;
@@ -33,6 +33,10 @@ public final class CubbyClient implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(PANEL_KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			devOpen(mc);
+			if (devPause && mc.player != null && mc.gui.screen() == null) {
+				devPause = false;
+				mc.pauseGame(false);
+			}
 			// Açılıştan sonraki ilk ana ekran: Cubby dünyayı yeni açtıysa oyuncu beklemeden girer.
 			// Dünyadan çıkıp ana ekrana dönen bir daha sokulmaz.
 			if (!autoJoinDone && mc.gui.screen() instanceof com.quacomes.cubby.screen.CubbyTitleScreen title) {
@@ -77,16 +81,17 @@ public final class CubbyClient implements ClientModInitializer {
 			old -> com.quacomes.cubby.ui.PlayerList::extract);
 		// Önce gereksiz ayarlar temizlenir, sonra duraklat menüsü kalan düğmelerin etrafına çizilir.
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> com.quacomes.cubby.screen.Cleanup.apply(screen));
-		PauseDecor.install();
+		PauseLayout.install();
 		Link.start(CubbyClient::onEvent, () -> {
 		});
 	}
 
 	private static boolean devOpened;
 	private static boolean autoJoinDone;
+	private static boolean devPause;
 
 	/**
-	 * Yalnız geliştirme ortamında: {@code CUBBY_DEV_OPEN=friends|trophies|cosmetics|options|disconnect|serverlist} ile panel, görünüm
+	 * Yalnız geliştirme ortamında: {@code CUBBY_DEV_OPEN=friends|trophies|cosmetics|options|disconnect|serverlist|pause} ile panel, görünüm
 	 * gelince kendiliğinden açılır (ekranları tıklamadan denemek için).
 	 */
 	private static void devOpen(Minecraft mc) {
@@ -102,6 +107,17 @@ public final class CubbyClient implements ClientModInitializer {
 			return;
 		}
 		devOpened = true;
+		if (want.equals("pause")) {
+			// run/saves'teki ilk dünyaya girer (yoksa yeni dünya ekranı); girince duraklat menüsü açılır.
+			java.io.File[] saves = mc.gameDirectory.toPath().resolve("saves").toFile().listFiles(java.io.File::isDirectory);
+			devPause = true;
+			if (saves != null && saves.length > 0) {
+				mc.createWorldOpenFlows().openWorld(saves[0].getName(), () -> mc.gui.setScreen(title));
+			} else {
+				net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(title));
+			}
+			return;
+		}
 		if (want.equals("options")) {
 			mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(title, mc.options));
 			return;

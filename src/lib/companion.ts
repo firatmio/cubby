@@ -24,7 +24,8 @@ import { artUrl } from "./cosmeticArt";
 import { creditLabel } from "./credits";
 import { LOADER_LABELS } from "./format";
 import { formatCode } from "./inviteCode";
-import { api, type CompanionState, type CreditRow, type Friend, type FriendsFresh, type JoinedView } from "./api";
+import { api, type CompanionState, type CreditRow, type CreditsView, type Friend, type FriendsFresh, type JoinedView } from "./api";
+import { DAILY } from "../../web/lib/credits-data";
 import { listen } from "./events";
 
 /** Modun anladığı olaylar. */
@@ -366,16 +367,36 @@ function build(s: CompanionState): unknown {
       meta: world.meta,
       cover: world.cover,
       faces: here.slice(0, 4).map((f) => skinAsset(f.avatar, null, null)),
+      // Duraklat menüsünün dünya kartı: bu dünyadaki arkadaşlar (en çok 4, fazlası sayıyla).
+      online: here.slice(0, 4).map((f) => ({ name: f.name || `@${f.handle}`, avatar: skinAsset(f.avatar, null, null), color: nameColor(f.equipped) })),
+      more: Math.max(0, here.length - 4),
       here: tc.here(here.map((f) => f.name || f.handle)),
       players: herePlayers !== null ? tc.players(herePlayers, here.length) : "",
       code: world.code,
       joined: !own,
     },
+    today: credits && todayOf(credits, lang),
     friends: { badge, sections },
     trophies: { summary: state ? tc.tiers(tiersGot(state), tiersAll) : "", items: trophies },
     cosmetics: { slots },
     skins,
     names,
+  };
+}
+
+/** Duraklat menüsünün "Bugün" bölümü: arkadaşla oynanan dakika ve günlük görev. */
+function todayOf(c: CreditsView, lang: Lang) {
+  const tc = getT().companion;
+  const q = c.quests.find((x) => x.scope === "daily");
+  return {
+    line: tc.today(c.today.minutes, c.today.cc),
+    quest: q && {
+      name: DAILY.id === q.id ? DAILY.name[lang] : q.id,
+      progress: q.goal > 0 ? Math.min(1, q.progress / q.goal) : 1,
+      label: tc.questLabel(Math.min(q.progress, q.goal), q.goal),
+      cc: `+${q.cc} CC`,
+      done: q.done,
+    },
   };
 }
 

@@ -1566,6 +1566,8 @@ const tr = {
             ? `${names[0]} ve ${names[1]} içeride`
             : `${names[0]}, ${names[1]} ve ${nTr(names.length - 2)} kişi içeride`,
     players: (n: number, friends: number) => (friends > 0 ? `${nTr(n)} oyuncu · ${nTr(friends)} arkadaşın` : `${nTr(n)} oyuncu`),
+    today: (minutes: number, cc: number) => (cc > 0 ? `Arkadaşlarınla ${nTr(minutes)} dk · +${nTr(cc)} CC` : `Arkadaşlarınla ${nTr(minutes)} dk`),
+    questLabel: (progress: number, goal: number) => `${nTr(progress)}/${nTr(goal)} dk`,
     tiers: (got: number, all: number) => `${nTr(got)} / ${nTr(all)} derece`,
     progress: (value: number, goal: number, unit: string) => `${nTr(value)} / ${nTr(goal)} ${unit}`,
     top: "En yüksek derece",

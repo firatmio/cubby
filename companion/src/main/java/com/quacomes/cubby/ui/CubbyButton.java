@@ -24,10 +24,24 @@ public class CubbyButton extends AbstractButton {
 	private boolean warn;
 	private boolean chevron;
 
+	private @Nullable AbstractButton target;
+
 	public CubbyButton(int x, int y, int w, int h, Component label, Style style, Runnable action) {
 		super(x, y, w, h, label);
 		this.style = style;
 		this.action = action;
+	}
+
+	/**
+	 * Oyunun kendi düğmesinin Cubby görünümü: basılınca asıl düğme basılmış gibi olur (oyunun kaydetme,
+	 * çıkış gibi mantığı kendi düğmesinde kalır). Asıl düğme etkin değilse bu da etkin değildir.
+	 */
+	public static CubbyButton proxy(int x, int y, int w, int h, Component label, Style style, AbstractButton target) {
+		CubbyButton b = new CubbyButton(x, y, w, h, label, style, () -> {
+		});
+		b.target = target;
+		b.active = target.active;
+		return b;
 	}
 
 	/** Sağda küçük bir tuş ipucu (ör. "B"). */
@@ -56,6 +70,11 @@ public class CubbyButton extends AbstractButton {
 
 	@Override
 	public void onPress(InputWithModifiers input) {
+		if (this.target != null) {
+			this.target.onPress(input);
+			this.active = this.target.active;
+			return;
+		}
 		this.action.run();
 	}
 

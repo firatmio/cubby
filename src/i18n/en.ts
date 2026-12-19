@@ -1558,6 +1558,8 @@ const en: Dict = {
           : names.length === 2
             ? `${names[0]} and ${names[1]} are in`
             : `${names[0]}, ${names[1]} and ${nEn(names.length - 2)} more are in`,
+    today: (minutes: number, cc: number) => (cc > 0 ? `${minutes} min with friends · +${cc} CC` : `${minutes} min with friends`),
+    questLabel: (progress: number, goal: number) => `${progress}/${goal} min`,
     players: (n: number, friends: number) =>
       friends > 0 ? `${nEn(n)} ${n === 1 ? "player" : "players"} · ${nEn(friends)} ${friends === 1 ? "friend" : "friends"}` : `${nEn(n)} ${n === 1 ? "player" : "players"}`,
     tiers: (got: number, all: number) => `${nEn(got)} of ${nEn(all)} tiers`,
