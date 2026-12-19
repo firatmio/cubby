@@ -48,7 +48,6 @@ What has been built so far, in order. The newest work is at the bottom.
 
 ## Next
 
-- **A new visual pass in the app** — the site is redone, the desktop app is next: details to be picked together; trophy and badge emblems become swappable with hand-drawn SVGs from one data file
 - **Open to internet, again** — removed from the app for now: with double NAT and CGNAT, opening through the router fails in many homes, and a friend elsewhere already joins with Cubby and an invite. It comes back if there's a way that works on every network for friends without Cubby (a relay server or a tunnel)
 - More launcher bridges (e.g. Crystal Launcher, ATLauncher)
 - **More achievements** — repeatable milestones (Ender Dragon kills, game completions) through server-side events; Cubby-specific and seasonal achievements

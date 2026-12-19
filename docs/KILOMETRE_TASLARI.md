@@ -49,7 +49,6 @@
 
 ## Sırada
 
-- **Uygulamada yeni görsel tur** — site yenilendi, sıra masaüstünde: ayrıntıları birlikte seçeceğiz; kupa ve rozet amblemleri tek veri dosyasından elle çizilmiş SVG'lerle değiştirilebilir olacak
 - **İnternete aç, yeniden** — şimdilik uygulamadan kaldırıldı: çift NAT ve CGNAT yüzünden modemle açmak çoğu evde işe yaramıyor, uzaktaki arkadaş Cubby ile davetle zaten giriyor. Cubby'si olmayan arkadaş için her ağda çalışan bir yol (aracı sunucu ya da tünel) bulunursa geri gelecek
 - Daha fazla launcher köprüsü (ör. Crystal Launcher, ATLauncher)
 - **Daha fazla kupa** — tekrarlanan başarılar (Ender Ejderhası, oyun bitirme) sunucu olaylarıyla; Cubby'ye özel ve mevsimlik kupalar
