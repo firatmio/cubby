@@ -338,8 +338,10 @@
   opacity: 1;
 }
 
+/* Logo yalnız düğme görünürken çekilir; fareyle basılınca odak düğmede kalır ama düğme görünmez,
+   o yüzden :focus-within değil :focus-visible. */
 .side[data-mini] .brand:hover .logo,
-.side[data-mini] .brand:focus-within .logo {
+.side[data-mini] .brand:has(.toggle:focus-visible) .logo {
   opacity: 0;
 }
 
