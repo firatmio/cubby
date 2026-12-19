@@ -123,11 +123,11 @@
   user-select: text;
 }
 
-/* Kısa bildirimler (güncellendi, arkadaşlar): içerik alanının ortasında, başlık satırının hemen
-   altında (başlık satırında Oyna'nın dünya araçları var). */
+/* Kısa bildirimler (güncellendi, arkadaşlar): içerik alanının ortasında, Oyna'nın dünya araçları
+   kapsülünün (üstten --sp-4, 30px yüksek; TitleBar.module.css .slot) hemen altında. */
 .toast {
   position: fixed;
-  top: calc(var(--titlebar-h) + var(--sp-2));
+  top: calc(var(--sp-4) + 30px + var(--sp-2));
   left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2);
   z-index: 60;
   display: flex;

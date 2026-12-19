@@ -26,13 +26,16 @@
   visibility: hidden;
 }
 
-/* Dünya araçları: tek cam kapsül, aralarında ince ayraç (Oyna'da). */
+/* Dünya araçları: tek cam kapsül, aralarında ince ayraç (Oyna'da). Kenar çubuğuna ve pencerenin
+   üstüne uzaklığı aynı (--sp-4); başlık çubuğundan biraz taşar. */
 .slot {
+  align-self: flex-start;
   display: flex;
   align-items: center;
   height: 30px;
   padding: 2px;
-  margin-left: calc(var(--sp-8) - var(--sp-5));
+  margin-top: var(--sp-4);
+  margin-left: calc(var(--sp-4) - var(--sp-5));
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
   background: var(--glass);
