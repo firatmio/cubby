@@ -58,7 +58,7 @@ Cubby opens the game with the launcher your friend already has, and never touche
 - **CurseForge and Modrinth App:** each world gets its own instance, mods and server list included
 
 </td>
-<td width="50%"><img src=".github/assets/launcher-en.jpg" alt="Settings: the launcher that opens the game, set to Prism"></td>
+<td width="50%"><img src=".github/assets/launcher-en.jpg" alt="Settings: the launcher that opens the game, set to CurseForge, with Prism, TLauncher and Modrinth App also listed"></td>
 </tr>
 <tr>
 <td width="50%"><img src=".github/assets/players-en.jpg" alt="Players: someone who tried to join, with Let in, and who is playing now"></td>

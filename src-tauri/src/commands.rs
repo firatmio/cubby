@@ -880,7 +880,9 @@ pub fn get_settings(app: AppHandle, store: State<'_, SettingsStore>) -> Settings
                 .to_string_lossy()
                 .into_owned()
         }),
-        active_launcher: crate::client_cmds::target(&app).ok().map(|t| t.launcher()),
+        active_launcher: crate::client_cmds::auto_target(&app)
+            .ok()
+            .map(|t| t.launcher()),
         language: store.lang(),
         settings: store.get(),
         minecraft_dir: store

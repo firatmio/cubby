@@ -199,15 +199,19 @@ pub fn target(app: &AppHandle) -> AppResult<Target> {
             }),
         Some("official") => mc_with(Launcher::Official),
         Some("tLauncher") => mc_with(Launcher::TLauncher),
-        _ => {
-            if let Some(p) = find_prism().filter(|p| p.exe.is_some()) {
-                return Ok(Target::Instance(Bridge::Prism(p)));
-            }
-            let mc = minecraft_dir(app)?;
-            let launcher = client::detect_launcher(&mc).ok_or_else(|| AppError::msg(tx!("Minecraft Launcher ya da TLauncher bulunamadı. Minecraft'ı en az bir kez açtıktan sonra tekrar dene.", "Minecraft Launcher or TLauncher not found. Open Minecraft at least once, then try again.")))?;
-            Ok(Target::Mc { mc, launcher })
-        }
+        _ => auto_target(app),
     }
+}
+
+/// "Otomatik"te seçilecek launcher: Prism varsa o, yoksa Minecraft klasöründen anlaşılan.
+pub fn auto_target(app: &AppHandle) -> AppResult<Target> {
+    let s = app.state::<SettingsStore>().get();
+    if let Some(p) = prism::find(s.prism_exe.as_deref()).filter(|p| p.exe.is_some()) {
+        return Ok(Target::Instance(Bridge::Prism(p)));
+    }
+    let mc = minecraft_dir(app)?;
+    let launcher = client::detect_launcher(&mc).ok_or_else(|| AppError::msg(tx!("Minecraft Launcher ya da TLauncher bulunamadı. Minecraft'ı en az bir kez açtıktan sonra tekrar dene.", "Minecraft Launcher or TLauncher not found. Open Minecraft at least once, then try again.")))?;
+    Ok(Target::Mc { mc, launcher })
 }
 
 /// Prism'in kurulu yeri (seçili olmasa da: silinen dünyanın örneğini kapatmak için).

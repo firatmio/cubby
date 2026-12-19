@@ -58,7 +58,7 @@ Cubby oyunu arkadaşının zaten kullandığı launcher'la açar, hesabına doku
 - **CurseForge ve Modrinth App:** her dünyanın kendi örneği olur, modlar ve sunucu listesi içinde
 
 </td>
-<td width="50%"><img src=".github/assets/launcher-tr.jpg" alt="Ayarlar: oyunu açan launcher, Prism seçili"></td>
+<td width="50%"><img src=".github/assets/launcher-tr.jpg" alt="Ayarlar: oyunu açan launcher, CurseForge seçili; Prism, TLauncher ve Modrinth App de listede"></td>
 </tr>
 <tr>
 <td width="50%"><img src=".github/assets/players-tr.jpg" alt="Oyuncular: girmeye çalışan biri, İzin ver düğmesi ve şu an oynayanlar"></td>
