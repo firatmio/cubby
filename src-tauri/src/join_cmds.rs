@@ -657,12 +657,12 @@ pub async fn preview_invite(
     } else {
         (None, None)
     };
-    let prism = match crate::client_cmds::target(&app) {
-        Ok(crate::client_cmds::Target::Prism(p)) => Some(p),
+    let bridge = match crate::client_cmds::target(&app) {
+        Ok(crate::client_cmds::Target::Instance(b)) => Some(b),
         _ => None,
     };
-    let mc = match &prism {
-        Some(p) => Some(p.instances.clone()),
+    let mc = match &bridge {
+        Some(b) => Some(b.instances_root()),
         None => minecraft_dir(&app),
     };
     let required = client::required_version(
@@ -673,7 +673,7 @@ pub async fn preview_invite(
     Ok(InvitePreview {
         already_joined: joins.find(&invite.host, &invite.world).await.is_some(),
         launcher: crate::client_cmds::target(&app).ok().map(|t| t.launcher()),
-        version_installed: prism.is_some()
+        version_installed: bridge.is_some()
             || mc
                 .as_deref()
                 .is_some_and(|d| client::version_installed(d, &required)),
@@ -763,10 +763,8 @@ async fn install_client_mods(
     )
     .await?;
     let game_dir = match launcher {
-        crate::client::Launcher::Official | crate::client::Launcher::Prism => {
-            mods_dir.parent().map(|p| p.display().to_string())
-        }
         crate::client::Launcher::TLauncher => None,
+        _ => mods_dir.parent().map(|p| p.display().to_string()),
     };
 
     let mut wanted: Vec<crate::client::Wanted> = wanted_mods
@@ -1057,8 +1055,8 @@ pub async fn remove_joined(app: AppHandle, joins: Joins<'_>, id: String) -> AppR
     // Profil ve doğrudan bağlanan sürüm (resmi Launcher) ya da ortak klasördeki bu dünyanın
     // modları (TLauncher) kaldırılır; Prism'in örneği kalır ama sunucuya bağlanmaz.
     let key = join_key(&removed.host, &removed.world);
-    if let Some(p) = crate::client_cmds::prism_install(&app) {
-        crate::client::prism::forget(&p, &crate::client_cmds::dir_name(&removed.name, &key));
+    for b in crate::client_cmds::bridges(&app) {
+        b.forget(&crate::client_cmds::dir_name(&removed.name, &key));
     }
     if let Some(mc) = minecraft_dir(&app) {
         crate::client::remove_version(
@@ -1102,9 +1100,9 @@ pub async fn play_joined(
     let key = join_key(&w.host, &w.world);
     let profile_key = format!("mcsm-join-{key}");
     let dir = dir_name(&w.name, &key);
-    if let crate::client_cmds::Target::Prism(p) = crate::client_cmds::target(&app)? {
-        open_joined_session(&app, &w, &crate::client::prism::game_dir(&p, &dir));
-        return play_in_prism(&app, w, &p, &dir, &profile_key, &key).await;
+    if let crate::client_cmds::Target::Instance(b) = crate::client_cmds::target(&app)? {
+        open_joined_session(&app, &w, &b.game_dir(&dir));
+        return play_in_instance(&app, w, &b, &dir, &profile_key, &key).await;
     }
     // Daha önce modsuz katılınan Fabric dünyası: oyun içi Cubby için profil şimdi kurulur.
     let w = if w.profile.is_none() && wants_cubby(&app, &w) {
@@ -1227,12 +1225,12 @@ fn open_joined_session(app: &AppHandle, w: &JoinedWorld, game_dir: &std::path::P
     }
 }
 
-/// Prism: dünyanın örneği hazırlanır (modlu dünyada modlar örnekte değilse, ör. başka launcher'la
-/// katılmıştı, yeniden kurulur) ve oyun Prism'in komutuyla doğrudan dünyada açılır.
-async fn play_in_prism(
+/// Örnekli launcher (Prism, CurseForge, Modrinth App): dünyanın örneği hazırlanır (modlu dünyada
+/// modlar örnekte değilse, ör. başka launcher'la katılmıştı, yeniden kurulur) ve oyun açılır.
+async fn play_in_instance(
     app: &AppHandle,
     mut w: JoinedWorld,
-    p: &crate::client::prism::PrismInstall,
+    p: &crate::client::bridge::Bridge,
     dir: &str,
     profile_key: &str,
     key: &str,
@@ -1258,7 +1256,7 @@ async fn play_in_prism(
             &w.mc_version,
         ));
     }
-    let game = crate::client::prism::game_dir(p, dir);
+    let game = p.game_dir(dir);
     let in_prism = w.game_dir.as_deref().map(std::path::Path::new) == Some(game.as_path());
     if w.loader.is_modded() && w.profile.is_some() && !in_prism {
         let host = w
@@ -1274,10 +1272,9 @@ async fn play_in_prism(
     }
     let name = crate::client_cmds::profile_name(&w.name);
     let addr = w.address();
-    let (game, id) = crate::client::prism::prepare(
-        p,
+    let (game, id) = p.prepare(
         dir,
-        &crate::client::prism::InstanceSpec {
+        &crate::client::bridge::InstanceSpec {
             name: &name,
             kind: w.loader,
             mc_version: &w.mc_version,
@@ -1293,7 +1290,7 @@ async fn play_in_prism(
     }
     Ok(crate::client_cmds::launch_now(
         app,
-        crate::client::Launcher::Prism,
+        p.launcher(),
         id,
         &w.mc_version,
     ))

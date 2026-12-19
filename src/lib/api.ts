@@ -339,6 +339,10 @@ export interface AppSettings {
   tourSeen?: boolean;
   /** TLauncher'ın exe'si (bulunamadıysa oyuncu seçer) */
   tlauncherExe: string | null;
+  /** CurseForge'un exe'si (bulunamadıysa oyuncu seçer) */
+  curseforgeExe?: string | null;
+  /** Modrinth App'in exe'si (bulunamadıysa oyuncu seçer) */
+  modrinthExe?: string | null;
   /** Arkadaşlar çevrimiçi olduğumu görmesin */
   invisible?: boolean;
   /** Yeni istek ve davette Windows bildirimi */
@@ -408,7 +412,10 @@ export interface WhatsNew {
   notes: string;
 }
 
-export type Launcher = "official" | "tLauncher" | "prism";
+export type Launcher = "official" | "tLauncher" | "prism" | "curseForge" | "modrinthApp";
+
+/** Her dünyaya kendi örneğini açan launcher (oyun klasörü `.minecraft` değil). */
+export const instanceLauncher = (l: Launcher | null | undefined) => l === "prism" || l === "curseForge" || l === "modrinthApp";
 
 /** Kendi Minecraft'ına mod eşitlemesinin durumu (host). */
 export interface ClientStatus {
@@ -711,6 +718,10 @@ export interface SettingsView {
   prismFound: string | null;
   /** Bulunan TLauncher (exe ya da kısayolu) */
   tlauncherFound: string | null;
+  /** Bulunan CurseForge (exe ya da Minecraft klasörü) */
+  curseforgeFound?: string | null;
+  /** Bulunan Modrinth App (exe ya da veri klasörü) */
+  modrinthFound?: string | null;
   /** Oyunu şu an açacak launcher */
   activeLauncher: Launcher | null;
   /** TLauncher için kenara alınmış kendi mod sayısı */

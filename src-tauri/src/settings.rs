@@ -30,13 +30,18 @@ pub struct AppSettings {
     pub beta_updates: bool,
     /// Oyundaki adın (davet sayfasında "… seni çağırıyor"); `None` = Launcher'dan okunur.
     pub player_name: Option<String>,
-    /// Oyunu açan launcher: `"official"`, `"tLauncher"`, `"prism"`; `None` = otomatik (Prism varsa
+    /// Oyunu açan launcher: `"official"`, `"tLauncher"`, `"prism"`, `"curseForge"`, `"modrinthApp"`;
+    /// `None` = otomatik (Prism varsa
     /// Prism, yoksa `.minecraft`'tan algılanan).
     pub launcher: Option<String>,
     /// Prism Launcher'ın exe'si (bulunamadıysa oyuncu seçer).
     pub prism_exe: Option<PathBuf>,
     /// TLauncher'ın exe'si (bulunamadıysa oyuncu seçer).
     pub tlauncher_exe: Option<PathBuf>,
+    /// CurseForge'un exe'si (bulunamadıysa oyuncu seçer).
+    pub curseforge_exe: Option<PathBuf>,
+    /// Modrinth App'in exe'si (bulunamadıysa oyuncu seçer).
+    pub modrinth_exe: Option<PathBuf>,
     /// Cubby hesabının ilk açılış ekranı gösterildi (bir kez).
     pub account_prompt_seen: bool,
     /// İlk kullanım tanıtımı gösterildi (bir kez; Ayarlar'dan yeniden açılabilir).
@@ -64,6 +69,8 @@ impl Default for AppSettings {
             launcher: None,
             prism_exe: None,
             tlauncher_exe: None,
+            curseforge_exe: None,
+            modrinth_exe: None,
             account_prompt_seen: false,
             tour_seen: false,
             invisible: false,
@@ -137,6 +144,22 @@ impl SettingsStore {
             return Err(AppError::msg(tx!(
                 "Seçilen TLauncher dosyası bulunamadı",
                 "The selected TLauncher file was not found"
+            )));
+        }
+        if let Some(exe) = &new.curseforge_exe
+            && !exe.is_file()
+        {
+            return Err(AppError::msg(tx!(
+                "Seçilen CurseForge dosyası bulunamadı",
+                "The selected CurseForge file was not found"
+            )));
+        }
+        if let Some(exe) = &new.modrinth_exe
+            && !exe.is_file()
+        {
+            return Err(AppError::msg(tx!(
+                "Seçilen Modrinth App dosyası bulunamadı",
+                "The selected Modrinth App file was not found"
             )));
         }
         if let Some(parent) = self.file.parent() {

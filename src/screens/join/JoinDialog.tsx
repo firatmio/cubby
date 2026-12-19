@@ -252,6 +252,10 @@ export function JoinDialog() {
               {!isModded(preview.loader) &&
                 (preview.launcher === "prism" ? (
                   <Item ok>{t.versionPrism}</Item>
+                ) : preview.launcher === "curseForge" ? (
+                  <Item ok>{t.versionInstance("CurseForge")}</Item>
+                ) : preview.launcher === "modrinthApp" ? (
+                  <Item ok>{t.versionInstance("Modrinth App")}</Item>
                 ) : preview.versionInstalled ? (
                   <Item ok>{t.versionInstalled(preview.requiredVersion)}</Item>
                 ) : (
@@ -280,6 +284,10 @@ export function JoinDialog() {
                     <Item ok>
                       {preview.mods.launcher === "prism"
                         ? t.loaderPrism(preview.name)
+                        : preview.mods.launcher === "curseForge"
+                        ? t.loaderCurseForge(preview.name)
+                        : preview.mods.launcher === "modrinthApp"
+                        ? t.loaderModrinth(preview.name)
                         : preview.mods.launcher === "tLauncher"
                         ? t.loaderTLauncher(`${LOADER_LABELS[preview.loader]} ${preview.loaderVersion ?? ""}`.trim())
                         : t.loaderProfile(`${LOADER_LABELS[preview.loader]} ${preview.loaderVersion ?? ""}`.trim(), preview.name)}

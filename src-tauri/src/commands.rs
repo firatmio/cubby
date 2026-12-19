@@ -842,6 +842,10 @@ pub struct SettingsView {
     prism_found: Option<String>,
     /// Bulunan TLauncher: exe'si ya da kısayolu.
     tlauncher_found: Option<String>,
+    /// Bulunan CurseForge: exe'si (yoksa Minecraft klasörü).
+    curseforge_found: Option<String>,
+    /// Bulunan Modrinth App: exe'si (yoksa veri klasörü).
+    modrinth_found: Option<String>,
     /// TLauncher için kenara alınmış kendi mod sayısı.
     own_mods_stashed: usize,
     /// Oyunu şu an açacak launcher (ayar + algılama).
@@ -864,6 +868,18 @@ pub fn get_settings(app: AppHandle, store: State<'_, SettingsStore>) -> Settings
             .unwrap_or(0),
         tlauncher_found: crate::client_cmds::tlauncher_path(&app)
             .map(|p| p.to_string_lossy().into_owned()),
+        curseforge_found: crate::client_cmds::curseforge_install(&app).map(|c| {
+            crate::client::bridge::Bridge::CurseForge(c)
+                .found_at()
+                .to_string_lossy()
+                .into_owned()
+        }),
+        modrinth_found: crate::client_cmds::modrinth_install(&app).map(|m| {
+            crate::client::bridge::Bridge::Modrinth(m)
+                .found_at()
+                .to_string_lossy()
+                .into_owned()
+        }),
         active_launcher: crate::client_cmds::target(&app).ok().map(|t| t.launcher()),
         language: store.lang(),
         settings: store.get(),
@@ -890,7 +906,9 @@ pub fn update_settings(
     let invisible_changed = settings.invisible != store.get().invisible;
     let launcher_changed = settings.launcher != store.get().launcher
         || settings.prism_exe != store.get().prism_exe
-        || settings.tlauncher_exe != store.get().tlauncher_exe;
+        || settings.tlauncher_exe != store.get().tlauncher_exe
+        || settings.curseforge_exe != store.get().curseforge_exe
+        || settings.modrinth_exe != store.get().modrinth_exe;
     store.set(settings)?;
     // Davet sayfalarındaki "… seni çağırıyor".
     if name_changed {

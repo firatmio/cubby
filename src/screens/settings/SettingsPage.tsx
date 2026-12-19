@@ -58,7 +58,17 @@ function LauncherPath({
 function LauncherCard({ view, save }: { view: SettingsView; save: (s: AppSettings) => Promise<void> }) {
   const t = useT().settings;
   const label = (l: Launcher | null) =>
-    l === "prism" ? t.launcherPrism : l === "tLauncher" ? t.launcherTL : l === "official" ? t.launcherOfficial : t.launcherNone;
+    l === "prism"
+      ? t.launcherPrism
+      : l === "curseForge"
+        ? t.launcherCurseForge
+        : l === "modrinthApp"
+          ? t.launcherModrinth
+          : l === "tLauncher"
+            ? t.launcherTL
+            : l === "official"
+              ? t.launcherOfficial
+              : t.launcherNone;
   const choosePrism = async () => {
     const exe = await pickExe(t.prismPick);
     if (exe) await save({ ...view.settings, prismExe: exe, launcher: "prism" });
@@ -67,6 +77,14 @@ function LauncherCard({ view, save }: { view: SettingsView; save: (s: AppSetting
   const restoreOwn = async () => {
     await api.restoreOwnMods().catch(() => 0);
     await save(view.settings);
+  };
+  const chooseCf = async () => {
+    const exe = await pickExe(t.curseforgePick);
+    if (exe) await save({ ...view.settings, curseforgeExe: exe, launcher: "curseForge" });
+  };
+  const chooseMr = async () => {
+    const exe = await pickExe(t.modrinthPick);
+    if (exe) await save({ ...view.settings, modrinthExe: exe, launcher: "modrinthApp" });
   };
   const chooseTl = async () => {
     const exe = await pickExe(t.tlauncherPick);
@@ -91,6 +109,8 @@ function LauncherCard({ view, save }: { view: SettingsView; save: (s: AppSetting
                 { value: "official", label: t.launcherOfficial },
                 { value: "tLauncher", label: t.launcherTL },
                 { value: "prism", label: t.launcherPrism },
+                { value: "curseForge", label: t.launcherCurseForge },
+                { value: "modrinthApp", label: t.launcherModrinth },
               ]}
             />
           </SettingRow>
@@ -110,6 +130,22 @@ function LauncherCard({ view, save }: { view: SettingsView; save: (s: AppSetting
           chosen={!!view.settings.tlauncherExe}
           onChoose={chooseTl}
           onReset={() => save({ ...view.settings, tlauncherExe: null })}
+        />
+        <LauncherPath
+          name={t.launcherCurseForge}
+          help={t.curseforgeHelp}
+          found={view.curseforgeFound ?? null}
+          chosen={!!view.settings.curseforgeExe}
+          onChoose={chooseCf}
+          onReset={() => save({ ...view.settings, curseforgeExe: null })}
+        />
+        <LauncherPath
+          name={t.launcherModrinth}
+          help={t.modrinthHelp}
+          found={view.modrinthFound ?? null}
+          chosen={!!view.settings.modrinthExe}
+          onChoose={chooseMr}
+          onReset={() => save({ ...view.settings, modrinthExe: null })}
         />
         <SettingBlock>
           <SettingRow

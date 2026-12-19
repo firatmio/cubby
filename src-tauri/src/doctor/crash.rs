@@ -47,7 +47,7 @@ fn launcher_open(launcher: Launcher) -> bool {
     match launcher {
         Launcher::TLauncher => tlauncher::running(),
         Launcher::Official => client::launch::launcher_running(),
-        Launcher::Prism => false,
+        Launcher::Prism | Launcher::CurseForge | Launcher::ModrinthApp => false,
     }
 }
 

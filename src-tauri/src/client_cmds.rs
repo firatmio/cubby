@@ -10,7 +10,11 @@ use base64::engine::general_purpose::STANDARD;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Listener, Manager, State};
 
-use crate::client::{self, Launcher, ProfileSpec, Wanted, launch, manifest, prism, tlauncher};
+use crate::client::bridge::{Bridge, InstanceSpec};
+use crate::client::{
+    self, Launcher, ProfileSpec, Wanted, curseforge, launch, manifest, modrinth_app, prism,
+    tlauncher,
+};
 use crate::commands::{AppState, server_port};
 use crate::companion;
 use crate::covers::SERVER_ICON;
@@ -123,29 +127,27 @@ fn profile_icon(server_dir: &Path) -> String {
 #[derive(Debug, Clone)]
 pub enum Target {
     /// Resmi Launcher ya da TLauncher: `.minecraft`.
-    Mc {
-        mc: PathBuf,
-        launcher: Launcher,
-    },
-    Prism(prism::PrismInstall),
+    Mc { mc: PathBuf, launcher: Launcher },
+    /// Prism, CurseForge, Modrinth App: her dünyanın kendi örneği.
+    Instance(Bridge),
 }
 
 impl Target {
     pub fn launcher(&self) -> Launcher {
         match self {
             Target::Mc { launcher, .. } => *launcher,
-            Target::Prism(_) => Launcher::Prism,
+            Target::Instance(b) => b.launcher(),
         }
     }
 
     /// Dünyanın oyun klasörü ve `mods`'u. Modsuz dünyada resmi Launcher ve TLauncher ana klasörü
-    /// kullanır; Prism'de her dünyanın kendi örneği vardır.
+    /// kullanır; örnekli launcher'larda her dünyanın kendi örneği vardır.
     pub fn dirs(&self, dir: &str, modded: bool) -> (PathBuf, PathBuf) {
         match self {
             Target::Mc { mc, launcher } if modded => client::targets(mc, *launcher, dir),
             Target::Mc { mc, .. } => (mc.clone(), mc.join("mods")),
-            Target::Prism(p) => {
-                let game = prism::game_dir(p, dir);
+            Target::Instance(b) => {
+                let game = b.game_dir(dir);
                 let mods = game.join("mods");
                 (game, mods)
             }
@@ -170,17 +172,36 @@ pub fn target(app: &AppHandle) -> AppResult<Target> {
         })
     };
     match s.launcher.as_deref() {
-        Some("prism") => find_prism().map(Target::Prism).ok_or_else(|| {
-            AppError::msg(tx!(
-                "Prism Launcher bulunamadı. Ayarlar'dan Prism Launcher'ı seç.",
-                "Prism Launcher not found. Choose Prism Launcher in Settings."
-            ))
-        }),
+        Some("prism") => find_prism()
+            .map(|p| Target::Instance(Bridge::Prism(p)))
+            .ok_or_else(|| {
+                AppError::msg(tx!(
+                    "Prism Launcher bulunamadı. Ayarlar'dan Prism Launcher'ı seç.",
+                    "Prism Launcher not found. Choose Prism Launcher in Settings."
+                ))
+            }),
+        Some("curseForge") => curseforge_install(app)
+            .map(|c| Target::Instance(Bridge::CurseForge(c)))
+            .ok_or_else(|| {
+                AppError::msg(tx!(
+                    "CurseForge bulunamadı. CurseForge'da Minecraft'ı bir kez açtıktan sonra tekrar dene ya da Ayarlar'dan CurseForge'u seç.",
+                    "CurseForge not found. Open Minecraft in CurseForge once and try again, or choose CurseForge in Settings."
+                ))
+            }),
+        Some("modrinthApp") => modrinth_install(app)
+            .filter(|m| m.exe.is_some())
+            .map(|m| Target::Instance(Bridge::Modrinth(m)))
+            .ok_or_else(|| {
+                AppError::msg(tx!(
+                    "Modrinth App bulunamadı. Ayarlar'dan Modrinth App'i seç.",
+                    "Modrinth App not found. Choose Modrinth App in Settings."
+                ))
+            }),
         Some("official") => mc_with(Launcher::Official),
         Some("tLauncher") => mc_with(Launcher::TLauncher),
         _ => {
             if let Some(p) = find_prism().filter(|p| p.exe.is_some()) {
-                return Ok(Target::Prism(p));
+                return Ok(Target::Instance(Bridge::Prism(p)));
             }
             let mc = minecraft_dir(app)?;
             let launcher = client::detect_launcher(&mc).ok_or_else(|| AppError::msg(tx!("Minecraft Launcher ya da TLauncher bulunamadı. Minecraft'ı en az bir kez açtıktan sonra tekrar dene.", "Minecraft Launcher or TLauncher not found. Open Minecraft at least once, then try again.")))?;
@@ -194,16 +215,42 @@ pub fn prism_install(app: &AppHandle) -> Option<prism::PrismInstall> {
     prism::find(app.state::<SettingsStore>().get().prism_exe.as_deref())
 }
 
-/// `profile_icon`'un PNG'si (Prism'e dosya olarak).
+pub fn curseforge_install(app: &AppHandle) -> Option<curseforge::CurseForgeInstall> {
+    curseforge::find(app.state::<SettingsStore>().get().curseforge_exe.as_deref())
+}
+
+pub fn modrinth_install(app: &AppHandle) -> Option<modrinth_app::ModrinthInstall> {
+    let staging = app.path().app_data_dir().ok()?.join("modrinth-app");
+    modrinth_app::find(
+        app.state::<SettingsStore>().get().modrinth_exe.as_deref(),
+        staging,
+    )
+}
+
+/// Bu bilgisayarda bulunan bütün örnekli launcher'lar (silinen dünyanın örneğini kapatmak için).
+pub fn bridges(app: &AppHandle) -> Vec<Bridge> {
+    let mut list = Vec::new();
+    list.extend(prism_install(app).map(Bridge::Prism));
+    list.extend(curseforge_install(app).map(Bridge::CurseForge));
+    list.extend(modrinth_install(app).map(Bridge::Modrinth));
+    list
+}
+
+/// Seçili örnekli launcher.
+pub fn bridge_for(app: &AppHandle, launcher: Launcher) -> Option<Bridge> {
+    bridges(app).into_iter().find(|b| b.launcher() == launcher)
+}
+
+/// `profile_icon`'un PNG'si (örnekli launcher'lara dosya olarak).
 fn icon_png(icon: &str) -> Option<Vec<u8>> {
     icon.strip_prefix("data:image/png;base64,")
         .and_then(|b| STANDARD.decode(b).ok())
 }
 
-/// Prism'de dünyanın örneği + sunucu listesi. Dönen: (oyun klasörü, örnek kimliği).
+/// Örnekli launcher'da dünyanın örneği + sunucu listesi. Dönen: (oyun klasörü, örnek kimliği).
 #[allow(clippy::too_many_arguments)]
-fn prepare_prism(
-    p: &prism::PrismInstall,
+fn prepare_instance(
+    b: &Bridge,
     kind: LoaderKind,
     world_name: &str,
     dir: &str,
@@ -213,10 +260,9 @@ fn prepare_prism(
     server: Option<(&str, &str)>,
 ) -> AppResult<(PathBuf, String)> {
     let name = profile_name(world_name);
-    let (game, id) = prism::prepare(
-        p,
+    let (game, id) = b.prepare(
         dir,
-        &prism::InstanceSpec {
+        &InstanceSpec {
             name: &name,
             kind,
             mc_version,
@@ -305,10 +351,11 @@ pub async fn prepare_client(
     on_line: &mut (impl FnMut(String) + Send),
 ) -> AppResult<(Launcher, PathBuf, bool, String)> {
     let (mc, launcher) = match target(app)? {
-        // Prism mod altyapısını ve Minecraft'ı kendisi indirir: yalnız örnek, modlar ve sunucu listesi.
-        Target::Prism(p) => {
-            let (game, id) = prepare_prism(
-                &p,
+        // Örnekli launcher mod altyapısını ve Minecraft'ı kendisi indirir: yalnız örnek, modlar ve
+        // sunucu listesi.
+        Target::Instance(b) => {
+            let (game, id) = prepare_instance(
+                &b,
                 kind,
                 world_name,
                 dir,
@@ -318,7 +365,7 @@ pub async fn prepare_client(
                 server_entry,
             )?;
             crate::doctor::crash::prepared(&game.join("mods"));
-            return Ok((Launcher::Prism, game.join("mods"), false, id));
+            return Ok((b.launcher(), game.join("mods"), false, id));
         }
         Target::Mc { mc, launcher } => (mc, launcher),
     };
@@ -398,7 +445,7 @@ pub fn write_profile(
             })?;
             Ok(name)
         }
-        Launcher::TLauncher | Launcher::Prism => Ok(version.to_string()),
+        _ => Ok(version.to_string()),
     }
 }
 
@@ -413,9 +460,9 @@ pub fn prepare_plain(
     addr: &str,
 ) -> AppResult<(Launcher, String)> {
     let (mc, launcher) = match target(app)? {
-        Target::Prism(p) => {
-            let (_, id) = prepare_prism(
-                &p,
+        Target::Instance(b) => {
+            let (_, id) = prepare_instance(
+                &b,
                 LoaderKind::Vanilla,
                 world_name,
                 dir,
@@ -424,7 +471,7 @@ pub fn prepare_plain(
                 icon,
                 Some((addr, world_name)),
             )?;
-            return Ok((Launcher::Prism, id));
+            return Ok((b.launcher(), id));
         }
         Target::Mc { mc, launcher } => (mc, launcher),
     };
@@ -650,13 +697,14 @@ pub fn launch_now(
 }
 
 fn open_game(app: &AppHandle, launcher: Launcher, pick: String, mc_version: &str) -> LaunchResult {
-    if launcher == Launcher::Prism {
-        let opened = prism_install(app).is_some_and(|p| prism::launch(&p, &pick));
+    if launcher.instance_based() {
+        let bridge = bridge_for(app, launcher);
+        let opened = bridge.as_ref().is_some_and(|b| b.launch(&pick));
         return LaunchResult {
             opened,
             launcher: Some(launcher),
             pick: Some(pick),
-            direct: true,
+            direct: bridge.is_some_and(|b| b.joins_itself()),
             ..Default::default()
         };
     }
@@ -968,7 +1016,7 @@ pub fn join_after_start(app: &AppHandle, id: &str) {
         // Oyun Launcher'sız açılabiliyorsa dosyaları sunucu açılırken hazırlanır.
         let direct = match &prepared {
             Ok((launcher, _, own_dir))
-                if *launcher != Launcher::Prism
+                if !launcher.instance_based()
                     && crate::game_cmds::direct_available(&app, &inst.mc_version) =>
             {
                 let dir = dir_name(&inst.name, &inst.id);
@@ -1040,8 +1088,8 @@ pub fn forget_world(app: &AppHandle, inst: &Instance) {
         crate::solo::unlink(&t.dirs(&dir, true).0.join("saves"), &inst.id);
         crate::solo::unlink(&t.dirs(&dir, false).0.join("saves"), &inst.id);
     }
-    if let Some(p) = prism_install(app) {
-        prism::forget(&p, &dir);
+    for b in bridges(app) {
+        b.forget(&dir);
     }
     let Ok(mc) = minecraft_dir(app) else {
         return;

@@ -7,8 +7,11 @@
 //! - Prism Launcher: her dünyanın kendi örneği; oyun Prism'in komutuyla doğrudan açılır (`prism`).
 //! - TLauncher'ı Cubby açar, dünyanın sürümü seçili gelir (`tlauncher`).
 
+pub mod bridge;
+pub mod curseforge;
 pub mod launch;
 pub mod manifest;
+pub mod modrinth_app;
 pub mod prism;
 pub mod tlauncher;
 
@@ -40,6 +43,18 @@ pub enum Launcher {
     Official,
     TLauncher,
     Prism,
+    CurseForge,
+    ModrinthApp,
+}
+
+impl Launcher {
+    /// Her dünyaya kendi örneğini açan launcher mı (`bridge`)? Oyun klasörü `.minecraft` değil.
+    pub fn instance_based(self) -> bool {
+        matches!(
+            self,
+            Launcher::Prism | Launcher::CurseForge | Launcher::ModrinthApp
+        )
+    }
 }
 
 /// Resmi Launcher'ın kendine özgü dosyaları varsa resmi; yoksa TLauncher izleri varsa TLauncher.
@@ -926,8 +941,8 @@ pub fn targets(mc_dir: &Path, launcher: Launcher, dir_name: &str) -> (PathBuf, P
             (game, mods)
         }
         Launcher::TLauncher => (mc_dir.to_path_buf(), mc_dir.join("mods")),
-        // Prism'in klasörü `.minecraft` değil, örneğidir: `client_cmds::Target::dirs`.
-        Launcher::Prism => {
+        // Örnekli launcher'ların klasörü `.minecraft` değil, örneğidir: `client_cmds::Target::dirs`.
+        Launcher::Prism | Launcher::CurseForge | Launcher::ModrinthApp => {
             let game = mc_dir.join(PROFILES_DIR).join(dir_name);
             let mods = game.join("mods");
             (game, mods)

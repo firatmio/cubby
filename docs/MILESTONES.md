@@ -43,13 +43,14 @@ What has been built so far, in order. The newest work is at the bottom.
 - [x] **Play solo** — every world (except Paper and shared worlds) can also open in single-player without a server; the world isn't copied, a link to the server's world goes into the game's saves. Inventory moves both ways, and a modded world sends all of the server's mods to the game. Setup asks "Just me / With friends"; "Just me" worlds get "Play solo" as the main button
 - [x] **Complete Discover search** — player-only mods show up too and install into your own Minecraft as "Only in your game" instead of the server (friends get them as recommended); paging runs to the end, typed searches no longer stick to a shelf's category, and few results offer "search nearby versions too"
 - [x] **Updates for mods only in your game** — in Discover › Installed, "Only in your game" mods show their version and available update too; update them one by one or with "Update all", and the new version reaches your Minecraft with the next sync
+- [x] **CurseForge and Modrinth App bridges** — chosen in Settings › Launcher that opens the game. Each world gets its own instance (`<World> · Cubby`) and its mods and server entry are synced there. **CurseForge:** the instance shows up in CurseForge's list from the record Cubby writes, and the game opens straight in it through CurseForge's own link; CurseForge installs Minecraft and the mod loader. **Modrinth App:** the first time, the world's pack (`.mrpack`) is handed to Modrinth App, which sets up the instance; later syncs go straight into it. "Automatic" works as before (these two are never picked on their own)
 - [x] **Sturdier Open to internet** — a Windows Firewall rule (one UAC prompt), an outside check by the website showing "Reachable from outside" or why not, the network card that faces the router (VPN/WSL skipped), a dropped mapping that renews itself; without UPnP a short explanation and "How do I turn it on?". *Removed from the app for now (see Next)*
 
 ## Next
 
 - **A new visual pass in the app** — the site is redone, the desktop app is next: details to be picked together; trophy and badge emblems become swappable with hand-drawn SVGs from one data file
 - **Open to internet, again** — removed from the app for now: with double NAT and CGNAT, opening through the router fails in many homes, and a friend elsewhere already joins with Cubby and an invite. It comes back if there's a way that works on every network for friends without Cubby (a relay server or a tunnel)
-- More launcher bridges (e.g. Crystal Launcher)
+- More launcher bridges (e.g. Crystal Launcher, ATLauncher)
 - **More achievements** — repeatable milestones (Ender Dragon kills, game completions) through server-side events; Cubby-specific and seasonal achievements
 - Our own relay server (iroh-relay on a VDS), if the number of players calls for it
 

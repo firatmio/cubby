@@ -78,6 +78,10 @@ export function ClientLine({ id }: { id: string }) {
           <Check size={15} aria-hidden />{" "}
           {status.launcher === "prism"
             ? t.clientOkPrism
+            : status.launcher === "curseForge"
+              ? t.clientOkCurseForge
+              : status.launcher === "modrinthApp"
+                ? t.clientOkModrinth
             : status.launcher === "tLauncher"
               ? t.clientOkTL(status.pick ?? "")
               : t.clientOk(status.pick ?? "")}

@@ -22,6 +22,8 @@ function baseHint(r: LaunchResult, worldName: string): { tone: "info" | "error";
       ? t.ownModsWarn(r.ownMods.length)
       : "";
   if (r.launcher === "prism") return { tone: "info", text: r.opened ? t.prism : t.prismClosed(worldName) };
+  if (r.launcher === "curseForge") return { tone: "info", text: r.opened ? t.curseForge : t.curseForgeClosed(worldName) };
+  if (r.launcher === "modrinthApp") return { tone: "info", text: r.opened ? t.modrinth(worldName) : t.modrinthClosed };
   if (r.launcher === "tLauncher") {
     if (!r.opened) return { tone: "info", text: own + why + t.tlauncherMissing + t.tlauncher(pick) + then };
     if (r.wasRunning) return { tone: "info", text: own + why + t.tlauncherRunning(pick) + then };
