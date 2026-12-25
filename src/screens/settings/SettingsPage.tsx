@@ -231,6 +231,8 @@ function GameCard({ view, save }: { view: SettingsView; save: (s: AppSettings) =
 
 const WEB = "https://cubby.quacomes.com";
 const SOURCE = "https://github.com/firatmio/cubby";
+/** Cubby'nin Discord sunucusu (süresiz davet); sitedeki `DISCORD_URL` ile aynı. */
+const DISCORD = "https://discord.gg/ghRw8YHwfH";
 const CONTACT = "firattunaarslan@gmail.com";
 
 const ICONS: Record<SettingsSection, LucideIcon> = {
@@ -253,6 +255,7 @@ function About() {
     { label: t.website, detail: WEB.replace("https://", ""), url: WEB },
     { label: t.source, detail: SOURCE.replace("https://", ""), url: SOURCE },
     { label: t.privacy, detail: `${WEB.replace("https://", "")}/privacy`, url: `${WEB}/privacy` },
+    { label: "Discord", detail: DISCORD.replace("https://", ""), url: DISCORD },
     { label: t.contact, detail: CONTACT, url: `mailto:${CONTACT}` },
   ];
   return (
