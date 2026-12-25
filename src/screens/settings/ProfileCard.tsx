@@ -135,7 +135,7 @@ export function ProfileCard() {
         <SettingBlock>
           <SettingRow label={t.publicProfile} help={t.publicProfileText}>
             {account.profilePublic && state?.web && (
-              <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openExternal(`${state.web}/@${account.handle}`)}>
+              <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => openExternal(`${state.web}/u/${account.handle}`)}>
                 {t.openProfile}
               </Button>
             )}

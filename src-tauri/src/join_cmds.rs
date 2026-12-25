@@ -367,7 +367,7 @@ pub async fn reset_invite(app: AppHandle, id: String) -> AppResult<InviteLinks> 
     invite_for(&app, &id, true).await
 }
 
-/// "Profilimde göster": dünya sahibin Cubby profilinde (`/@ad`) listelensin mi. Davet sayfası
+/// "Profilimde göster": dünya sahibin Cubby profilinde (`/u/ad`) listelensin mi. Davet sayfası
 /// bilgileriyle birlikte sunucuya gider (`invite.attach`).
 #[tauri::command]
 pub fn instance_set_profile_listed(

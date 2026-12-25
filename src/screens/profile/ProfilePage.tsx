@@ -152,7 +152,7 @@ export function ProfilePage() {
           </div>
           <div className={styles.actions}>
             {state.web && (
-              <Button icon={ExternalLink} onClick={() => openExternal(`${state.web}/@${account.handle}`)}>
+              <Button icon={ExternalLink} onClick={() => openExternal(`${state.web}/u/${account.handle}`)}>
                 {t.openWeb}
               </Button>
             )}

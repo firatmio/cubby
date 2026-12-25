@@ -162,7 +162,7 @@ function fill(c,v,sample){
   q(".fhost").textContent=v.host?T.hostInvites.replace("{host}",v.host):T.eyebrow;
   q(".fname").textContent=v.world;q(".ftech").textContent=v.tech;
   const pr=q(".fprofile"),hp=v.hostProfile;pr.hidden=!hp;
-  if(hp){pr.href="/@"+hp.handle;pr.lastChild.textContent=hp.name+" · @"+hp.handle;$$("i",pr).forEach((i)=>i.style.backgroundImage='url("'+hp.avatar+'")');}
+  if(hp){pr.href="/u/"+hp.handle;pr.lastChild.textContent=hp.name+" · @"+hp.handle;$$("i",pr).forEach((i)=>i.style.backgroundImage='url("'+hp.avatar+'")');}
   const st=q(".fstatus"),line=v.line&&v.line[document.documentElement.lang==="en"?"en":"tr"];st.hidden=!line;
   if(line){st.className="fstatus "+line.state;st.lastChild.textContent=line.text;}
   const mods=q(".fmods");mods.hidden=!(v.mods>0);mods.textContent=v.mods>0?T.mods.replace("{n}",v.mods):"";

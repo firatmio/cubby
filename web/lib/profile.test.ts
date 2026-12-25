@@ -154,7 +154,7 @@ describe("profil sayfası (PGlite)", () => {
     ).toContain('<div class="pcover"><img src="/c/two.webp"');
 
     const pub = profilePage({ lang: "en", origin: "https://x", account: { ...a, profilePublic: true }, own: false, worlds: [], relation: null });
-    expect(pub).toContain('href="/@firat/add"');
+    expect(pub).toContain('href="/u/firat/add"');
     expect(pub).not.toContain("noindex");
     expect(pub).not.toContain("Make public");
     expect(pub).toContain("No worlds on this profile yet.");

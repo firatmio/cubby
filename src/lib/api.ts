@@ -52,7 +52,7 @@ export interface Instance {
   shortInvite?: { code: string } | null;
   /** Ortak dünya: grubun dünyası, en güncel hâline sahip arkadaş açabilir. */
   shared?: { code: string; role: "owner" | "member" } | null;
-  /** Sahibin Cubby profilinde (`/@ad`) listelensin mi. */
+  /** Sahibin Cubby profilinde (`/u/ad`) listelensin mi. */
   showOnProfile?: boolean;
   /** "Yalnız ben": ana düğme "Tek başına oyna" */
   solo?: boolean;

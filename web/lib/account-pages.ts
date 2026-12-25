@@ -448,9 +448,9 @@ ${presetPicker(t, a.avatar, a.avatar === "skin" ? av : null)}
 <div class="c"></div>
 <div class="b">${head(av, 72)}<b data-p="name">${e(a.displayName)}</b><span data-p="handle">@${e(a.handle)}</span>
 <span class="tag${a.profilePublic ? " on" : ""}" data-p="tag" data-on="${e(t.previewPublic)}" data-off="${e(t.previewPrivate)}">${e(a.profilePublic ? t.previewPublic : t.previewPrivate)}</span>
-<p class="url" data-p="url">${e(new URL(v.origin).host)}/@${e(a.handle)}</p></div>
+<p class="url" data-p="url">${e(new URL(v.origin).host)}/u/${e(a.handle)}</p></div>
 </div>
-<a class="btn small ghost" href="/@${e(a.handle)}">${e(t.viewProfile)}</a>
+<a class="btn small ghost" href="/u/${e(a.handle)}">${e(t.viewProfile)}</a>
 </div>
 </div>
 </section>
@@ -483,7 +483,7 @@ ${devices}
 function friendsSection(t: AccountText, v: AccountPageView): string {
   const f = v.friends;
   const row = (p: { handle: string; name: string; avatar: string }, sub: string, acts = "") =>
-    `<div class="it"><a class="person" href="/@${e(p.handle)}">${head(p.avatar, 44)}<span><b>${e(p.name)}</b><span>${sub}</span></span></a>${acts ? `<div class="r">${acts}</div>` : ""}</div>`;
+    `<div class="it"><a class="person" href="/u/${e(p.handle)}">${head(p.avatar, 44)}<span><b>${e(p.name)}</b><span>${sub}</span></span></a>${acts ? `<div class="r">${acts}</div>` : ""}</div>`;
   const post = (op: string, id: string, label: string, cls = "btn small") =>
     `<form method="post" action="${action(op)}">${hidden("account", id)}<button class="${cls}" type="submit">${e(label)}</button></form>`;
   const presence = (p: FriendsView["friends"][number]) => {
@@ -491,7 +491,7 @@ function friendsSection(t: AccountText, v: AccountPageView): string {
     if (!s) return `@${e(p.handle)}`;
     return `<em>● ${e(t.presence[s.state] ?? "")}</em>${s.world ? ` · ${e(s.world.name)}` : ""}`;
   };
-  const link = `${v.origin}/@${v.me.handle}/add`;
+  const link = `${v.origin}/u/${v.me.handle}/add`;
   const incoming = f.incoming.length
     ? `<div class="card"><h3>${e(t.incomingTitle)}</h3><div class="list">${f.incoming
         .map((p) => row(p, `@${e(p.handle)}`, post("friend.accept", p.id, t.accept, "btn small primary") + post("friend.decline", p.id, t.decline, "btn small ghost")))
@@ -526,11 +526,11 @@ const io=new IntersectionObserver((es)=>es.forEach((e)=>{if(e.isIntersecting)lin
 $$(".sec").forEach((s)=>io.observe(s));
 const form=$(".pform"),prev=$(".prev");
 if(form&&prev){
-  const p=(k)=>$("[data-p="+k+"]",prev),url=p("url"),host=url.textContent.split("/@")[0];
+  const p=(k)=>$("[data-p="+k+"]",prev),url=p("url"),host=url.textContent.split("/u/")[0];
   const sync=()=>{
     const n=form.elements.name.value.trim(),h=form.elements.handle.value.trim().toLowerCase();
     if(n)p("name").textContent=n;
-    if(h){p("handle").textContent="@"+h;url.textContent=host+"/@"+h;}
+    if(h){p("handle").textContent="@"+h;url.textContent=host+"/u/"+h;}
     const pub=form.elements.public.checked,tag=p("tag");tag.classList.toggle("on",pub);tag.textContent=pub?tag.dataset.on:tag.dataset.off;
     const r=$("input[name=avatar]:checked",form);
     if(r){const bg=r.nextElementSibling.querySelector("i").style.backgroundImage;$$(".head i",prev).forEach((i)=>i.style.backgroundImage=bg);}
@@ -621,7 +621,7 @@ const ACCOUNT_STYLE = `
 .sec{scroll-margin-top:130px}.list .it{flex-wrap:wrap}}
 `;
 
-/** Arkadaş bağlantısı (`/@ad/add`): istek göndermeden önce onay. */
+/** Arkadaş bağlantısı (`/u/ad/add`): istek göndermeden önce onay. */
 export function friendAddPage(o: Base & { account: Account; relation: Relation }): string {
   const t = ACCOUNT_TEXT[o.lang];
   const a = o.account;
@@ -632,7 +632,7 @@ export function friendAddPage(o: Base & { account: Account; relation: Relation }
     `<section class="card">
 <div class="who">${head(avatarUrl(a), 64)}<div><b>${e(a.displayName)}</b><span>@${e(a.handle)}</span></div></div>
 <p>${e(self ? t.addSelf : t.addText(a.handle))}</p>
-<div class="row">${friendAction(t, a, o.relation)}<a class="btn small ghost" href="/@${e(a.handle)}">${e(t.seeProfile)}</a></div>
+<div class="row">${friendAction(t, a, o.relation)}<a class="btn small ghost" href="/u/${e(a.handle)}">${e(t.seeProfile)}</a></div>
 </section>`,
   );
 }
@@ -778,7 +778,7 @@ export type Relation = "self" | "friends" | "sent" | "received" | "none";
 export function friendAction(t: AccountText, a: Pick<Account, "id" | "handle">, relation: Relation | null): string {
   switch (relation) {
     case null:
-      return `<a class="btn small primary" href="/@${e(a.handle)}/add">${e(t.addFriend)}</a>`;
+      return `<a class="btn small primary" href="/u/${e(a.handle)}/add">${e(t.addFriend)}</a>`;
     case "none":
       return `<form method="post" action="${action("friend.request")}">${hidden("handle", a.handle)}<button class="btn small primary" type="submit">${e(t.addFriend)}</button></form>`;
     case "received":
@@ -793,7 +793,8 @@ export function friendAction(t: AccountText, a: Pick<Account, "id" | "handle">, 
 }
 
 /** Profil sayfalarının betiği: "Paylaş" telefonda paylaşım menüsünü açar, masaüstünde bağlantıyı kopyalar. */
-const SHARE_SCRIPT = String.raw`(()=>{document.querySelectorAll("[data-share]").forEach((b)=>b.addEventListener("click",async()=>{
+/** Paylaş düğmesi; adres çubuğundan kopyalanan bağlantı da `/u/ad` olsun diye `/@ad` yerinde düzeltilir. */
+const SHARE_SCRIPT = String.raw`(()=>{if(location.pathname.startsWith("/@"))history.replaceState(null,"","/u/"+location.pathname.slice(2)+location.search+location.hash);document.querySelectorAll("[data-share]").forEach((b)=>b.addEventListener("click",async()=>{
 const url=b.dataset.share,t=b.textContent;
 try{if(navigator.share&&matchMedia("(pointer:coarse)").matches){await navigator.share({url});return;}await navigator.clipboard.writeText(url);b.textContent=b.dataset.done;setTimeout(()=>b.textContent=t,1800);}catch(e){}
 }));})();`;
@@ -810,11 +811,11 @@ function profileShell(v: Base, head_: { title: string; desc: string; url: string
 const shareButton = (t: AccountText, url: string) =>
   `<button class="btn ghost" type="button" data-share="${e(url)}" data-done="${e(t.copied)}">${e(t.share)}</button>`;
 
-/** Herkese açık profil (`/@ad`). Gizliyse yalnız sahibi görür; başkasına `privateProfilePage`. */
+/** Herkese açık profil (`/u/ad`; `/@ad` da açılır). Gizliyse yalnız sahibi görür; başkasına `privateProfilePage`. */
 export function profilePage(v: ProfileView): string {
   const t = ACCOUNT_TEXT[v.lang];
   const a = v.account;
-  const url = `${v.origin}/@${a.handle}`;
+  const url = `${v.origin}/u/${a.handle}`;
   const when = new Intl.DateTimeFormat(v.lang, { month: "long", year: "numeric" }).format(new Date(a.createdAt * 1000));
   const lines = v.worlds.map((w) => statusLine(v.lang, w.preview.status, w.preview.shared));
   const liveAt = lines.findIndex((l) => l?.state === "open");
@@ -839,7 +840,7 @@ export function profilePage(v: ProfileView): string {
   const aside = [
     mutual.length
       ? `<div class="side-card"><h3>${e(t.mutualTitle)}</h3>${mutual
-          .map((p) => `<a class="fr" href="/@${e(p.handle)}">${head(p.avatar, 40)}<div><b>${e(p.name)}</b><span>@${e(p.handle)}</span></div></a>`)
+          .map((p) => `<a class="fr" href="/u/${e(p.handle)}">${head(p.avatar, 40)}<div><b>${e(p.name)}</b><span>@${e(p.handle)}</span></div></a>`)
           .join("")}${mutualCount > mutual.length ? `<p class="more">${e(t.mutualMore(mutualCount - mutual.length))}</p>` : ""}</div>`
       : "",
     v.own
@@ -890,7 +891,7 @@ export function privateProfilePage(v: Base & { account: Account; relation: Relat
   const action_ = friendAction(t, a, v.relation);
   return profileShell(
     v,
-    { title: `${a.displayName} (@${a.handle}) · Cubby`, desc: t.profilePrivateTitle, url: `${v.origin}/@${a.handle}`, noindex: true },
+    { title: `${a.displayName} (@${a.handle}) · Cubby`, desc: t.profilePrivateTitle, url: `${v.origin}/u/${a.handle}`, noindex: true },
     `<main class="prof priv">
 <div class="pcover"><img src="/site/kapak.webp" alt=""></div>
 <section class="phead">${framedHead(a, 136)}<div>${nameHtml(v, a)}<p class="h"><b>@${e(a.handle)}</b></p></div><div class="acts">${action_.replace(/btn small primary/g, "btn primary")}</div></section>

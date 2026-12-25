@@ -25,7 +25,7 @@ describe("profil ve hesap sayfaları", () => {
     expect(html).toContain("Ortak arkadaşlarınız");
     expect(html).toContain("&lt;Ece&gt;");
     expect(html).toContain("ve 2 kişi daha");
-    expect(html).toContain('data-share="https://x/@firat"');
+    expect(html).toContain('data-share="https://x/u/firat"');
     expect(html).toContain("Cubby nedir?");
     expect(html).toMatch(/<script nonce="[^"]+">/);
   });
@@ -53,7 +53,7 @@ describe("profil ve hesap sayfaları", () => {
     });
     for (const id of ["s-profile", "s-friends", "s-devices", "s-logins", "s-delete"]) expect(html).toContain(`id="${id}"`);
     expect(html).toContain('<span class="n">1</span>');
-    expect(html).toContain("cubby.example/@firat");
+    expect(html).toContain("cubby.example/u/firat");
     expect(html).toContain("/auth/google/add");
     expect(html).toContain('class="sw" type="checkbox" name="public" value="1" checked');
   });

@@ -9,13 +9,6 @@
       "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }]
     }
   ],
-  "redirects": [
-    {
-      "source": "/u/:handle",
-      "destination": "/@:handle",
-      "statusCode": 301
-    }
-  ],
   "rewrites": [
     {
       "source": "/api/invites/:code/meta",
@@ -128,6 +121,14 @@
     {
       "source": "/join",
       "destination": "/api/join"
+    },
+    {
+      "source": "/u/:handle/add",
+      "destination": "/api/account?op=user&h=:handle&add=1"
+    },
+    {
+      "source": "/u/:handle",
+      "destination": "/api/account?op=user&h=:handle"
     },
     {
       "source": "/@:handle/add",

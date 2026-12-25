@@ -64,7 +64,7 @@ pub struct Instance {
     /// Ortak dünya: grubun dünyası; en güncel hâline sahip üye açabilir.
     #[serde(default)]
     pub shared: Option<SharedLink>,
-    /// Sahibin Cubby profilinde (`/@ad`) bu dünya listelensin mi.
+    /// Sahibin Cubby profilinde (`/u/ad`) bu dünya listelensin mi.
     #[serde(default)]
     pub show_on_profile: bool,
     /// "Yalnız ben": arayüzde ana düğme "Tek başına oyna". Dünya yine iki türlü de oynanır.

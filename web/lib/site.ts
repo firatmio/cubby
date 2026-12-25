@@ -798,7 +798,7 @@ ${sceneHtml("beach", lang, true)}
   return documentHtml(
     {
       lang,
-      head: { title: t.title, desc: t.desc, url: `${origin}/`, image: `${origin}/site/kapak.webp`, large: true },
+      head: { title: t.title, desc: t.desc, url: `${origin}/`, image: `${origin}/site/onizleme-${lang}.jpg`, large: true },
       path: "/",
       header: { onHome: true, user },
       style: STYLE + JOIN_CSS + SCENE_CSS,

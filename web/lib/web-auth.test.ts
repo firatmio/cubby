@@ -79,6 +79,8 @@ test("dönüş adresi yalnız kendi sayfalarımız", () => {
   expect(safeNext("//kotu.example")).toBeNull();
   expect(safeNext("/link/K7M2QX/../x")).toBeNull();
   expect(safeNext("/@firat_mio/add")).toBe("/@firat_mio/add");
+  expect(safeNext("/u/firat_mio/add")).toBe("/u/firat_mio/add");
+  expect(safeNext("/u/../x/add")).toBeNull();
   expect(safeNext("/@firat/add/../x")).toBeNull();
   expect(safeNext("/@Firat/add")).toBeNull();
 });

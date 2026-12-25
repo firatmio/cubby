@@ -153,7 +153,7 @@ export const face = (url: string, size: number) => skinFace(url, size);
 /** Davet edenin profil bağlantısı: küçük avatar ve `@ad`. */
 export function hostLink(p: HostProfile | null | undefined): string {
   if (!p) return "";
-  return `<a class="hostlink" href="/@${escapeHtml(p.handle)}">${face(p.avatar, 24)}<span>${escapeHtml(p.name)} · @${escapeHtml(p.handle)}</span></a>`;
+  return `<a class="hostlink" href="/u/${escapeHtml(p.handle)}">${face(p.avatar, 24)}<span>${escapeHtml(p.name)} · @${escapeHtml(p.handle)}</span></a>`;
 }
 
 /** Kod hücreleri: K 7 M – 2 Q X. */

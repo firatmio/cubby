@@ -335,12 +335,12 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       }
       if (p.kind === "missing") return html(messageCard(c, t.profileMissingTitle, t.profileMissingText), 404);
       // Ad değişmiş: eski bağlantı yeni ada gider.
-      if (p.kind === "moved") return new Response(null, { status: 301, headers: { location: `/@${p.to}` } });
+      if (p.kind === "moved") return new Response(null, { status: 301, headers: { location: `/u/${p.to}` } });
       const a = p.account;
       const rel = c.me ? await relation(c.d, c.me.id, a.id) : null;
       // Arkadaş bağlantısı: girişsizse önce giriş, sonra buraya dönülür.
       if (url.searchParams.get("add") === "1") {
-        if (!c.me || !rel) return redirect("/login", [setCookie(NEXT, `/@${a.handle}/add`, 900)]);
+        if (!c.me || !rel) return redirect("/login", [setCookie(NEXT, `/u/${a.handle}/add`, 900)]);
         return html(friendAddPage({ lang: c.lang, origin: c.origin, me: c.me, account: a, relation: rel }));
       }
       // Gizli profil (sahibi değil): ad ve yüz, arkadaşlık isteği gönderilebilir.
@@ -529,14 +529,14 @@ export async function webPost(req: Request, op: string): Promise<Response> {
       if (!(await allowedKey("friendreq", c.me.id, FRIEND_RULES))) return flashTo("error:rate_limited");
       const r = await requestFriend(c.d, c.me.id, h);
       if (r === "too_many") return flashTo("error:too_many_friends");
-      return redirect(r === "not_found" ? "/account" : `/@${h}`);
+      return redirect(r === "not_found" ? "/account" : `/u/${h}`);
     }
 
     case "friend.accept": {
       const r = await acceptRequest(c.d, c.me.id, f.get("account"));
       if (r === "too_many") return flashTo("error:too_many_friends");
       const back = normalizeHandle(f.get("back"));
-      return redirect(back ? `/@${back}` : "/account#friends");
+      return redirect(back ? `/u/${back}` : "/account#friends");
     }
 
     case "friend.decline":
@@ -554,7 +554,7 @@ export async function webPost(req: Request, op: string): Promise<Response> {
     case "profile.public": {
       await updateProfile(c.d, c.me.id, { profilePublic: true });
       await forgetProfile(c.kv, c.me.handle);
-      return redirect(`/@${c.me.handle}`);
+      return redirect(`/u/${c.me.handle}`);
     }
 
     case "profile": {

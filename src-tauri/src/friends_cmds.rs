@@ -197,7 +197,7 @@ pub async fn friend_suggestions(app: AppHandle) -> AppResult<Vec<Person>> {
     Ok(serde_json::from_value(v["suggestions"].clone()).unwrap_or_default())
 }
 
-/// Paylaşılabilir arkadaş bağlantısı: `<web>/@ad/add`.
+/// Paylaşılabilir arkadaş bağlantısı: `<web>/u/ad/add`. `/@ad` değil: Discord `@ad` kısmını etiket sanıp bağlantıyı bozuyor.
 #[tauri::command]
 pub fn friends_link(app: AppHandle) -> AppResult<String> {
     let account = app.state::<AccountCache>().get().account.ok_or_else(|| {
@@ -210,7 +210,7 @@ pub fn friends_link(app: AppHandle) -> AppResult<String> {
         ))
     })?;
     Ok(format!(
-        "{}/@{}/add",
+        "{}/u/{}/add",
         crate::short_invite::web(),
         account.handle
     ))

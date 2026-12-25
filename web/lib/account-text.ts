@@ -52,7 +52,7 @@ export const ACCOUNT_TEXT = {
     publicHint: "Açıkken profil sayfan herkese görünür; kapalıyken yalnız sen görürsün.",
     viewProfile: "Profil sayfam",
     seeProfile: "Profili gör",
-    // Herkese açık profil (/@ad)
+    // Herkese açık profil (/u/ad)
     joined: (when: string) => `Katıldı: ${when}`,
     profileDesc: (name: string) => `${name}, Cubby'de. Dünyalarına göz at.`,
     profilePrivateTitle: "Bu profil gizli",
