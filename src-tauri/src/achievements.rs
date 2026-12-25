@@ -689,6 +689,16 @@ pub async fn emblems_get(app: AppHandle) -> AppResult<Value> {
     refresh(&app).await
 }
 
+/// Videolardaki kodun (`K7M-2QX`) rozeti; hesapta zaten varsa bir şey değişmez.
+#[tauri::command]
+pub async fn emblems_bird(app: AppHandle) -> AppResult<Value> {
+    let a = app.state::<Achievements>();
+    let _busy = a.busy.lock().await;
+    let state = call(&app, "emblems.bird", json!({ "code": "K7M2QX" })).await?;
+    on_state(&app, &state);
+    Ok(state)
+}
+
 /// Vitrini yazar; yalnız sahip olunan amblemler.
 #[tauri::command]
 pub async fn emblems_set_shelf(app: AppHandle, keys: Vec<String>) -> AppResult<Vec<String>> {

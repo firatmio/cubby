@@ -23,7 +23,8 @@
  * - `friends.suggest {devices}`: dünyana katılmış cihazların hesapları.
  * - `presence.beat {state, world?}`, `presence.hide`: arkadaşlara görünen durum.
  * - `emblems.report {world, players, host?}`: dünyadaki oyuncuların kupa değerleri (`lib/emblems-api.ts`).
- * - `emblems.me`: kupalar, rozetler, vitrin; `emblems.shelf {keys}`: vitrini yazar.
+ * - `emblems.me`: kupalar, rozetler, vitrin; `emblems.shelf {keys}`: vitrini yazar;
+ *   `emblems.bird {code}`: kuşun rozeti (`lib/bird.ts`).
  * - `credits.me`: CC bakiyesi, görevler, sahip olunan ve giyilen kozmetikler (hak edilenler o an yazılır).
  * - `cosmetics.buy {id}`, `cosmetics.equip {slot, id|null}` (`lib/credits.ts`).
  * - `presence.*` `play` alanı: cihazın içinde olduğu dünyanın kodu (yalnız oynama süresinin doğrulanması).
@@ -42,6 +43,7 @@ import {
   updateProfile,
   type Account,
 } from "./accounts.js";
+import { BIRD_CODE } from "./bird.js";
 import { newCode, normalizeCode } from "./code.js";
 import type { Db } from "./db.js";
 import { cleanDisplay, cleanLabel, isReserved, normalizeHandle, parseAvatar } from "./handle.js";
@@ -63,7 +65,7 @@ import {
   setPresence,
   suggestions,
 } from "./friends.js";
-import { emblemState, emblemsAt, report, setShelf } from "./emblems-api.js";
+import { emblemState, emblemsAt, report, setShelf, takeBird } from "./emblems-api.js";
 import { buy, creditState, equip, playingKey, reconcile } from "./credits.js";
 import { attachInvite, listedKey } from "./profile.js";
 import { forgetProfile } from "./profile-cache.js";
@@ -168,6 +170,7 @@ export const ACCOUNT_ACTIONS = [
   "emblems.report",
   "emblems.me",
   "emblems.shelf",
+  "emblems.bird",
   "credits.me",
   "cosmetics.buy",
   "cosmetics.equip",
@@ -387,6 +390,14 @@ async function emblems(p: Payload, me: Account, d: Db, kv: Kv): Promise<Reply> {
       const shelf = await setShelf(d, me.id, p.keys);
       if (shelf) await forgetProfile(kv, me.handle);
       return shelf ? ok({ shelf }) : fail("bad_request");
+    }
+    case "emblems.bird": {
+      if (normalizeCode(String(p.code ?? "")) !== BIRD_CODE) return fail("bad_request");
+      const fresh = await takeBird(d, me.id);
+      const state = await emblemState(d, me.id);
+      await reconcile(d, me.id, state, Date.now());
+      if (fresh) await forgetProfile(kv, me.handle);
+      return ok({ ...state, at: await emblemsAt(d, me.id) });
     }
   }
   return fail("bad_request");

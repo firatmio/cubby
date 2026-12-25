@@ -1,0 +1,49 @@
+.cover {
+  position: relative;
+  margin-bottom: 58px;
+}
+
+.image {
+  height: min(270px, 34vh);
+  overflow: hidden;
+  border-radius: calc(var(--radius-tile) - 1px) calc(var(--radius-tile) - 1px) 0 0;
+}
+
+.image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 100%;
+  animation: fly 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.badge {
+  position: absolute;
+  left: var(--sp-8);
+  bottom: -50px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+  animation: drop 600ms 350ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.failed {
+  color: var(--danger);
+}
+
+@keyframes fly {
+  from {
+    transform: scale(1.14) translate(3%, -3%);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-8deg);
+  }
+}
+
+:global([data-motion="off"]) .image img,
+:global([data-motion="off"]) .badge {
+  animation: none;
+}

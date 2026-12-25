@@ -182,6 +182,27 @@ describe("kupalar (PGlite)", () => {
     expect(((await call("friends.list")).body as { emblemsAt: number }).emblemsAt).toBeGreaterThan(0);
   });
 
+  test("kuşun rozeti: yalnız doğru kodla, bir kez, 100 CC", async () => {
+    const [me, other] = [await make("me"), await make("other")];
+    const bird = (code: unknown) =>
+      runAction({ action: "emblems.bird", device: me.device, ts: 0, nonce: "x", code } as unknown as Payload, {}, { db: d, kv: new MemKv() });
+    for (const bad of [undefined, "", "K7M2QZ", { a: 1 }]) expect((await bird(bad)).status).toBe(400);
+    expect((await emblemState(d, me.id)).specials).not.toContain("412");
+    const before = (await creditState(d, me.id, await emblemState(d, me.id), clock)).balance;
+    const cc = async () => (await d.query("select amount from credit_ledger where account_id = $1::uuid and ref = '412'", [me.id])).map((r) => Number((r as { amount: number }).amount));
+    for (const code of ["K7M-2QX", "k7m2qx"]) {
+      const r = await bird(code);
+      expect(r.status).toBe(200);
+      expect((r.body as { specials: string[] }).specials.filter((s) => s === "412")).toHaveLength(1);
+      expect(await cc()).toEqual([100]);
+    }
+    expect((await creditState(d, me.id, await emblemState(d, me.id), clock)).balance).toBeGreaterThanOrEqual(before + 100);
+    expect(await setShelf(d, me.id, ["412"])).toEqual(["412"]);
+    // Rozeti olmayan onu ne görür ne sergiler.
+    expect((await emblemState(d, other.id)).specials).not.toContain("412");
+    expect(await setShelf(d, other.id, ["412"])).toBeNull();
+  });
+
   describe("saldırgan gözüyle", () => {
     test("uydurma raporla kupa ve CC basılamaz (dünya adı değiştirerek de)", async () => {
       const me = await make("me");

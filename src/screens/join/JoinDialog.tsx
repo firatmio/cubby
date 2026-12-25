@@ -4,11 +4,13 @@ import { api, errorMessage, type InvitePreview, type JoinStatus, type ModItem } 
 import { getT, useT } from "../../i18n";
 import { LOADER_LABELS, formatBytesMb, isModded, kindLabel } from "../../lib/format";
 import { CODE_LEN, extractCode } from "../../lib/inviteCode";
+import { BIRD_CODE } from "../../../web/lib/bird";
 import { useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { Progress } from "../../ui/Progress";
 import { Toggle } from "../../ui/Toggle";
+import { BirdLetter } from "./BirdLetter";
 import { CodeInput } from "./CodeInput";
 import { HostMods } from "./HostMods";
 import styles from "./JoinDialog.module.css";
@@ -68,6 +70,8 @@ export function JoinDialog() {
   const [withRecommended, setWithRecommended] = useState(true);
   /** Arkadaşın bilgisayarından gelecek modlar için oyuncunun onayı. */
   const [trustHost, setTrustHost] = useState(false);
+  /** Videolardaki kod yazıldı: davet yerine kuşun mektubu. */
+  const [bird, setBird] = useState(false);
   const progress = useAppStore((s) => s.joinProgress);
   const setJoinProgress = useAppStore((s) => s.setJoinProgress);
   const tt = useT();
@@ -75,6 +79,7 @@ export function JoinDialog() {
 
   const check = useCallback(async (value: string) => {
     if (!value.trim() || checking.current) return;
+    if (extractCode(value) === BIRD_CODE) return setBird(true);
     checking.current = true;
     setBusy(true);
     setError(null);
@@ -91,6 +96,7 @@ export function JoinDialog() {
   }, []);
 
   useEffect(() => {
+    setBird(false);
     if (initial === null) return;
     // Davet sayfasından (`cubby://join?c=`) kodla gelinir; eski uzun linkler de çalışsın.
     const fromLink = initial ? extractCode(initial) : null;
@@ -124,6 +130,7 @@ export function JoinDialog() {
 
   if (initial === null) return null;
   const close = () => openJoin(null);
+  if (bird) return <BirdLetter onClose={close} />;
 
   const join = async () => {
     setBusy(true);

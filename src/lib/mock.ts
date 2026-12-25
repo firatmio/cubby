@@ -836,7 +836,7 @@ const mockFriends = (() => {
     ] as any[],
     incoming: [fp("r-deniz", "deniz", "Deniz", 5, now - 25 * 60)] as any[],
     outgoing: [fp("o-ali", "ali_k", "Ali", 7, now - 3 * 3600)] as any[],
-    invites: [{ id: "inv-1", from: fp("f-ayse", "ayse", "Ayşe", 2), code: "K7M2QX", world: "Kuzey Köyü", at: now - 4 * 60 }] as any[],
+    invites: [{ id: "inv-1", from: fp("f-ayse", "ayse", "Ayşe", 2), code: "Q4R8TW", world: "Kuzey Köyü", at: now - 4 * 60 }] as any[],
   };
 })();
 let mockFriendsNewSent = false;
@@ -1108,7 +1108,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
         : null;
     case "clipboard_text":
     case "clipboard_invite_code":
-      // localStorage.mockClipboard = "K7M2QX": panoda kod varmış gibi.
+      // localStorage.mockClipboard = "Q4R8TW": panoda kod varmış gibi.
       return (typeof localStorage !== "undefined" && localStorage.getItem("mockClipboard")) || null;
     case "preview_invite":
       // Kendi dünyanın kodu (SEN-SEN): "Bu senin dünyan".
@@ -1132,7 +1132,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
           modsError: null,
         };
       }
-      if (/^[a-z0-9]{3}-?[a-z0-9]{3}$/i.test(String(args.code).trim()) && !/^k7m-?2qx$/i.test(String(args.code).trim()))
+      if (/^[a-z0-9]{3}-?[a-z0-9]{3}$/i.test(String(args.code).trim()) && !/^q4r-?8tw$/i.test(String(args.code).trim()))
         throw "Bu davet kodu bulunamadı ya da yenilenmiş. Arkadaşından yeni bir davet iste.";
       if (!String(args.code).trim().startsWith("cubby") && String(args.code).trim().length < 6)
         throw "Davet kodu bozuk ya da eksik. Arkadaşından yeni bir davet iste.";
@@ -1728,6 +1728,14 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       p.account.equipped = eq;
       mockProfileSave(p);
       return mockCreditsView();
+    }
+    case "emblems_bird": {
+      await sleep(500);
+      // localStorage.mockBird = "fail": internet yok.
+      if (localStorage.getItem("mockBird") === "fail") throw "Sunucuya ulaşılamadı.";
+      if (!mockEmblems.specials.includes("412")) mockEmblems.specials.push("412");
+      mockEmblems.at = Date.now();
+      return { ...mockEmblems };
     }
     case "emblems_set_shelf": {
       mockEmblems.shelf = [...new Set(args.keys as string[])].slice(0, 6);

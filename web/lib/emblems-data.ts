@@ -394,6 +394,30 @@ export const MOTIFS = {
     ],
     colors: { w: "#e6fbff", c: "#9fe6ff" },
   },
+  // Ayağında mektup taşıyan kuş.
+  bird: {
+    px: [
+      "....dd.............",
+      "...ddd......dd.....",
+      "...dddd....ggg.....",
+      "...ddddd..ggggg....",
+      "....ddddd.ggkggoo..",
+      "....dddddgggggooo..",
+      ".....ddddggggg.....",
+      "dd...ddddggggg.....",
+      "dddgggddggggcc.....",
+      ".dggggggggggcc.....",
+      "..gggggggggcc......",
+      "....ggggcccc.......",
+      ".......oo..........",
+      "....ppppppppppp....",
+      "....piipiipiipp....",
+      "....ppppppppppp....",
+      "....ppppssspppp....",
+      "....ppppppppppp....",
+    ],
+    colors: { g: "#6cc04a", d: "#3f8a2f", c: "#f4ecd6", o: "#f0a032", k: "#141416", p: "#f3e6c4", i: "#5a4028", s: "#57a43a" },
+  },
 } satisfies Record<string, Motif>;
 export type MotifName = keyof typeof MOTIFS;
 
@@ -449,6 +473,7 @@ export const SPECIALS: SpecialDef[] = [
   { id: "first", name: { tr: "İlk 100", en: "First 100" }, desc: { tr: "Cubby'ye ilk 100 kişi arasında katıldı", en: "Among the first 100 people on Cubby" }, shape: "rosette", field: "#5a1d1d", motif: "star", metal: ["#fff4b8", "#f0c24b", "#b07a1c"], edge: "#6e4a0c", ribbon: "#c9343b" },
   { id: "tester", name: { tr: "Test ekibi", en: "Tester" }, desc: { tr: "Yeni sürümleri herkesten önce denedi", en: "Tried new versions before everyone else" }, shape: "roundsq", field: "#1d2a3a", motif: "flask", metal: ["#ffffff", "#d3d9de", "#8d969e"], edge: "#525a61" },
   { id: "winter", name: { tr: "Kış 2026", en: "Winter 2026" }, desc: { tr: "Kış etkinliğine katıldı", en: "Took part in the winter event" }, shape: "flake", field: "#123247", motif: "snow", metal: ["#f2fdff", "#a5e8ff", "#4aa3c9"], edge: "#1f5f7d" },
+  { id: "412", name: { tr: "412 Gün", en: "412 Days" }, desc: { tr: "Kuşun mektubunu buldu", en: "Found the bird's letter" }, shape: "arch", field: "#3d2350", motif: "bird", metal: ["#fff1c9", "#e0aa5a", "#8d5826"], edge: "#4a2a10" },
 ];
 
 /** Profilde en çok bu kadar amblem sergilenir. */

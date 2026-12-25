@@ -5,6 +5,7 @@
  * found, sample, bad): sayfalar görünümü buna bağlayabilir.
  */
 
+import { BIRD_PATH } from "./bird.js";
 import { TEXT as INVITE, type Lang } from "./i18n.js";
 import { esc as e } from "./theme.js";
 
@@ -155,6 +156,7 @@ async function look(c){
   catch(e){r={err:0};}
   if(my!==seq)return;
   if(r.err!==undefined){shake();say(r.err===404?"notFound":r.err===429?"tooMany":"offline",true);hide();return;}
+  if(r.go==="${BIRD_PATH}"){location.href=r.go;return;}
   say("found");fill(c,r.invite,false);
 }
 function fill(c,v,sample){

@@ -348,6 +348,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             achievements::emblems_get,
+            achievements::emblems_bird,
             achievements::emblems_set_shelf,
             credits::credits_get,
             catalog::catalog_get,

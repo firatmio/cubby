@@ -1,5 +1,7 @@
 /** Kısa davet kodları: 6 karakter, karışan karakterler (0/O, 1/I/L) yok. */
 
+import { BIRD_CODE } from "./bird.js";
+
 export const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const CODE_LEN = 6;
 /** 31'in katı olan en büyük bayt sınırı: sapmasız seçim için üstü atılır. */
@@ -15,7 +17,8 @@ export function newCode(random: Fill = fill): string {
       if (b < LIMIT && out.length < CODE_LEN) out += ALPHABET[b % ALPHABET.length];
     }
   }
-  return out;
+  // Örneklerdeki kod hiçbir dünyanın olmaz (`bird.ts`).
+  return out === BIRD_CODE ? newCode(random) : out;
 }
 
 /** `k7m-2qx`, ` K7M 2QX ` → `K7M2QX`; geçersizse null. */

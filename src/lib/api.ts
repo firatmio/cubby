@@ -1089,6 +1089,8 @@ export const api = {
   friendsView: (refresh: boolean) => invoke<FriendsView>("friends_view", { refresh }),
   /** Hesap yoksa null. */
   emblemsGet: () => invoke<EmblemsView | null>("emblems_get"),
+  /** Videolardaki kodun rozeti (`web/lib/bird.ts`). */
+  emblemsBird: () => invoke<EmblemsView>("emblems_bird"),
   emblemsSetShelf: (keys: string[]) => invoke<string[]>("emblems_set_shelf", { keys }),
   creditsGet: () => invoke<CreditsView | null>("credits_get"),
   /** Siteden son indirilen mağaza kataloğu (denetlenmemiş JSON; `web/lib/catalog.ts` `parseCatalog`). */

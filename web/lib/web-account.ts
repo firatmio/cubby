@@ -24,7 +24,10 @@ import {
 } from "./account-pages.js";
 import { ACCOUNT_TEXT } from "./account-text.js";
 import { accountById, deleteAccount, listDevices, removeDevice, updateProfile, type Account } from "./accounts.js";
+import { BIRD_BADGE, BIRD_PATH } from "./bird.js";
+import { birdPage } from "./bird-page.js";
 import { normalizeCode } from "./code.js";
+import { reconcile } from "./credits.js";
 import { restorableByLogin, restoreAccount } from "./trash.js";
 import { db, type Db } from "./db.js";
 import { linkedDiscord, pushRole, shareDiscord, unshareDiscord } from "./discord-account.js";
@@ -52,6 +55,7 @@ import {
   type Session,
 } from "./logins.js";
 import { codeMail, emailLoginAvailable, mailConfigured, sendMail } from "./mail.js";
+import { emblemState, takeBird } from "./emblems-api.js";
 import { finishOAuth, isProvider, PROVIDERS, providerEnabled, startOAuth, takeState, type Intent, type OAuthState } from "./oauth.js";
 import { burnPasswordTime, hashPassword, passwordProblem, verifyPassword } from "./password.js";
 import { forgetProfile, loadProfile } from "./profile-cache.js";
@@ -393,6 +397,14 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       return flash ? withCookies(res, [clearCookie(FLASH)]) : res;
     }
 
+    // Örneklerdeki kod (`/join/K7M-2QX`): kuşun mektubu.
+    case "bird": {
+      const has = !!c.me && (await emblemState(c.d, c.me.id)).specials.includes(BIRD_BADGE);
+      const fresh = has && c.jar[FLASH] === "bird";
+      const res = html(birdPage({ lang: c.lang, origin: c.origin, me: c.me, has, fresh }));
+      return fresh ? withCookies(res, [clearCookie(FLASH)]) : res;
+    }
+
     case "discordstart": {
       if (!providerEnabled("discord-bot")) return redirect("/discord");
       // Başka siteden açılan bağlantı bağlamayı başlatamaz: önce ne görüneceğini söyleyen sayfa.
@@ -553,6 +565,15 @@ export async function webPost(req: Request, op: string): Promise<Response> {
       const token = await createSession(c.d, r.account.id, agentOf(req));
       return withCookies(json({ status: "done" }), [setCookie(SID, token, SESSION_DAYS * 86400), clearCookie(APPLOGIN)]);
     }
+  }
+
+  if (op === "bird.take") {
+    if (!c.me) return redirect("/login", [setCookie(NEXT, BIRD_PATH, 1800)]);
+    const fresh = await takeBird(c.d, c.me.id);
+    await reconcile(c.d, c.me.id, await emblemState(c.d, c.me.id), Date.now());
+    if (!fresh) return redirect(BIRD_PATH);
+    await forgetProfile(c.kv, c.me.handle);
+    return redirect(BIRD_PATH, [setCookie(FLASH, "bird", 60)]);
   }
 
   // Bundan sonrası oturum ister.

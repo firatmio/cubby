@@ -12,6 +12,7 @@
  *   değerler birikimli olduğu için gerçek oyuncu bir şey kaybetmez, yalnız biraz gecikir).
  */
 
+import { BIRD_BADGE } from "./bird.js";
 import { normalizeCode } from "./code.js";
 import { playingKey, reportPlay } from "./credits.js";
 import { dayOf } from "./credits-data.js";
@@ -228,6 +229,15 @@ export async function emblemState(d: Db, me: string): Promise<EmblemState> {
   const owned = new Set(ownedKeys(state));
   state.shelf = (acc[0]?.shelf ?? []).filter((k) => owned.has(k)).slice(0, SHELF_MAX);
   return state;
+}
+
+/** Kuşun rozetini verir; ilk kez alındıysa `true`. 100 CC'yi uzlaştırma bir kez yazar. */
+export async function takeBird(d: Db, me: string): Promise<boolean> {
+  const rows = await d.query<{ special: string }>(
+    "insert into emblem_specials (account_id, special) values ($1::uuid, $2) on conflict do nothing returning special",
+    [me, BIRD_BADGE],
+  );
+  return rows.length > 0;
 }
 
 /** Vitrini yazar: yalnız sahip olunan amblemler, en çok `SHELF_MAX`, tekrarsız. */

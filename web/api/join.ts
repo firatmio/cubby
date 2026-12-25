@@ -3,6 +3,7 @@
  * yazıldığı Katıl sayfası (`lib/join-page.ts`).
  */
 
+import { BIRD_CODE, BIRD_PATH } from "../lib/bird.js";
 import { normalizeCode } from "../lib/code.js";
 import { invitePage, messagePage } from "../lib/html.js";
 import { joinPage } from "../lib/join-page.js";
@@ -24,6 +25,8 @@ export async function GET(req: Request): Promise<Response> {
   }
   const code = normalizeCode(raw);
   if (!code) return html(messagePage(lang, origin, t.notFoundTitle, t.badCodeText, true, user), 404);
+  // Örneklerdeki kod: kuşun sayfası oturuma bakar, onu `/api/account` verir.
+  if (code === BIRD_CODE) return new Response(null, { status: 307, headers: { location: BIRD_PATH, "cache-control": "no-store" } });
   if (!(await allowed(req, "lookup", LOOKUP_RULES))) {
     return html(messagePage(lang, origin, t.notFoundTitle, t.tooMany, false, user), 429);
   }

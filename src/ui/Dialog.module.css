@@ -29,6 +29,11 @@
   width: min(720px, 100%);
 }
 
+.cover {
+  flex: none;
+  margin: calc(-1 * clamp(20px, 4.5vh, var(--sp-8))) calc(-1 * var(--sp-8)) 0;
+}
+
 .title {
   flex: none;
   font-size: var(--fs-xl);

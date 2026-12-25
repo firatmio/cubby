@@ -107,6 +107,10 @@
       "destination": "/api/invite?code=:code"
     },
     {
+      "source": "/join/K7M-2QX",
+      "destination": "/api/account?op=bird"
+    },
+    {
       "source": "/join/:code",
       "destination": "/api/join?code=:code"
     },

@@ -7,6 +7,7 @@
  * (`/bağla`, `/profil`, …) veritabanına gider; önce "düşünüyor" denir, cevap arkadan aynı mesaja yazılır.
  */
 
+import { BIRD_CODE } from "./bird.js";
 import { normalizeCode } from "./code.js";
 import type { AccountData } from "./discord-account.js";
 import {
@@ -202,6 +203,7 @@ async function command(i: Interaction, lang: Lang, user: string, deps: Deps): Pr
       const code = codeFrom(String(option("code") ?? ""));
       if (!code) return notice(lang, "badCode");
       if (!(await deps.limit("discord-lookup", user, LOOKUP_RULES))) return notice(lang, "tooMany");
+      if (code === BIRD_CODE) return notice(lang, "bird");
       const p = await deps.preview(code);
       return p ? worldPreview(lang, p, { code, origin: deps.origin, now: deps.now }) : notice(lang, "notFound");
     }

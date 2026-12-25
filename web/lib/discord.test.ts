@@ -16,7 +16,7 @@ const world: InvitePreview = {
   world: "Kuzey *Ormanı* @everyone",
   tech: "Fabric 0.19.5 · Minecraft 1.21.1",
   host: "Alex",
-  cover: "/api/cover?code=K7M2QX&v=3",
+  cover: "/api/cover?code=Q4R8TW&v=3",
   status: { state: "open", players: 2, maxPlayers: 8 },
   shared: null,
   mods: 4,
@@ -30,7 +30,7 @@ function deps(over: Partial<Deps> = {}): Deps {
     publicKey,
     origin: "https://cubby.test",
     now: 1_800_000_000,
-    preview: async (c) => (c === "K7M2QX" ? world : null),
+    preview: async (c) => (c === "Q4R8TW" ? world : null),
     release: async () => release,
     limit: async () => true,
     once: async (k) => !seen.has(k) && !!seen.add(k),
@@ -124,42 +124,43 @@ describe("dünya kartı", () => {
     for (const s of ["", "K7M", "https://x.test/", "K7M2Q0"]) expect(codeFrom(s)).toBeNull();
   });
   test("önce yalnız yazana, uyarıyla", async () => {
-    const r = await ask(cmd("world", { code: "K7M-2QX" }));
+    expect((await ask(cmd("world", { code: "K7M-2QX" }))).text).toContain("bir sahibi var");
+    const r = await ask(cmd("world", { code: "Q4R-8TW" }));
     expect(r.hidden).toBe(true);
     expect(r.text).toContain("davet bağlantını açabilir");
-    expect(r.text).toContain("share:K7M2QX");
-    expect(r.text).toContain("https://cubby.test/api/cover?code=K7M2QX&v=3");
+    expect(r.text).toContain("share:Q4R8TW");
+    expect(r.text).toContain("https://cubby.test/api/cover?code=Q4R8TW&v=3");
   });
   test("yalnız iki kanalda; alt başlık kanalı sayılır", async () => {
-    expect((await ask(cmd("world", { code: "K7M2QX" }, { channel_id: "9" }))).text).toContain(`<#${WORLD_CHANNELS[1]}>`);
-    expect((await ask(cmd("world", { code: "K7M2QX" }, { channel_id: "9", channel: { parent_id: WORLD_CHANNELS[1] } }))).text).toContain("share:");
-    expect((await ask(press("share:K7M2QX", { channel_id: "9" }))).hidden).toBe(true);
+    expect((await ask(cmd("world", { code: "Q4R8TW" }, { channel_id: "9" }))).text).toContain(`<#${WORLD_CHANNELS[1]}>`);
+    expect((await ask(cmd("world", { code: "Q4R8TW" }, { channel_id: "9", channel: { parent_id: WORLD_CHANNELS[1] } }))).text).toContain("share:");
+    expect((await ask(press("share:Q4R8TW", { channel_id: "9" }))).hidden).toBe(true);
   });
   test("bozuk kod, olmayan davet ve sınır", async () => {
     expect((await ask(cmd("world", { code: "abc" }))).text).toContain("okuyamadım");
     expect((await ask(cmd("world", { code: "K7M2QZ" }))).text).toContain("bulamadım");
     const keys: string[] = [];
-    const r = await ask(cmd("world", { code: "K7M2QX" }), deps({ limit: async (n, k) => (keys.push(`${n}:${k}`), false) }));
+    const r = await ask(cmd("world", { code: "Q4R8TW" }), deps({ limit: async (n, k) => (keys.push(`${n}:${k}`), false) }));
     expect(r.text).toContain("çok hızlı".replace("ç", "Ç"));
     expect(keys).toEqual(["discord-lookup:42"]);
   });
   test("paylaş bir kez; kart herkese açık, kimseyi etiketlemez, ad biçimlenmez", async () => {
     const d = deps();
-    const card = await ask(press("share:K7M2QX"), d);
+    const card = await ask(press("share:Q4R8TW"), d);
     expect(card.type).toBe(4);
     expect(card.hidden).toBe(false);
     expect(card.data.allowed_mentions.parse).toEqual([]);
-    expect(card.text).toContain("https://cubby.test/join/K7M2QX");
+    expect(card.text).toContain("https://cubby.test/join/Q4R8TW");
     expect(card.text).toContain("<@42>");
     expect(card.text).toContain("Kuzey \\\\*Ormanı\\\\* \\\\@everyone");
-    const again = await ask(press("share:K7M2QX"), d);
+    const again = await ask(press("share:Q4R8TW"), d);
     expect(again.hidden).toBe(true);
     expect(again.text).toContain("zaten paylaştın");
   });
   test("yenile kartı yerinde değiştirir, paylaşan ve dil aynı kalır", async () => {
-    const r = await ask(press("refresh:K7M2QX:42:tr", { member: { user: { id: "7" } }, locale: "en-US" }));
+    const r = await ask(press("refresh:Q4R8TW:42:tr", { member: { user: { id: "7" } }, locale: "en-US" }));
     expect(r.type).toBe(7);
-    expect(r.text).toContain("remove:K7M2QX:42:tr");
+    expect(r.text).toContain("remove:Q4R8TW:42:tr");
     expect(r.text).toContain("2 oyuncu oyunda");
     const gone = await ask(press("refresh:K7M2QZ:42:tr"));
     expect(gone.type).toBe(7);
@@ -167,15 +168,15 @@ describe("dünya kartı", () => {
     expect(gone.text).not.toContain("custom_id");
   });
   test("yalnız paylaşan kaldırır", async () => {
-    const other = await ask(press("remove:K7M2QX:42:tr", { member: { user: { id: "7" } } }));
+    const other = await ask(press("remove:Q4R8TW:42:tr", { member: { user: { id: "7" } } }));
     expect(other.type).toBe(4);
     expect(other.hidden).toBe(true);
-    const mine = await ask(press("remove:K7M2QX:42:tr"));
+    const mine = await ask(press("remove:Q4R8TW:42:tr"));
     expect(mine.type).toBe(7);
-    expect(mine.text).not.toContain("K7M");
+    expect(mine.text).not.toContain("Q4R");
   });
   test("altyapı hatası oyuncuya kısa bildirim olur", async () => {
-    const r = await ask(cmd("world", { code: "K7M2QX" }), deps({ preview: async () => Promise.reject(new Error("redis")) }));
+    const r = await ask(cmd("world", { code: "Q4R8TW" }), deps({ preview: async () => Promise.reject(new Error("redis")) }));
     expect(r.hidden).toBe(true);
     expect(r.text).toContain("Birazdan tekrar dene");
   });

@@ -93,6 +93,7 @@ const T = {
     gone: "Bu davet artık geçerli değil: kodu yenilenmiş ya da uzun süredir kullanılmamış.",
     badCode: "Davet kodunu okuyamadım. Kod 6 karakterdir (örneğin K7M-2QX); bağlantının tamamını da yapıştırabilirsin.",
     notFound: "Bu kodla bir davet bulamadım. Yenilenmiş olabilir; Cubby'de dünyanın Davet bölümünden güncel kodu al.",
+    bird: "Bu kodun bir dünyası yok, ama bir sahibi var. Cubby'nin sitesinde **Katıl**'a yaz ve bak.",
     wrongChannel: (channels: string) => `Dünya kartı şu kanallarda paylaşılıyor: ${channels}`,
     tooMany: "Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene.",
     already: "Bu kartı zaten paylaştın.",
@@ -153,6 +154,7 @@ const T = {
     gone: "This invite no longer works: its code was renewed or it hasn't been used for a long time.",
     badCode: "I couldn't read that invite code. Codes have 6 characters (e.g. K7M-2QX); you can also paste the whole link.",
     notFound: "I couldn't find an invite with this code. It may have been renewed; get the current one from your world's Invite section in Cubby.",
+    bird: "This code has no world, but it does have an owner. Type it into **Join** on Cubby's site and see.",
     wrongChannel: (channels: string) => `World cards can be shared in: ${channels}`,
     tooMany: "You're going too fast. Wait a moment and try again.",
     already: "You've already shared this card.",
@@ -187,7 +189,7 @@ const T = {
   },
 } satisfies Record<Lang, Record<string, unknown>>;
 
-export type Notice = "removed" | "gone" | "badCode" | "notFound" | "tooMany" | "already" | "notYours" | "onlyHere" | "failed" | "otherNotLinked" | "otherPrivate" | "ownPrivate" | "worldsNone";
+export type Notice = "removed" | "gone" | "badCode" | "notFound" | "bird" | "tooMany" | "already" | "notYours" | "onlyHere" | "failed" | "otherNotLinked" | "otherPrivate" | "ownPrivate" | "worldsNone";
 
 /** Yardım konuları; ekran adları uygulamadakiyle aynı (`src/i18n`). */
 export const HELP = {

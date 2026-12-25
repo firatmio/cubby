@@ -6,6 +6,7 @@
  */
 
 import { waitUntil } from "@vercel/functions";
+import { BIRD_CODE, BIRD_PATH } from "../lib/bird.js";
 import { db } from "../lib/db.js";
 import { accountData } from "../lib/discord-account.js";
 import { PUBLIC_KEY, finishReply, handleDiscord } from "../lib/discord.js";
@@ -19,6 +20,7 @@ import { LOOKUP_RULES, allowed, allowedKey, redis } from "../lib/store.js";
 export async function GET(req: Request): Promise<Response> {
   const code = codeOf(req);
   if (!code) return error("not_found", 404);
+  if (code === BIRD_CODE) return json({ code, go: BIRD_PATH });
   if (!(await allowed(req, "lookup", LOOKUP_RULES))) return error("rate_limited", 429);
   const invite = await loadPreview(code);
   if (!invite) return error("not_found", 404);
