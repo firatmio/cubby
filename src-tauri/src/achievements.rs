@@ -388,7 +388,7 @@ pub async fn report(app: &AppHandle, id: &str) {
     let (body, played) = match build_report(app, id) {
         Ok(b) => b,
         Err(e) => {
-            eprintln!("Kupa raporu hazırlanamadı: {e}");
+            background!("Kupa raporu hazırlanamadı: {e}");
             return;
         }
     };
@@ -412,7 +412,7 @@ pub async fn report(app: &AppHandle, id: &str) {
             on_state(app, &state);
             crate::credits::on_report(app);
         }
-        Err(e) => eprintln!("Kupa raporu gönderilemedi: {e}"),
+        Err(e) => background!("Kupa raporu gönderilemedi: {e}"),
     }
 }
 
@@ -478,7 +478,7 @@ pub fn on_friends_at(app: &AppHandle, at: u64) {
         let a = app.state::<Achievements>();
         let _busy = a.busy.lock().await;
         if let Err(e) = refresh(&app).await {
-            eprintln!("Kupalar alınamadı: {e}");
+            background!("Kupalar alınamadı: {e}");
         }
     });
 }

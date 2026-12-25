@@ -18,6 +18,7 @@ import { useProfile } from "../../store/profileStore";
 import { AccountCard } from "./AccountCard";
 import { DevicesCard, ProfileCard } from "./ProfileCard";
 import { DoctorCard } from "./DoctorCard";
+import { ReportsCard } from "./ReportsCard";
 import { UpdateCard } from "./UpdateCard";
 import styles from "../instance/sections.module.css";
 import own from "./SettingsPage.module.css";
@@ -439,6 +440,7 @@ export function SettingsPage() {
           {current === "about" && (
             <>
               <DoctorCard />
+              <ReportsCard settings={view.settings} save={save} />
               <About />
             </>
           )}

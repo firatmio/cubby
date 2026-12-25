@@ -201,7 +201,7 @@ async fn publish_meta(app: &AppHandle, id: &str) -> crate::error::AppResult<()> 
             match crate::identity::call(&http, &p2p, "invite.attach", fields, None).await {
                 Ok(_) => true,
                 Err(e) => {
-                    eprintln!("Dünya Cubby hesabına bağlanamadı: {e}");
+                    background!("Dünya Cubby hesabına bağlanamadı: {e}");
                     false
                 }
             }
@@ -230,7 +230,7 @@ pub fn spawn_meta(app: &AppHandle, id: &str) {
     let (app, id) = (app.clone(), id.to_string());
     tauri::async_runtime::spawn(async move {
         if let Err(e) = publish_meta(&app, &id).await {
-            eprintln!("Davet sayfası bilgileri gönderilemedi: {e}");
+            background!("Davet sayfası bilgileri gönderilemedi: {e}");
         }
     });
 }
@@ -308,7 +308,7 @@ fn schedule(app: &AppHandle, id: &str) {
             return;
         }
         if let Err(e) = publish_status(&app, &id).await {
-            eprintln!("Dünya durumu davet sayfasına gönderilemedi: {e}");
+            background!("Dünya durumu davet sayfasına gönderilemedi: {e}");
         }
     });
 }
@@ -375,7 +375,7 @@ pub fn install(app: &AppHandle) {
                 .collect();
             for id in ids {
                 if let Err(e) = publish_status(&handle, &id).await {
-                    eprintln!("Dünya durumu davet sayfasına gönderilemedi: {e}");
+                    background!("Dünya durumu davet sayfasına gönderilemedi: {e}");
                 }
             }
         }

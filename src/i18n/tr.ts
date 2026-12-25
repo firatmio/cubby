@@ -103,6 +103,11 @@ const tr = {
     restore: "Önceki boyut",
     close: "Kapat",
   },
+  crash: {
+    title: "Bir şey ters gitti",
+    text: "Bu ekran açılamadı. Dünyaların ve açık sunucuların etkilenmedi.",
+    reload: "Yeniden yükle",
+  },
   app: {
     shuttingDownTitle: "Kapatılıyor",
     shuttingDown: "Dünya kaydediliyor ve sunucu durduruluyor…",
@@ -1056,6 +1061,25 @@ const tr = {
     contact: "İletişim",
     license: "GPL-3.0 lisansıyla dağıtılır.",
     notAffiliated: "Mojang ya da Microsoft ile bağlantılı değildir.",
+    reports: {
+      title: "Hata raporları",
+      label: "Hata raporlarını gönder",
+      help: "Cubby, oyun ya da sunucu çökerse hatanın kendisini, sürümleri ve mod listesini gönderir. Sohbetin, dünyan, adın ve davet kodların gitmez. Kapatırsan gönderdiklerin de silinir.",
+      code: "Rapor kodu",
+      codeHelp: "Bir sorunu bize yazarken bu kodu da ekle: raporunu buluruz.",
+      copy: "Kodu kopyala",
+      copied: "Kopyalandı",
+      askTitle: "Bir şey bozulursa Cubby bize haber versin mi?",
+      askText: "Çökmeleri görürsek sen yazmadan düzeltebiliriz.",
+      sent: "Gider",
+      sentText: "Hatanın kendisi, Cubby, Windows ve Minecraft sürümü, mod listesi.",
+      notSent: "Gitmez",
+      notSentText: "Sohbetin, dünyan, adın, hesabın, davet kodların.",
+      later: "Kararını Ayarlar › Hakkında'dan istediğin an değiştirebilirsin.",
+      privacy: "Gizlilik",
+      yes: "Gönder",
+      no: "Gönderme",
+    },
     doctor: {
       title: "Sorunları gider",
       description:

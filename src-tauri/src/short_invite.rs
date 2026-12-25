@@ -116,7 +116,7 @@ pub fn web_link(code: &str) -> String {
 }
 
 fn unreachable(e: reqwest::Error) -> AppError {
-    eprintln!("Davet sunucusu: {e}");
+    background!("Davet sunucusu: {e}");
     AppError::msg(tx!(
         "Davet sunucusuna ulaşılamadı. İnternet bağlantını kontrol et ya da uzun davet kodunu kullan.",
         "Couldn't reach the invite server. Check your internet connection, or use the long invite code."

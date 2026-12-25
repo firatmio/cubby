@@ -1,0 +1,32 @@
+.list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 18px;
+  margin: 18px 0;
+}
+
+.list dt {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.list dd {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.later {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

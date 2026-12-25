@@ -30,6 +30,8 @@ futures-util = "0.3.34"
 sha1 = "0.11.0"
 sha2 = "0.11.0"
 hex = "0.4.3"
+# Hata raporlarından kişisel bilgileri çıkarmak için
+regex = "1"
 thiserror = "2.0.21"
 sysinfo = "0.39.6"
 tauri-plugin-single-instance = { version = "2.5", features = ["deep-link"] }
@@ -74,4 +76,4 @@ tokio = { version = "1.53.2", features = ["net", "macros", "rt-multi-thread", "i
 
 [target."cfg(windows)".dependencies]
 winreg = "0.56.0"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_RemoteDesktop", "Win32_System_Threading"] }

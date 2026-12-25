@@ -115,7 +115,7 @@ pub fn align(app: &AppHandle, id: &str, state: &SharedState) {
         && let Ok(store) = store_of(app, id)
         && let Err(e) = store.relabel(state.generation)
     {
-        eprintln!("Ortak dünya: depo yeni nesle çekilemedi: {e}");
+        background!("Ortak dünya: depo yeni nesle çekilemedi: {e}");
     }
 }
 
@@ -238,7 +238,7 @@ pub async fn publish(app: &AppHandle, id: &str, code: &str, running: bool) -> Ap
             store_of(app, id)?.mark_checked_out(m.generation)?;
         }
         if let Err(r) = act(app, code, Act::Publish(m.generation)).await? {
-            eprintln!("Ortak dünya: nesil {} yayınlanamadı: {r:?}", m.generation);
+            background!("Ortak dünya: nesil {} yayınlanamadı: {r:?}", m.generation);
         }
     }
     Ok(())
@@ -273,7 +273,7 @@ pub fn watch(app: &AppHandle, id: &str, code: &str) {
                 ServerStatus::Running if last_snapshot.elapsed() >= SNAPSHOT_EVERY => {
                     last_snapshot = tokio::time::Instant::now();
                     if let Err(e) = publish(&app, &id, &code, true).await {
-                        eprintln!("Ortak dünya: ara kopya alınamadı: {e}");
+                        background!("Ortak dünya: ara kopya alınamadı: {e}");
                     }
                 }
                 _ => {}
@@ -287,19 +287,19 @@ pub fn watch(app: &AppHandle, id: &str, code: &str) {
                 match act(&app, &code, renew).await {
                     Ok(Err(Refusal::NoLease)) => {
                         // Kira başkasına geçmiş (olmamalı): iki yerde açık kalmasın.
-                        eprintln!("Ortak dünya: kira kaybedildi, sunucu kapatılıyor");
+                        background!("Ortak dünya: kira kaybedildi, sunucu kapatılıyor");
                         let _ = servers.stop(&app, &id).await;
                     }
                     Ok(_) => {}
-                    Err(e) => eprintln!("Ortak dünya: kira tazelenemedi: {e}"),
+                    Err(e) => background!("Ortak dünya: kira tazelenemedi: {e}"),
                 }
             }
         }
         if let Err(e) = publish(&app, &id, &code, false).await {
-            eprintln!("Ortak dünya: son kopya yayınlanamadı: {e}");
+            background!("Ortak dünya: son kopya yayınlanamadı: {e}");
         }
         if let Err(e) = act(&app, &code, Act::Release).await {
-            eprintln!("Ortak dünya: kira bırakılamadı: {e}");
+            background!("Ortak dünya: kira bırakılamadı: {e}");
         }
         super::member::refresh_for(&app, &id).await;
     });
@@ -331,7 +331,7 @@ pub fn recover_all(app: &AppHandle) {
                 continue;
             }
             if let Err(e) = publish(&app, &inst.id, &link.code, false).await {
-                eprintln!("Ortak dünya: kalan ilerleme yayınlanamadı: {e}");
+                background!("Ortak dünya: kalan ilerleme yayınlanamadı: {e}");
             }
             let _ = act(&app, &link.code, Act::Release).await;
         }
@@ -352,7 +352,7 @@ pub fn install(app: &AppHandle) {
                     match act(&app, &link.code, Act::State).await {
                         Ok(Ok(state)) => align(&app, &inst.id, &state),
                         Ok(Err(_)) => {}
-                        Err(e) => eprintln!("Ortak dünya durumu alınamadı: {e}"),
+                        Err(e) => background!("Ortak dünya durumu alınamadı: {e}"),
                     }
                 }
             }

@@ -18,6 +18,7 @@ import { UpdateDialog, UpdatedToast } from "./shell/Update";
 import { WorldSettingsSheet } from "./screens/world/WorldSettingsSheet";
 import { AccountCelebration } from "./shell/AccountCelebration";
 import { Backdrops } from "./shell/Backdrops";
+import { ReportsPrompt } from "./shell/ReportsPrompt";
 import { Pages } from "./shell/Pages";
 import { Sidebar } from "./shell/Sidebar";
 import { TitleBar } from "./shell/TitleBar";
@@ -179,6 +180,7 @@ export default function App() {
         <AccountCelebration />
         <Welcome />
         <Tour />
+        <ReportsPrompt />
 
         {shuttingDown && (
           <Dialog title={t.app.shuttingDownTitle}>

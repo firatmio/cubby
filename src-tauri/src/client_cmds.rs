@@ -810,7 +810,7 @@ async fn sync_host_inner(app: &AppHandle, inst: &Instance, solo: bool) -> AppRes
     if let Some(game_dir) = mods_dir.parent()
         && let Err(e) = crate::modpack_cmds::apply_client_files(&meta, game_dir, shared)
     {
-        eprintln!("Paketin oyuncu dosyaları kopyalanamadı: {e}");
+        background!("Paketin oyuncu dosyaları kopyalanamadı: {e}");
     }
 
     let server_mods = server_dir.join("mods");
@@ -949,7 +949,7 @@ pub(crate) fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool, so
         format!("localhost:{port}")
     };
     if let Err(e) = crate::companion::open_session(app, &game_dir, world, &address) {
-        eprintln!("companion: oturum yazılamadı: {e}");
+        background!("companion: oturum yazılamadı: {e}");
     }
 }
 

@@ -1,0 +1,15 @@
+.page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+
+.page p {
+  max-width: 420px;
+  margin-bottom: 10px;
+  color: var(--text-2);
+}

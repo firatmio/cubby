@@ -52,7 +52,7 @@ pub fn app_data(data: &Path) {
         return;
     }
     if let Err(e) = std::fs::rename(&old, data) {
-        eprintln!("Eski veri klasörü taşınamadı: {e}");
+        background!("Eski veri klasörü taşınamadı: {e}");
         return;
     }
     let (old_s, new_s) = (old.display().to_string(), data.display().to_string());

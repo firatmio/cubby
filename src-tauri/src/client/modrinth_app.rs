@@ -218,7 +218,7 @@ pub fn launch(install: &ModrinthInstall, dir: &str) -> bool {
                 cmd.arg(pack);
             }
             Err(e) => {
-                eprintln!("Modrinth App paketi yapılamadı: {e}");
+                background!("Modrinth App paketi yapılamadı: {e}");
                 return false;
             }
         }
@@ -245,7 +245,7 @@ fn hand_over_when_installed(install: &ModrinthInstall, dir: &str) {
             // Klasör yeni açıldıysa Modrinth App paketi açarken yazmaya devam ediyor olabilir.
             std::thread::sleep(std::time::Duration::from_secs(1));
             if let Err(e) = hand_over(install, dir, &profile) {
-                eprintln!("Modrinth App örneğine kopyalanamadı: {e}");
+                background!("Modrinth App örneğine kopyalanamadı: {e}");
             }
             return;
         }

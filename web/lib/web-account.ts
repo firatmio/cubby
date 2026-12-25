@@ -3,7 +3,7 @@
  * `logins.ts`/`accounts.ts`'te; burada çerezler, Origin denetimi, hız sınırları ve yönlendirmeler var.
  *
  * Adresler (vercel.json): `/login`, `/login/again`, `/login/app`, `/signup`, `/account`, `/link/KOD`,
- * `/auth/<sağlayıcı>[/add]`, `/auth/callback`. Rewrite hedefinde sorgu varsa gelen sorgu düşer; bu
+ * `/auth/<sağlayıcı>[/add]`, `/auth/callback`, `/errors[/<id>]` (yalnız kurucu). Rewrite hedefinde sorgu varsa gelen sorgu düşer; bu
  * yüzden sayfalar sorgu değil yol ve çerezle çalışır (dönüşte gelen `code`/`state` için `/auth/callback`
  * sorgusuz rewrite edilir).
  */
@@ -28,6 +28,10 @@ import { normalizeCode } from "./code.js";
 import { restorableByLogin, restoreAccount } from "./trash.js";
 import { db, type Db } from "./db.js";
 import { checkEmailCode, issueEmailCode, normalizeEmail } from "./email-code.js";
+import { errorPage, errorsPage } from "./errors-page.js";
+import { groupDetail, isFounder, listGroups, parseFilter, setResolved, versionsSeen } from "./errors.js";
+import { avatarUrl } from "./avatar.js";
+import { notFoundPage } from "./html.js";
 import { cleanDisplay, normalizeHandle, parseAvatar } from "./handle.js";
 import { html, json, newNonce, originOf } from "./http.js";
 import { langOf, type Lang } from "./i18n.js";
@@ -217,6 +221,33 @@ function suggestHandle(s: string): string {
   return normalizeHandle(h) ?? "";
 }
 
+// --- Hata raporları (yalnız kurucu) ---
+
+const headerOf = (me: Account | null) => (me ? { handle: me.handle, avatar: avatarUrl(me) } : null);
+/** Kurucu olmayana sayfanın varlığı söylenmez: bilinmeyen adresle aynı yanıt. */
+const missing = (c: Ctx) => html(notFoundPage(c.lang, c.origin, headerOf(c.me)), 404);
+
+async function errorsGet(c: Ctx, q: URLSearchParams): Promise<Response> {
+  if (!c.me || !(await isFounder(c.d, c.me.id))) return missing(c);
+  const base = { lang: c.lang, origin: c.origin, user: headerOf(c.me), now: c.now };
+  const id = q.get("id");
+  if (id !== null) {
+    const g = /^\d{1,15}$/.test(id) ? await groupDetail(c.d, Number(id)) : null;
+    return g ? html(errorPage(base, g.group, g.reports)) : missing(c);
+  }
+  const f = parseFilter(q);
+  const [groups, seen] = await Promise.all([listGroups(c.d, f), versionsSeen(c.d)]);
+  return html(errorsPage(base, f, groups, seen));
+}
+
+async function errorsPost(c: Ctx, f: URLSearchParams): Promise<Response> {
+  if (!c.me || !(await isFounder(c.d, c.me.id))) return missing(c);
+  const id = f.get("id") ?? "";
+  if (!/^\d{1,15}$/.test(id)) return missing(c);
+  await setResolved(c.d, Number(id), f.get("do") === "resolve");
+  return redirect("/errors");
+}
+
 // --- GET ---
 
 export async function webGet(req: Request, op: string | null): Promise<Response> {
@@ -228,6 +259,9 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
   if (!op && url.searchParams.has("state")) return oauthCallback(c, url);
 
   switch (op) {
+    case "errors":
+      return errorsGet(c, url.searchParams);
+
     case "login":
       if (c.me) return redirect(safeNext(c.jar[NEXT]) ?? "/account", c.jar[NEXT] ? [clearCookie(NEXT)] : []);
       return html(loginPage(loginOptions(c)));
@@ -383,6 +417,9 @@ export async function webPost(req: Request, op: string): Promise<Response> {
     intent === "add" ? flashTo(`error:${error}`) : html(loginPage(loginOptions(c, { error, email: f.get("email") ?? "" })), status);
 
   switch (op) {
+    case "errors":
+      return errorsPost(c, f);
+
     case "email.send": {
       if (!emailLoginAvailable()) return fail("bad_request");
       const email = normalizeEmail(f.get("email"));

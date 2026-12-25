@@ -383,14 +383,14 @@ pub async fn move_items(app: &AppHandle, http: &reqwest::Client, world: &Path, o
     let uuid = match crate::players::resolve(http, &name, offline).await {
         Ok(p) => p.uuid,
         Err(e) => {
-            eprintln!("içeri aktarma: oyuncu kimliği bulunamadı: {e}");
+            background!("içeri aktarma: oyuncu kimliği bulunamadı: {e}");
             return;
         }
     };
     let world = world.to_path_buf();
     let r = tokio::task::spawn_blocking(move || crate::solo::level_to_player(&world, &uuid)).await;
     if let Ok(Err(e)) = r {
-        eprintln!("içeri aktarma: eşyalar taşınamadı: {e}");
+        background!("içeri aktarma: eşyalar taşınamadı: {e}");
     }
 }
 

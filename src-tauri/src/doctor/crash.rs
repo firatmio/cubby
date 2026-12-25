@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 
 use super::{Fix, Undo, record, tell};
 use crate::client::{self, Launcher, tlauncher};
+use crate::reports::{self, Context, Kind};
 
 /// Son hazırlanan oyunun `mods` klasörü (başlatmadan hemen önce `prepare_client` yazar).
 static PREPARED: Mutex<Option<(PathBuf, Instant)>> = Mutex::new(None);
@@ -80,7 +81,7 @@ pub fn watch_game(app: &AppHandle, launcher: Launcher) {
         // Oyunun dosyaları bırakması için kısa bir bekleme.
         std::thread::sleep(Duration::from_secs(3));
         if seen && let Some(game) = mods.parent() {
-            inspect(&app, game, &mods, since);
+            inspect(&app, game, &mods, since, launcher);
         }
         if launcher == Launcher::TLauncher {
             hand_back(&app, &mods);
@@ -278,7 +279,7 @@ fn newer(path: &Path, since: SystemTime) -> Option<String> {
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-fn latest_report(game: &Path, since: SystemTime) -> Option<String> {
+pub(crate) fn latest_report(game: &Path, since: SystemTime) -> Option<String> {
     let mut reports: Vec<_> = std::fs::read_dir(game.join("crash-reports"))
         .into_iter()
         .flatten()
@@ -303,13 +304,25 @@ fn file_of(mods: &Path, id: &str) -> Option<String> {
 }
 
 /// Oyun kapandı: nedeni bulunup düzeltilir.
-fn inspect(app: &AppHandle, game: &Path, mods: &Path, since: SystemTime) {
+fn inspect(app: &AppHandle, game: &Path, mods: &Path, since: SystemTime, launcher: Launcher) {
     let log = newer(&game.join("logs").join("latest.log"), since).unwrap_or_default();
     let report = latest_report(game, since);
     let d = diagnose(&log, report.as_deref());
     if !d.crashed {
         return;
     }
+    // Mod listesi, düzeltme dosyaları kenara almadan önce.
+    let context = Context {
+        launcher: Some(format!("{launcher:?}")),
+        culprits: d
+            .culprits
+            .iter()
+            .map(|(_, id)| id.clone())
+            .chain(d.broken.iter().cloned())
+            .collect(),
+        ..Context::default()
+    }
+    .with_mods(mods);
     // Oyuncunun kendi modları: kenara (geri alınabilir). Cubby'ninkiler: bir sonraki açılışta
     // eşitleme düzeltir ya da dünyanın sahibi günceller.
     let mut own = Vec::new();
@@ -378,6 +391,25 @@ fn inspect(app: &AppHandle, game: &Path, mods: &Path, since: SystemTime) {
             ),
         );
     }
+    let (message, trace) = reports::crash_text(&log, report.as_deref()).unwrap_or_else(|| {
+        let why = if context.culprits.is_empty() {
+            "neden bulunamadı".to_string()
+        } else {
+            format!("sorunlu mod: {}", context.culprits.join(", "))
+        };
+        (format!("Oyun çöktü, {why}"), String::new())
+    });
+    reports::submit(
+        Kind::Game,
+        "game",
+        message,
+        trace,
+        Context {
+            fixed: Some(fixed),
+            ..context
+        },
+        Vec::new(),
+    );
     if !fixed {
         crate::companion::log(
             app,

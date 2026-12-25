@@ -137,6 +137,17 @@ Tauri'nin NSIS kaldırıcısı yapar.
 - Yeni sürümle ilk açılışta bir kez "Cubby x.y sürümüne güncellendi · Neler yeni" bildirimi çıkar.
 - Geliştirme derlemesi (`bun run tauri dev`) hiç güncellenmez.
 
+## Hata raporları
+
+İzin veren oyuncuların çökmeleri ve hataları `/api/report`'a gelir (`src-tauri/src/reports.rs`,
+`web/lib/errors.ts`). Aynı hatalar tek grupta toplanır; yeni bir çökme türünde e-posta gider.
+
+- `cubby.quacomes.com/errors`: yalnız "Kurucu" rozetli hesapla girilince açılır, başkasına 404 döner.
+- "Çözüldü" denilen hata daha yeni bir sürümde görülürse kendiliğinden açılır ve yeniden haber verir.
+- Oyuncu Ayarlar › Hakkında'daki rapor kodunu yazarsa sayfada onunla süzülür.
+- Raporlar 90 gün sonra silinir; oyuncu izni kapatınca kendi raporları hemen silinir.
+- Geliştirme derlemesi rapor göndermez. Denemek için: `CUBBY_REPORTS=http://localhost:<port>`.
+
 ## Veritabanı yedeği
 
 Neon veritabanının yedeği her gece 00:00 UTC'de (TR 03:00), ikinci hesabın gizli reposunda

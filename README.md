@@ -162,7 +162,11 @@ and is deleted after 60 days without use. Screenshots used as world covers stay 
 
 The Cubby account is optional. It keeps your profile, friends, trophies, CC and cosmetics, and minutes
 played with friends; nothing you type or do in the game. Your profile is private unless you make it
-public, and you can delete the account at any time. Details: [cubby.quacomes.com/privacy](https://cubby.quacomes.com/privacy).
+public, and you can delete the account at any time.
+
+Cubby asks once whether it may send error reports; without your yes, nothing is sent. A report has the
+error, the versions and the mod list, never your chat, world, name or invite codes. You can turn it off
+under Settings › About, which also deletes the reports you sent. Details: [cubby.quacomes.com/privacy](https://cubby.quacomes.com/privacy).
 
 ## Development
 

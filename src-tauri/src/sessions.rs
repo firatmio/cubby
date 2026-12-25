@@ -85,12 +85,12 @@ pub fn install(app: &AppHandle) {
                 };
                 if let Ok(dir) = paths::instance_dir(&handle, &p.id) {
                     if let Err(e) = append(&dir, session) {
-                        eprintln!("Oturum kaydedilemedi: {e}");
+                        background!("Oturum kaydedilemedi: {e}");
                     }
                     let app = handle.clone();
                     tauri::async_runtime::spawn(async move {
                         if let Err(e) = covers::after_session(&app, &p.id, session).await {
-                            eprintln!("Kapak güncellenemedi: {e}");
+                            background!("Kapak güncellenemedi: {e}");
                         }
                     });
                 }

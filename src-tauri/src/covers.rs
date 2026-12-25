@@ -257,7 +257,7 @@ async fn apply(
                 let color = render_cover(&src, &meta)?;
                 // Simge hatası kapağı bozmasın.
                 if let Err(e) = write_server_icon(&meta.join(COVER_FILE), &server_dir) {
-                    eprintln!("Sunucu simgesi yazılamadı: {e}");
+                    background!("Sunucu simgesi yazılamadı: {e}");
                 }
                 Ok::<_, AppError>(color)
             })

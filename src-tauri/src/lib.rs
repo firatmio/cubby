@@ -1,6 +1,9 @@
 // `tx!` (iki dilli metin) bütün modüllerde görünsün diye ilk sırada.
 #[macro_use]
 mod i18n;
+// `background!` (arka plan hatası) bütün modüllerde görünsün diye.
+#[macro_use]
+mod reports;
 
 mod achievements;
 mod auth;
@@ -119,7 +122,7 @@ pub(crate) fn shutdown(app: &AppHandle, restart_for_update: bool) {
         app.state::<Arc<P2p>>().close().await;
         // Windows'ta kurulum başlayınca süreç kapanır; dönerse kurulum olmadı.
         if let Err(e) = updates::install_ready(&app, restart_for_update) {
-            eprintln!("{e}");
+            background!("{e}");
             if restart_for_update {
                 // Kullanıcı güncellemek istedi ama olmadı: uygulama açık kalsın, hata gösterilsin.
                 SHUTTING_DOWN.store(false, Ordering::SeqCst);
@@ -206,6 +209,7 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    reports::hook_panics();
     let http = reqwest::Client::builder()
         .user_agent(consts::USER_AGENT)
         .build()
@@ -232,6 +236,7 @@ pub fn run() {
                 app.manage(Registry::load(&data));
                 app.manage(SettingsStore::load(&data));
                 app.manage(identity::AccountCache::load(&data));
+                reports::install(app.handle(), &data);
                 app.manage(JavaManager::new(data.join("java"), http.clone()));
                 app.manage(auth::AuthManager::new(http.clone(), data.clone()));
                 app.manage(game_cmds::GameState::default());
@@ -274,7 +279,7 @@ pub fn run() {
                 // Kurulumda NSIS kaydeder; geliştirirken ve taşınabilir kullanımda burada kaydedilir.
                 #[cfg(any(windows, target_os = "linux"))]
                 if let Err(e) = app.deep_link().register_all() {
-                    eprintln!("Davet linki şeması kaydedilemedi: {e}");
+                    background!("Davet linki şeması kaydedilemedi: {e}");
                 }
                 // Pencere gizli açılır, arayüz açılış ekranı boyanınca gösterir; gösteremezse burada gösterilir.
                 let main = app.handle().clone();
@@ -493,11 +498,16 @@ pub fn run() {
             mods_cmds::mods_update_all,
             client_cmds::client_status,
             client_cmds::client_resync,
+            reports::report_ui,
+            reports::report_code,
         ])
         .build(tauri::generate_context!())
         .expect("Tauri uygulaması oluşturulamadı");
 
     app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            reports::stopped();
+        }
         if let RunEvent::ExitRequested { api, .. } = event
             && needs_graceful_shutdown(app)
         {

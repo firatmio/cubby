@@ -221,7 +221,7 @@ pub fn before_server_start(meta: &Path, server_dir: &Path) {
         Ok(_) => {
             let _ = std::fs::remove_file(mark);
         }
-        Err(e) => eprintln!("solo: eşyalar sunucuya taşınamadı: {e}"),
+        Err(e) => background!("solo: eşyalar sunucuya taşınamadı: {e}"),
     }
 }
 
@@ -476,7 +476,7 @@ pub async fn solo_play(
                 let mark = serde_json::to_vec(&Mark { uuid })?;
                 std::fs::write(meta.join(MARK), mark)?;
             }
-            Err(e) => eprintln!("solo: eşyalar taşınamadı: {e}"),
+            Err(e) => background!("solo: eşyalar taşınamadı: {e}"),
         }
     }
 

@@ -53,7 +53,7 @@ fn login_guard(
         })
         .unwrap_or_else(|e| {
             // Kayıt yazılamazsa arkadaşlar dışarıda kalmasın; yasak yine okunur.
-            eprintln!("Kimlik kaydı yazılamadı: {e}");
+            background!("Kimlik kaydı yazılamadı: {e}");
             if players_guard::load(&meta)
                 .banned
                 .iter()
@@ -287,7 +287,7 @@ pub fn spawn_refresh(app: &AppHandle, id: &str) {
                 let _ = app.emit(EVENT_SHORT, ShortPayload { id, links });
             }
             Ok(None) => {}
-            Err(e) => eprintln!("Kısa davet kodu tazelenemedi: {e}"),
+            Err(e) => background!("Kısa davet kodu tazelenemedi: {e}"),
         }
     });
 }
@@ -324,7 +324,7 @@ pub(crate) async fn invite_for(app: &AppHandle, id: &str, reset: bool) -> AppRes
         let http = app.state::<AppState>().http.clone();
         tauri::async_runtime::spawn(async move {
             if let Err(e) = short_invite::delete(&http, &old).await {
-                eprintln!("Eski kısa davet kodu silinemedi: {e}");
+                background!("Eski kısa davet kodu silinemedi: {e}");
             }
         });
     }
@@ -342,7 +342,7 @@ pub(crate) async fn invite_for(app: &AppHandle, id: &str, reset: bool) -> AppRes
             Ok(code) => Some(code),
             // Davet sunucusuna ulaşılamadı: panel söyler, "Tekrar dene" yeniden ister.
             Err(e) => {
-                eprintln!("Kısa davet kodu alınamadı: {e}");
+                background!("Kısa davet kodu alınamadı: {e}");
                 None
             }
         },
@@ -1221,7 +1221,7 @@ fn open_joined_session(app: &AppHandle, w: &JoinedWorld, game_dir: &std::path::P
         name: w.name.clone(),
     };
     if let Err(e) = crate::companion::open_session(app, game_dir, world, &w.address()) {
-        eprintln!("companion: oturum yazılamadı: {e}");
+        background!("companion: oturum yazılamadı: {e}");
     }
 }
 

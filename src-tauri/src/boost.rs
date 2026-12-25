@@ -150,7 +150,7 @@ pub fn save(meta: &Path, b: &Boost) {
         Ok(())
     };
     if let Err(e) = write() {
-        eprintln!("Hızlandırıcı kaydı yazılamadı: {e}");
+        background!("Hızlandırıcı kaydı yazılamadı: {e}");
     }
 }
 
@@ -526,7 +526,7 @@ fn configure_c2me(server_dir: &Path) {
     if let Some(next) = set_c2me_threads(&text, c2me_threads(cores))
         && let Err(e) = std::fs::write(&path, next)
     {
-        eprintln!("C2ME ayarı yazılamadı: {e}");
+        background!("C2ME ayarı yazılamadı: {e}");
     }
 }
 
@@ -723,7 +723,7 @@ pub fn install(app: &AppHandle) {
             _ => Ok(()),
         };
         if let Err(e) = result {
-            eprintln!("Hızlandırıcı durumu güncellenemedi: {e}");
+            background!("Hızlandırıcı durumu güncellenemedi: {e}");
         }
     });
 }

@@ -503,7 +503,7 @@ fn announce(app: &AppHandle, fresh: &Fresh) {
     for (title, body) in notice_texts(fresh) {
         match app.notification().builder().title(title).body(body).show() {
             Ok(()) => shown = true,
-            Err(e) => eprintln!("Arkadaş bildirimi gösterilemedi: {e}"),
+            Err(e) => background!("Arkadaş bildirimi gösterilemedi: {e}"),
         }
     }
     if shown {
@@ -587,7 +587,7 @@ async fn presence(app: &AppHandle) {
     };
     match result {
         Ok(_) => *lock(&fr.sent) = Some((want, Instant::now())),
-        Err(e) => eprintln!("Arkadaşlara durum gönderilemedi: {e}"),
+        Err(e) => background!("Arkadaşlara durum gönderilemedi: {e}"),
     }
 }
 
@@ -609,7 +609,7 @@ async fn tick(app: &AppHandle) {
     };
     let due = lock(&fr.last_poll).is_none_or(|at| at.elapsed() >= every);
     if due && let Err(e) = poll(app).await {
-        eprintln!("Arkadaş listesi alınamadı: {e}");
+        background!("Arkadaş listesi alınamadı: {e}");
     }
 }
 

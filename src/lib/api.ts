@@ -13,7 +13,19 @@ async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T
     const { mockInvoke } = await import("./mock");
     return (await mockInvoke(cmd, args)) as T;
   }
-  return tauriInvoke<T>(cmd, args);
+  try {
+    return await tauriInvoke<T>(cmd, args);
+  } catch (e) {
+    // Oyuncuya hata gösteren komut: yalnız adı ve mesajı; argümanlar (ad, kod…) hiç alınmaz.
+    if (cmd !== "report_ui") reportError(true, cmd, rawError(e));
+    throw e;
+  }
+}
+
+/** Hata raporu kuyruğuna yazar (izin yoksa Rust atar). Kendi hatası hiçbir şeyi bozmaz. */
+export function reportError(command: boolean, place: string, message: string, trace?: string) {
+  if (IS_MOCK) return;
+  tauriInvoke("report_ui", { command, place, message, trace: trace ?? null }).catch(() => {});
 }
 
 // Rust tarafındaki serde tiplerinin aynası (camelCase).
@@ -319,6 +331,8 @@ export interface AppSettings {
   clientSync: boolean;
   /** Oyun içi Cubby: Cubby'den açılan dünyalarda eşlikçi mod oyuna eklenir */
   inGame: boolean;
+  /** Hata raporları gönderilsin mi; null = henüz sorulmadı */
+  errorReports: boolean | null;
   /** "tr" / "en"; null = bilgisayarın dili */
   language: "tr" | "en" | null;
   /** "full" / "simple"; null = otomatik */
@@ -981,6 +995,8 @@ export const api = {
   setInstanceJava: (id: string, path: string | null) =>
     invoke<Instance>("set_instance_java", { id, path }),
   getSettings: () => invoke<SettingsView>("get_settings"),
+  /** Rapor kodu; raporlar kapalıysa null. */
+  reportCode: () => invoke<string | null>("report_code"),
   updateSettings: (settings: AppSettings) => invoke<SettingsView>("update_settings", { settings }),
   listScreenshots: (id: string) => invoke<ShotList>("list_screenshots", { id }),
   setCover: (id: string, source: CoverSource) => invoke<Instance>("set_cover", { id, source }),

@@ -384,7 +384,7 @@ pub fn install(app: &AppHandle) {
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = server::serve(handle).await {
-            eprintln!("companion: kapı açılamadı: {e}");
+            background!("companion: kapı açılamadı: {e}");
         }
     });
     let handle = app.clone();

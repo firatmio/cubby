@@ -52,6 +52,8 @@ pub struct AppSettings {
     pub friend_notifications: bool,
     /// Oyun içi Cubby: Cubby'den açılan dünyalarda eşlikçi mod (gerekirse Fabric ile) oyuna eklenir.
     pub in_game: bool,
+    /// Hata raporları gönderilsin mi; `None` = henüz sorulmadı (hiçbir şey gönderilmez).
+    pub error_reports: Option<bool>,
 }
 
 impl Default for AppSettings {
@@ -76,6 +78,7 @@ impl Default for AppSettings {
             invisible: false,
             friend_notifications: true,
             in_game: true,
+            error_reports: None,
         }
     }
 }

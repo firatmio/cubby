@@ -1,6 +1,7 @@
+use std::path::Path;
 use std::process::Stdio;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use tauri::AppHandle;
 use tauri::async_runtime::spawn as spawn_task;
@@ -14,6 +15,7 @@ use super::{LaunchSpec, LogStream, ServerHandle, ServerStatus};
 use crate::consts::STATS_INTERVAL;
 use crate::error::{AppError, AppResult};
 use crate::perf::ChunkyLine;
+use crate::reports;
 use crate::util::{ABOVE_NORMAL_PRIORITY, hide_console_with};
 
 /// Süreç bittikten sonra kalan çıktının okunması için beklenecek en uzun süre.
@@ -44,6 +46,14 @@ pub(super) async fn spawn(
                 tx!("Java başlatılamadı: {e}", "Couldn't start Java: {e}"),
             );
             h.set_status(app, ServerStatus::Crashed);
+            reports::submit(
+                reports::Kind::Server,
+                "server",
+                format!("Java başlatılamadı: {e}"),
+                "",
+                reports::Context::default(),
+                Vec::new(),
+            );
             return Err(AppError::msg(tx!(
                 "Java başlatılamadı: {e}",
                 "Couldn't start Java: {e}"
@@ -76,6 +86,7 @@ pub(super) async fn spawn(
 
     let app = app.clone();
     let h = h.clone();
+    let since = SystemTime::now();
     spawn_task(async move {
         let exit = tokio::select! {
             r = child.wait() => r,
@@ -105,6 +116,7 @@ pub(super) async fn spawn(
                 code.map_or_else(|| "?".to_string(), |c| c.to_string())
             ),
         );
+        let players: Vec<String> = h.lock().players.iter().cloned().collect();
         h.update_players(&app, None);
         let status = if stop_requested || code == Some(0) {
             ServerStatus::Stopped
@@ -113,9 +125,60 @@ pub(super) async fn spawn(
         };
         h.set_status(&app, status);
         let _ = exit_tx.send(true);
+        if status == ServerStatus::Crashed {
+            let log = {
+                let s = h.lock();
+                let lines: Vec<&str> = s.logs.iter().map(|l| l.line.as_str()).collect();
+                lines.join("\n")
+            };
+            let crash = crate::doctor::crash::latest_report(&spec.cwd, since);
+            report(&app, &h, &spec.cwd, &log, crash.as_deref(), code, players);
+        }
     });
 
     Ok(())
+}
+
+/// Sunucu çöküşünün hata raporu (yalnız istisna satırları; sohbet ve günlük gitmez).
+fn report(
+    app: &AppHandle,
+    h: &ServerHandle,
+    cwd: &Path,
+    log: &str,
+    crash: Option<&str>,
+    code: Option<i32>,
+    players: Vec<String>,
+) {
+    let d = crate::doctor::crash::diagnose(log, crash);
+    let culprits: Vec<String> = d
+        .culprits
+        .into_iter()
+        .map(|(_, id)| id)
+        .chain(d.broken)
+        .collect();
+    let (message, trace) = reports::crash_text(log, crash).unwrap_or_else(|| {
+        let why = if culprits.is_empty() {
+            "neden bulunamadı".to_string()
+        } else {
+            format!("sorunlu mod: {}", culprits.join(", "))
+        };
+        (format!("Sunucu çöktü, {why}"), String::new())
+    });
+    let context = crate::instance::get(app, &h.id)
+        .map(|i| reports::Context::of(&i))
+        .unwrap_or_default();
+    reports::submit(
+        reports::Kind::Server,
+        "server",
+        message,
+        trace,
+        reports::Context {
+            exit_code: code.map(|c| c.to_string()),
+            culprits,
+            ..context.with_mods(&cwd.join("mods"))
+        },
+        players,
+    );
 }
 
 /// Satırları UTF-8 dışı baytlara takılmadan okur (bozuk karakter `�` olur, okuma durmaz).

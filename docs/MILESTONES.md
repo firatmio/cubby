@@ -45,6 +45,7 @@ What has been built so far, in order. The newest work is at the bottom.
 - [x] **Updates for mods only in your game** — in Discover › Installed, "Only in your game" mods show their version and available update too; update them one by one or with "Update all", and the new version reaches your Minecraft with the next sync
 - [x] **CurseForge and Modrinth App bridges** — chosen in Settings › Launcher that opens the game. Each world gets its own instance (`<World> · Cubby`) and its mods and server entry are synced there. **CurseForge:** the instance shows up in CurseForge's list from the record Cubby writes, and the game opens straight in it through CurseForge's own link; CurseForge installs Minecraft and the mod loader. **Modrinth App:** the first time, the world's pack (`.mrpack`) is handed to Modrinth App, which sets up the instance; later syncs go straight into it. "Automatic" works as before (these two are never picked on their own)
 - [x] **Sturdier Open to internet** — a Windows Firewall rule (one UAC prompt), an outside check by the website showing "Reachable from outside" or why not, the network card that faces the router (VPN/WSL skipped), a dropped mapping that renews itself; without UPnP a short explanation and "How do I turn it on?". *Removed from the app for now (see Next)*
+- [x] **Error reports** — crashes and errors the player never notices reach the site, with a permission asked once and personal details removed; the same errors are grouped, a new kind sends an email, and withdrawing the permission deletes what was sent
 
 ## Next
 

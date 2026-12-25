@@ -34,6 +34,18 @@
       "destination": "/api/account?op=avatar&id=:id&v=:v"
     },
     {
+      "source": "/api/report",
+      "destination": "/api/page?report=1"
+    },
+    {
+      "source": "/errors",
+      "destination": "/api/account?op=errors"
+    },
+    {
+      "source": "/errors/:id",
+      "destination": "/api/account?op=errors&id=:id"
+    },
+    {
       "source": "/catalog.json",
       "destination": "/api/page?catalog=1"
     },

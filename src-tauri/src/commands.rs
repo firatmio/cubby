@@ -359,7 +359,7 @@ pub async fn create_instance(
                 {
                     Ok(n) if n > 0 => eprintln!("içeri aktarma: {n} mod kuruldu"),
                     Ok(_) => {}
-                    Err(e) => eprintln!("içeri aktarma: modlar kurulamadı: {e}"),
+                    Err(e) => background!("içeri aktarma: modlar kurulamadı: {e}"),
                 }
             }
         }
@@ -368,7 +368,7 @@ pub async fn create_instance(
         let java_path = match java.ensure(installed.java_major, java_stage).await {
             Ok(downloaded) => downloaded.map(|j| j.path),
             Err(e) => {
-                eprintln!("Java indirilemedi: {e}");
+                background!("Java indirilemedi: {e}");
                 None
             }
         };
@@ -495,7 +495,7 @@ pub async fn delete_instance(
             && let Some(short) = &inst.short_invite
             && let Err(e) = crate::shared::web::disable(&state.http, short).await
         {
-            eprintln!("Ortak dünya kapatılamadı: {e}");
+            background!("Ortak dünya kapatılamadı: {e}");
         }
         // Başkası açıkken kendi dünyasına katılmak için tutulan gizli kayıt.
         let joins = tauri::Manager::state::<Arc<crate::join::JoinManager>>(&app)
@@ -624,10 +624,10 @@ pub async fn start_server(
     crate::solo::before_server_start(&meta, &server_dir);
     // Var olan dünyalar yeni varsayılanları (ör. kayıt takılmasız) ilk açılışta bir kez alır.
     if let Err(e) = crate::tuning::apply_once(&meta, &server_dir) {
-        eprintln!("Sunucu ayarları uygulanamadı ({id}): {e}");
+        background!("Sunucu ayarları uygulanamadı ({id}): {e}");
     }
     if let Err(e) = crate::tuning::apply_paper_once(&meta, &server_dir) {
-        eprintln!("Paper ayarları uygulanamadı ({id}): {e}");
+        background!("Paper ayarları uygulanamadı ({id}): {e}");
     }
     let shared = inst.shared.as_ref().map(|s| s.code.clone());
     let handle = app.clone();
@@ -905,6 +905,7 @@ pub fn update_settings(
     let lang_changed = settings.language != store.get().language;
     let channel_changed = settings.beta_updates != store.get().beta_updates;
     let name_changed = settings.player_name != store.get().player_name;
+    let reports_changed = settings.error_reports != store.get().error_reports;
     let invisible_changed = settings.invisible != store.get().invisible;
     let launcher_changed = settings.launcher != store.get().launcher
         || settings.prism_exe != store.get().prism_exe
@@ -912,6 +913,9 @@ pub fn update_settings(
         || settings.curseforge_exe != store.get().curseforge_exe
         || settings.modrinth_exe != store.get().modrinth_exe;
     store.set(settings)?;
+    if reports_changed {
+        crate::reports::consent_changed(store.get().error_reports);
+    }
     // Davet sayfalarındaki "… seni çağırıyor".
     if name_changed {
         crate::invite_live::spawn_meta_all(&app);

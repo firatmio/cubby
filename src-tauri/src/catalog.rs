@@ -182,7 +182,7 @@ async fn refresh(app: &AppHandle) -> AppResult<bool> {
             continue;
         };
         if !valid_art(dir, &bytes) {
-            eprintln!("katalog görseli reddedildi: {rel}");
+            background!("katalog görseli reddedildi: {rel}");
             continue;
         }
         if std::fs::read(&path).ok().as_deref() != Some(bytes.as_slice()) {
@@ -212,7 +212,7 @@ pub fn install(app: &AppHandle) {
                     INTERVAL
                 }
                 Err(e) => {
-                    eprintln!("katalog güncellenemedi: {e}");
+                    background!("katalog güncellenemedi: {e}");
                     RETRY
                 }
             };

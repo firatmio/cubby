@@ -72,12 +72,23 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         ],
       },
       {
+        title: "Hata raporları",
+        text: "Cubby bir kez sorar; izin vermezsen hiçbir rapor gönderilmez. İzin verirsen Cubby, oyun ya da sunucu çöktüğünde ve uygulamada bir hata olduğunda şunlar gönderilir:",
+        items: [
+          "Hatanın metni ve programın neresinde olduğu, Cubby ve Windows sürümü, dil ve zaman.",
+          "Oyun ya da sunucu çöktüyse Minecraft sürümü, kullandığın launcher ve modların adları ile sürümleri.",
+          "Rastgele bir kurulum numarası: aynı bilgisayardan gelen raporlar birlikte görünsün diye. Hesabına ya da cihaz anahtarına bağlı değildir.",
+          "Sohbet, tam günlük, dünya dosyaları ve hesabın gönderilmez. Kullanıcı adı, oyuncu ve dünya adı, davet kodu ve IP adresi gibi bilgiler rapordan gönderilmeden önce çıkarılır.",
+          "Raporlar yalnız hataları düzeltmek için kullanılır ve 90 gün sonra silinir. İzni Ayarlar › Hakkında'dan istediğin an geri alabilirsin; o zaman gönderdiğin raporlar da silinir. Şifreli gece yedeklerinde en çok 30 gün daha kalabilirler.",
+        ],
+      },
+      {
         title: "Görünürlük",
         text: "Profilin varsayılan olarak gizlidir. \"Profilimi herkese göster\"i açarsan avatarın, görünen adın, kullanıcı adın, katılma tarihin ve profilde göstermeyi seçtiğin dünyalar herkese görünür. Davet sayfalarında da adının yanında profil bağlantın çıkar. E-posta adresin ve giriş yöntemlerin hiçbir zaman görünmez.",
       },
       {
         title: "Nerede tutuluyor",
-        text: "Site ve hesap uçları Vercel'de (Frankfurt) çalışır. Hesaplar Neon (Postgres), kısa süreli veriler ve davetler Upstash (Redis) üzerindedir. E-postalar kendi posta sunucumuzdan (quacomes.com) gönderilir. Reklam, analiz ya da izleme aracı kullanmıyoruz; çerezler yalnız oturum ve dil seçimi içindir. Verilerini satmıyor, kimseyle paylaşmıyoruz.",
+        text: "Site ve hesap uçları Vercel'de (Frankfurt) çalışır. Hesaplar Neon (Postgres), kısa süreli veriler ve davetler Upstash (Redis) üzerindedir. E-postalar kendi posta sunucumuzdan (quacomes.com) gönderilir. Reklam ya da izleme aracı kullanmıyor, uygulamayı nasıl kullandığını ölçmüyoruz (hata raporları yalnız izninle gönderilir); çerezler yalnız oturum ve dil seçimi içindir. Verilerini satmıyor, kimseyle paylaşmıyoruz.",
       },
       {
         title: "Silme ve hakların",
@@ -127,12 +138,23 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         ],
       },
       {
+        title: "Error reports",
+        text: "Cubby asks once; if you say no, no reports are sent. If you agree, this is sent when Cubby, the game or a server crashes, or something in the app fails:",
+        items: [
+          "The error's text and where in the program it happened, the Cubby and Windows versions, the language and the time.",
+          "If the game or a server crashed: the Minecraft version, the launcher you use, and the names and versions of the mods.",
+          "A random install number, so reports from the same computer show up together. It isn't linked to your account or your computer's key.",
+          "Chat, full logs, world files and your account are never sent. Details such as user names, player and world names, invite codes and IP addresses are removed before a report is sent.",
+          "Reports are only used to fix errors and are deleted after 90 days. You can withdraw your permission at any time under Settings › About; the reports you sent are then deleted too. They can stay in encrypted nightly backups for up to 30 more days.",
+        ],
+      },
+      {
         title: "Visibility",
         text: "Your profile is private by default. If you turn on \"Show my profile to everyone\", your avatar, display name, username, join date and the worlds you chose to show become public, and invite pages link to your profile next to your name. Your email address and sign-in methods are never shown.",
       },
       {
         title: "Where it's stored",
-        text: "The site and account endpoints run on Vercel (Frankfurt). Accounts live in Neon (Postgres); short-lived data and invites in Upstash (Redis). Emails are sent from our own mail server (quacomes.com). We use no ads, analytics or tracking; cookies are only for your session and language. We don't sell or share your data.",
+        text: "The site and account endpoints run on Vercel (Frankfurt). Accounts live in Neon (Postgres); short-lived data and invites in Upstash (Redis). Emails are sent from our own mail server (quacomes.com). We use no ads or tracking and don't measure how you use the app (error reports are sent only with your permission); cookies are only for your session and language. We don't sell or share your data.",
       },
       {
         title: "Deletion and your rights",

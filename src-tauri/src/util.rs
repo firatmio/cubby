@@ -60,7 +60,7 @@ pub fn tie_to_app(child: &tokio::process::Child) {
             use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
             // SAFETY: iş ve süreç tutamaçları geçerli; süreç henüz `child`'ın elinde.
             if unsafe { AssignProcessToJobObject(job as _, handle as _) } == 0 {
-                eprintln!(
+                background!(
                     "süreç Cubby'ye bağlanamadı: {}",
                     std::io::Error::last_os_error()
                 );

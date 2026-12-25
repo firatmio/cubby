@@ -101,6 +101,11 @@ const en: Dict = {
     restore: "Restore",
     close: "Close",
   },
+  crash: {
+    title: "Something went wrong",
+    text: "This screen couldn't open. Your worlds and running servers aren't affected.",
+    reload: "Reload",
+  },
   app: {
     shuttingDownTitle: "Closing",
     shuttingDown: "Saving the world and stopping the server…",
@@ -1050,6 +1055,25 @@ const en: Dict = {
     contact: "Contact",
     license: "Distributed under the GPL-3.0 license.",
     notAffiliated: "Not affiliated with Mojang or Microsoft.",
+    reports: {
+      title: "Error reports",
+      label: "Send error reports",
+      help: "If Cubby, the game or a server crashes, it sends the error itself, the versions and the mod list. Your chat, world, name and invite codes are never sent. If you turn it off, the ones you sent are deleted too.",
+      code: "Report code",
+      codeHelp: "Add this code when you write to us about a problem, so we can find your report.",
+      copy: "Copy code",
+      copied: "Copied",
+      askTitle: "If something breaks, should Cubby let us know?",
+      askText: "If we can see crashes, we can fix them without you having to write to us.",
+      sent: "Sent",
+      sentText: "The error itself, the Cubby, Windows and Minecraft versions, the mod list.",
+      notSent: "Never sent",
+      notSentText: "Your chat, world, name, account and invite codes.",
+      later: "You can change your mind any time under Settings › About.",
+      privacy: "Privacy",
+      yes: "Send",
+      no: "Don't send",
+    },
     doctor: {
       title: "Fix problems",
       description:

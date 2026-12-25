@@ -214,7 +214,7 @@ async fn gateway() -> Result<Gateway<Tokio>, DirectError> {
         options.bind_addr = (IpAddr::V4(ip), 0).into();
         Box::pin(async move {
             search_gateway(options).await.map_err(|e| {
-                eprintln!("upnp: {ip} üzerinden modem bulunamadı: {e}");
+                background!("upnp: {ip} üzerinden modem bulunamadı: {e}");
             })
         })
     });

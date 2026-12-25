@@ -375,7 +375,7 @@ pub fn install(app: &AppHandle) {
                         _ => Ok(()),
                     };
                     if let Err(e) = result {
-                        eprintln!("Önceden hazırlama sürdürülemedi: {e}");
+                        background!("Önceden hazırlama sürdürülemedi: {e}");
                     }
                 });
             }

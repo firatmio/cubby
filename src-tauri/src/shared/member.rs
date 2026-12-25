@@ -175,7 +175,7 @@ fn spawn_pull(
     let (app, w, inst) = (app.clone(), w.clone(), inst.clone());
     tauri::async_runtime::spawn(async move {
         if let Err(e) = pull_into(&app, &w, &inst, generation, &sources).await {
-            eprintln!("Ortak dünya kopyası güncellenemedi: {e}");
+            background!("Ortak dünya kopyası güncellenemedi: {e}");
         }
         lock(&app.state::<MemberState>().syncing).remove(&w.id);
         poll_one(&app, &w).await;

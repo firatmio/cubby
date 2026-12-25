@@ -235,7 +235,7 @@ pub fn spawn(app: &AppHandle) {
             let wait = match check(&app, auto).await {
                 Ok(()) => INTERVAL,
                 Err(e) => {
-                    eprintln!("{e}");
+                    background!("{e}");
                     RETRY
                 }
             };
@@ -263,7 +263,7 @@ pub fn nudge(app: &AppHandle) {
     tauri::async_runtime::spawn(async move {
         let auto = app.state::<SettingsStore>().get().auto_update;
         if let Err(e) = check(&app, auto).await {
-            eprintln!("{e}");
+            background!("{e}");
         }
     });
 }
@@ -307,6 +307,8 @@ pub fn install_ready(app: &AppHandle, restart: bool) -> AppResult<()> {
             }),
         },
     );
+    // Kurulum süreci kapatır: çökme sanılmasın.
+    crate::reports::stopped();
     let result = update
         .restart_after_install(restart)
         .install(&bytes)
@@ -317,6 +319,7 @@ pub fn install_ready(app: &AppHandle, restart: bool) -> AppResult<()> {
             ))
         });
     if let Err(e) = &result {
+        crate::reports::started();
         *lock(&state.bytes) = Some(bytes);
         set(
             app,

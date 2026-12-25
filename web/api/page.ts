@@ -2,18 +2,22 @@
  * Kök `/`: Cubby'nin tanıtım sitesi (`lib/site.ts`); `/privacy` (`?privacy=1`) gizlilik, `/terms`
  * (`?terms=1`) kullanım koşulları, `/download` (`?download=1`) indirme sayfası, `/catalog.json`
  * (`?catalog=1`) uygulamanın indirdiği mağaza kataloğu (`lib/catalog.ts`), `?probe=<port>` "İnternete aç"
- * denemesi (`lib/probe.ts`). Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
+ * denemesi (`lib/probe.ts`). `POST ?report=1` (`/api/report`) uygulamanın hata raporları
+ * (`lib/errors.ts`). Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
  */
 
 import { catalogJson } from "../lib/catalog.js";
+import { db } from "../lib/db.js";
 import { downloadPage } from "../lib/download-page.js";
+import { handleReport, MAX_BODY, REPORT_IP_RULES } from "../lib/errors.js";
 import { notFoundPage } from "../lib/html.js";
-import { hasSession, html, newNonce, originOf } from "../lib/http.js";
+import { error, hasSession, html, json, newNonce, originOf, readJson } from "../lib/http.js";
 import { langOf, rememberLang } from "../lib/i18n.js";
-import { privacyPage } from "../lib/privacy.js";
+import { sendMail } from "../lib/mail.js";
+import { PRIVACY_CONTACT, privacyPage } from "../lib/privacy.js";
 import { isIpv4, parsePort, probe } from "../lib/probe.js";
 import { latestRelease } from "../lib/release.js";
-import { allowed, clientIp, PROBE_RULES } from "../lib/store.js";
+import { allowed, allowedKey, clientIp, PROBE_RULES } from "../lib/store.js";
 import { sitePage } from "../lib/site.js";
 import { termsPage } from "../lib/terms.js";
 
@@ -34,6 +38,19 @@ export async function GET(req: Request): Promise<Response> {
   if (q.has("terms")) return rememberLang(req, html(termsPage(lang, origin, user)));
   const nonce = newNonce();
   return rememberLang(req, html(sitePage(lang, origin, await latestRelease(), nonce, user), 200, nonce));
+}
+
+export async function POST(req: Request): Promise<Response> {
+  if (!new URL(req.url).searchParams.has("report")) return error("not_found", 404);
+  if (!(await allowed(req, "report", REPORT_IP_RULES))) return error("rate_limited", 429);
+  const r = await handleReport(await readJson(req, MAX_BODY), Math.floor(Date.now() / 1000), {
+    db: db(),
+    limit: allowedKey,
+    mail: sendMail,
+    mailTo: PRIVACY_CONTACT,
+    origin: originOf(req),
+  });
+  return json(r.body, r.status);
 }
 
 /** İsteği yapanın kendi dış IP'sine bağlanmayı dener; başka adres verilemez. */

@@ -138,7 +138,7 @@ fn refresh_later(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = refresh(&app).await {
-            eprintln!("CC durumu alınamadı: {e}");
+            background!("CC durumu alınamadı: {e}");
         }
     });
 }

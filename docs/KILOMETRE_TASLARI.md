@@ -46,6 +46,7 @@
 - [x] **Yalnız sendeki modların güncellenmesi** — Keşfet › Kurulu'da "Yalnız senin oyununda" modların da sürümü ve güncellemesi görünür; tek tek ya da "Tümünü güncelle" ile güncellenir, yenisi eşitlemeyle senin Minecraft'ına gider
 - [x] **CurseForge ve Modrinth App köprüleri** — Ayarlar › Oyunu açan launcher'dan seçilir. Her dünyanın kendi örneği olur (`<Dünya> · Cubby`), modlar ve sunucu kaydı oraya eşitlenir. **CurseForge:** örnek Cubby'nin yazdığı kayıtla CurseForge'un listesinde çıkar, oyun CurseForge'un kendi adresiyle doğrudan o örnekte açılır; Minecraft'ı ve mod altyapısını CurseForge kurar. **Modrinth App:** ilk seferde dünyanın paketi (`.mrpack`) Modrinth App'e verilir ve örnek kurulur, sonra eşitlemeler doğrudan o örneğe gider. "Otomatik" seçimde davranış değişmez (bu iki launcher kendiliğinden seçilmez)
 - [x] **İnternete aç, sağlam** — Windows Güvenlik Duvarı izni (tek UAC), sitenin dışarıdan denemesiyle "Dışarıdan erişilebiliyor" ya da nedeni, modeme bakan doğru ağ kartı (VPN/WSL atlanır), kopan eşleme kendini yeniler; UPnP yoksa kısa açıklama ve "Nasıl açılır?". *Şimdilik uygulamadan kaldırıldı (aşağıda Sırada)*
+- [x] **Hata raporları** — çökmeler ve oyuncunun fark etmediği hatalar, bir kez sorulan izinle ve kişisel bilgiler çıkarılarak siteye gelir; aynı hatalar tek grupta toplanır, yeni türde e-posta gider, izin kapatılınca gönderilenler silinir
 
 ## Sırada
 

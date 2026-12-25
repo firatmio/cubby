@@ -159,7 +159,11 @@ kullanılmazsa silinir. Dünya kapağı olarak kullanılan ekran görüntüleri 
 
 Cubby hesabı isteğe bağlıdır. Profilini, arkadaşlarını, kupalarını, CC'ni ve kozmetiklerini, bir de
 arkadaşlarınla oynadığın dakikaları tutar; oyunda ne yazdığını ya da ne yaptığını tutmaz. Herkese açık
-yapmadıkça profilin gizlidir; hesabını istediğin an silebilirsin. Ayrıntılar:
+yapmadıkça profilin gizlidir; hesabını istediğin an silebilirsin.
+
+Cubby hata raporu gönderip gönderemeyeceğini bir kez sorar; izin vermezsen hiçbir şey gitmez. Raporda
+hatanın kendisi, sürümler ve mod listesi olur; sohbetin, dünyan, adın ve davet kodların olmaz.
+Ayarlar › Hakkında'dan kapatabilirsin, o zaman gönderdiğin raporlar da silinir. Ayrıntılar:
 [cubby.quacomes.com/privacy](https://cubby.quacomes.com/privacy).
 
 ## Geliştirme
