@@ -231,3 +231,16 @@ bun scripts/discord-commands.ts
 
 Bot anahtarı gizlidir (`%USERPROFILE%\.cubby\discord-bot-token`); siteye konmaz. `/dünya`'nın çalıştığı kanallar
 ve yardım kanalı `discord-ui.ts`'te kimlikleriyle yazılıdır; kanal silinip yeniden açılırsa güncellenir.
+
+### Hesap bağlama
+
+`/discord` sayfası Cubby hesabını Discord hesabıyla eşler (`web/lib/discord-account.ts`, `logins.shared_at`). Siteye
+Discord ile girmiş olmak yetmez; bot yalnız bu sayfada bağlananı tanır. Bağlanan kişi sunucudaki "Cubby oyuncusu"
+rolünü Bağlantılı Roller'den alır.
+
+- Developer Portal › Cubby: yönlendirme adresi `https://cubby.quacomes.com/auth/callback`, Linked Roles Verification
+  URL `https://cubby.quacomes.com/discord`.
+- Vercel: `DISCORD_BOT_CLIENT_SECRET` (gizli). Yoksa sayfa "Bağlama şu an kapalı" der, gerisi çalışır.
+- Rol koşulu komutlarla birlikte kaydedilir (`bun scripts/discord-commands.ts`).
+- `/profil`, `/dünyalarım`, `/görev`, `/kredi` yalnız role görünür: Sunucu Ayarları › Entegrasyonlar › Cubby.
+- `#hoş-geldin` kartı: `bun scripts/discord-link-card.ts` (webhook adresi `%USERPROFILE%\.cubby\discord-welcome-webhook`, gizli).

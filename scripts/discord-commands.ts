@@ -1,5 +1,6 @@
 /**
- * Discord botunun komutlarını Cubby sunucusuna kaydeder (`web/lib/discord-ui.ts` › COMMANDS). Komut adı,
+ * Discord botunun komutlarını Cubby sunucusuna, "Cubby oyuncusu" rolünün koşulunu da Discord'a kaydeder
+ * (`web/lib/discord-ui.ts` › COMMANDS, ROLE_METADATA). Komut adı,
  * açıklaması ya da seçeneği değişince bir kez çalıştırılır: `bun scripts/discord-commands.ts`
  *
  * Bot anahtarı gizlidir ve yalnız burada okunur: %USERPROFILE%\.cubby\discord-bot-token
@@ -8,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { COMMANDS, GUILD_ID } from "../web/lib/discord-ui.js";
+import { COMMANDS, GUILD_ID, ROLE_METADATA } from "../web/lib/discord-ui.js";
 
 const API = "https://discord.com/api/v10";
 const file = join(homedir(), ".cubby", "discord-bot-token");
@@ -36,3 +37,14 @@ if (!res.ok) {
 }
 const saved = (await res.json()) as { name: string }[];
 console.log(`✓ ${app.name}: ${saved.map((c) => `/${c.name}`).join(", ")} kaydedildi.`);
+
+const role = await fetch(`${API}/applications/${app.id}/role-connections/metadata`, {
+  method: "PUT",
+  headers,
+  body: JSON.stringify(ROLE_METADATA),
+});
+if (!role.ok) {
+  console.error(`✗ Rol koşulu: Discord ${role.status}: ${(await role.text()).slice(0, 600)}`);
+  process.exit(1);
+}
+console.log("✓ Rol koşulu kaydedildi.");

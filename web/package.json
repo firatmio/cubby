@@ -12,6 +12,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.39.0",
+    "@vercel/functions": "^4.0.8",
     "nodemailer": "^10.6.4"
   },
   "devDependencies": {

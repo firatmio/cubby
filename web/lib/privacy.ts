@@ -75,7 +75,8 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         title: "Discord botu",
         text: "Cubby'nin Discord sunucusundaki bot mesajlarını okuyamaz; yalnız komut yazdığında ya da düğmesine bastığında çalışır.",
         items: [
-          "Kötüye kullanımı önlemek için Discord kullanıcı kimliğin istek sınırlarında en çok bir gün tutulur. Cubby hesabınla eşleştirilmez.",
+          "Kötüye kullanımı önlemek için Discord kullanıcı kimliğin istek sınırlarında en çok bir gün tutulur.",
+          "Discord hesabını Cubby hesabınla yalnız sen Discord'a bağla sayfasında onaylarsan eşleştiririz. Bağlıyken sunucudakiler Cubby profilini /profil ile açabilir (profilin gizliyse içeriği görünmez) ve Discord'a Cubby kullanıcı adın gönderilir. Aynı sayfadan istediğinde kapatırsın; Discord'a gönderilmiş kullanıcı adını Discord'daki bağlantılarından kaldırabilirsin.",
           "/dünya ile paylaştığın kartta dünyanın adı, kapağı, sürümü, davet kodu ve o an kaç kişinin oynadığı görünür. Kartı istediğinde kaldırabilirsin; Discord kapağın bir kopyasını bir süre daha tutabilir.",
         ],
       },
@@ -149,7 +150,8 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         title: "Discord bot",
         text: "The bot in Cubby's Discord server can't read your messages; it only runs when you use a command or press one of its buttons.",
         items: [
-          "To prevent abuse, your Discord user ID is kept in rate limits for at most a day. It isn't linked to your Cubby account.",
+          "To prevent abuse, your Discord user ID is kept in rate limits for at most a day.",
+          "We link your Discord account to your Cubby account only if you approve it on the Connect to Discord page. While connected, people in the server can open your Cubby profile with /profile (if it's private, its contents stay hidden) and your Cubby username is sent to Discord. You can turn it off on the same page whenever you like; the username already sent to Discord can be removed from your connections there.",
           "The card you share with /world shows your world's name, cover, version, invite code and how many people are playing at that moment. You can remove the card whenever you like; Discord may keep a copy of the cover for a while.",
         ],
       },

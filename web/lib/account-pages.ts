@@ -115,7 +115,7 @@ interface Base {
   me?: Account | null;
 }
 
-function page(
+export function page(
   b: Base,
   title: string,
   body: string,
@@ -178,9 +178,9 @@ const SCENE_STYLE = `
 /** Üst çubuktaki kullanıcı çipi. */
 const headerUser = (me: Account | null | undefined) => (me ? { handle: me.handle, avatar: avatarUrl(me) } : null);
 
-const action = (op: string) => `/api/account?op=${op}`;
+export const action = (op: string) => `/api/account?op=${op}`;
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${e(value)}">`;
-const err = (t: AccountText, code: string | null | undefined) => (code ? `<p class="err" role="alert">${e(t.errors[code] ?? t.errors.bad_request)}</p>` : "");
+export const err = (t: AccountText, code: string | null | undefined) => (code ? `<p class="err" role="alert">${e(t.errors[code] ?? t.errors.bad_request)}</p>` : "");
 
 export interface LoginOptions extends Base {
   /** Tekrar giriş (hassas işlem öncesi). */
@@ -399,7 +399,7 @@ export function accountPage(v: AccountPageView): string {
       return tile(
         p,
         l
-          ? `<span>${e(l.label)}</span><em>${e(t.connected)}</em>${removeLogin(l)}`
+          ? `<span>${e(l.label)}</span><em>${e(t.connected)}</em>${p === "discord" ? `<a href="/discord">${e(l.shared ? t.discordOn : t.discordOff)}</a>` : ""}${removeLogin(l)}`
           : `<span>${e(t.notConnected)}</span><a class="btn small" href="/auth/${p}/add">${p === "discord" ? DISCORD_LOGO : GOOGLE_LOGO}${e(p === "discord" ? t.connectDiscord : t.connectGoogle)}</a>`,
       );
     }),
@@ -608,6 +608,8 @@ const ACCOUNT_STYLE = `
 .meth-it{display:flex;flex-direction:column;gap:6px;min-height:140px;padding:20px;border-radius:22px;background:var(--surface)}
 .meth-it b{font-size:16px}.meth-it>span{color:var(--text-2);font-size:14px;overflow-wrap:anywhere}
 .meth-it em{color:var(--accent);font-style:normal;font-weight:600;font-size:14px}
+.meth-it>a:not(.btn){color:var(--text-2);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.meth-it>a:not(.btn):hover{color:var(--text)}
 .meth-it form{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
 .meth-it form input{flex:1;min-width:160px;height:40px;background:var(--surface-2);border-color:transparent}
 .meth-it>a.btn{align-self:flex-start;margin-top:auto}

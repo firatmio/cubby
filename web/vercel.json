@@ -27,6 +27,18 @@
       "destination": "/api/account?op=avatar&id=:id&v=:v"
     },
     {
+      "source": "/face/:id/:v",
+      "destination": "/api/account?op=avatar&face=1&id=:id&v=:v"
+    },
+    {
+      "source": "/discord",
+      "destination": "/api/account?op=discord"
+    },
+    {
+      "source": "/discord/start",
+      "destination": "/api/account?op=discordstart"
+    },
+    {
       "source": "/api/discord",
       "destination": "/api/peek?discord=1"
     },

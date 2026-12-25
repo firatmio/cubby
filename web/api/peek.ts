@@ -5,7 +5,10 @@
  * sınırı yüzünden burada, davet özetini zaten bu işlev veriyor.
  */
 
-import { PUBLIC_KEY, handleDiscord } from "../lib/discord.js";
+import { waitUntil } from "@vercel/functions";
+import { db } from "../lib/db.js";
+import { accountData } from "../lib/discord-account.js";
+import { PUBLIC_KEY, finishReply, handleDiscord } from "../lib/discord.js";
 import { statusLine } from "../lib/html.js";
 import { error, json, originOf } from "../lib/http.js";
 import { codeOf } from "../lib/owned.js";
@@ -34,5 +37,8 @@ export async function POST(req: Request): Promise<Response> {
     release: latestRelease,
     limit: allowedKey,
     once: async (key) => (await redis().set(key, 1, { nx: true, ex: 3600 })) === "OK",
+    account: accountData(db(), redis()),
+    background: waitUntil,
+    finish: finishReply,
   });
 }

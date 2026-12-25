@@ -101,6 +101,8 @@ export const ACCOUNT_TEXT = {
     newPassword: "Yeni parola",
     passwordNeedsEmail: "Parola koymak için önce bir e-posta ekle.",
     connectDiscord: "Discord bağla",
+    discordOn: "Sunucumuza bağlı: ayarla",
+    discordOff: "Discord sunucumuza bağla",
     connectGoogle: "Google bağla",
     danger: "Hesabı sil",
     deleteText:
@@ -279,6 +281,8 @@ export const ACCOUNT_TEXT = {
     newPassword: "New password",
     passwordNeedsEmail: "Add an email first to set a password.",
     connectDiscord: "Connect Discord",
+    discordOn: "Connected to our server: manage",
+    discordOff: "Connect to our Discord server",
     connectGoogle: "Connect Google",
     danger: "Delete account",
     deleteText:

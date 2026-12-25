@@ -49,7 +49,7 @@ describe("profil ve hesap sayfaları", () => {
     const html = accountPage({
       lang: "tr", origin: "https://cubby.example", me: acc, now,
       friends: { friends: [], incoming: [{ id: "p", handle: "mert", name: "Mert", avatar: "/heads/preset-6.png", at: now }], outgoing: [], invites: [] },
-      devices: [], logins: [{ id: 1, kind: "email", label: "a@b.c", createdAt: now }], providers: ["google"], emailOn: true,
+      devices: [], logins: [{ id: 1, kind: "email", label: "a@b.c", createdAt: now, shared: false }], providers: ["google"], emailOn: true,
     });
     for (const id of ["s-profile", "s-friends", "s-devices", "s-logins", "s-delete"]) expect(html).toContain(`id="${id}"`);
     expect(html).toContain('<span class="n">1</span>');

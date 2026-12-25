@@ -34,6 +34,14 @@ function deps(over: Partial<Deps> = {}): Deps {
     release: async () => release,
     limit: async () => true,
     once: async (k) => !seen.has(k) && !!seen.add(k),
+    account: {
+      linked: async () => null,
+      profile: async () => ({ kind: "missing" }),
+      worlds: async () => [],
+      credits: async () => Promise.reject(new Error("yok")),
+    },
+    background: () => {},
+    finish: async () => {},
     ...over,
   };
 }

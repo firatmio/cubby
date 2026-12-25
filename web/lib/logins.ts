@@ -20,6 +20,8 @@ export interface Login {
   /** E-posta ya da sağlayıcıdaki ad/kimlik; parolada boş. */
   label: string;
   createdAt: number;
+  /** Discord: sunucudaki bot bu hesabı kullanabilir (`/discord`). */
+  shared: boolean;
 }
 
 /** Oturum 30 gün sürer. */
@@ -34,7 +36,7 @@ export async function accountByLogin(d: Db, kind: IdentityKind, subject: string)
 
 export async function loginsOf(d: Db, accountId: string): Promise<Login[]> {
   const rows = await d.query<Login & { createdAt: number }>(
-    `select id::int as id, kind, case when kind = 'password' then '' else coalesce(label, subject) end as label,
+    `select id::int as id, kind, case when kind = 'password' then '' else coalesce(label, subject) end as label, shared_at is not null as shared,
        extract(epoch from created_at)::float8 as "createdAt"
      from logins where account_id = $1 order by created_at`,
     [accountId],

@@ -3,13 +3,23 @@
  * üretir; istekleri `discord.ts` karşılar, komutları `scripts/discord-commands.ts` kaydeder.
  */
 
+import type { Account } from "./accounts.js";
+import { faceUrl } from "./avatar.js";
 import { formatCode } from "./code.js";
+import { cosmeticById } from "./cosmetics-data.js";
+import { creditLabel, questDef } from "./credit-label.js";
+import type { CreditState } from "./credits.js";
+import type { ListedWorld } from "./discord-account.js";
+import { SHELF_MAX } from "./emblems-data.js";
+import { emblemItem, tiersAll, tiersGot, type EmblemState } from "./emblems.js";
 import type { Lang } from "./i18n.js";
 import { shortNotes } from "./notes.js";
 import type { InvitePreview } from "./preview.js";
 import { formatSize, type LatestRelease } from "./release.js";
 import { DOWNLOAD_PATH, JOIN_PATH, RELEASES_URL } from "./theme.js";
 
+/** Botun uygulaması (Developer Portal › Application ID); gizli değil. */
+export const APP_ID = "1586066411749507105";
 export const GUILD_ID = "1586032384699138244";
 /** Dünya kartının paylaşılabildiği kanallar: #oyuncu-ara, #dünyanı-göster. */
 export const WORLD_CHANNELS: readonly string[] = ["1586040357328527530", "1586040239426773052"];
@@ -87,6 +97,31 @@ const T = {
     tooMany: "Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene.",
     already: "Bu kartı zaten paylaştın.",
     notYours: "Kartı yalnız paylaşan kaldırabilir.",
+    linkTitle: "Cubby hesabını bağla",
+    linkBody: "Bağlayınca `/profil`, `/dünyalarım`, `/görev` ve `/kredi` komutları sana açılır. Hesabın yoksa aynı sayfada açarsın.",
+    linkButton: "Hesabını bağla",
+    linkedAs: (handle: string) => `Bağlı hesabın: **@${handle}**`,
+    linkedRole: "Komutları göremiyorsan üstteki sunucu adından **Bağlantılı Roller › Cubby oyuncusu** rolünü al.",
+    manage: "Bağlantıyı ayarla",
+    openProfile: "Profili aç",
+    trophies: (got: number, all: number) => `**${got}**/${all} kupa derecesi`,
+    friends: (n: number) => `**${n}** arkadaş`,
+    worldCount: (n: number) => `**${n}** dünya`,
+    shelf: "Vitrin",
+    frame: "Çerçeve",
+    otherNotLinked: "Bu kişi Cubby hesabını sunucuya bağlamamış.",
+    otherPrivate: "Bu kişinin Cubby profili gizli.",
+    ownPrivate: "Profilin gizli olduğu için herkese gösterilmedi. Hesabım sayfasından herkese açık yapabilirsin.",
+    worldsTitle: "Dünyaların",
+    worldsNone: "Profilinde listelenen dünya yok. Cubby'de dünyanın Davet bölümünden profilinde gösterebilirsin.",
+    worldsHint: "Kart olarak paylaşmak için: `/dünya` ve kodu yaz.",
+    questsTitle: "Görevlerin",
+    daily: "Bugün",
+    weekly: "Bu hafta",
+    questsHint: "Arkadaşınla oynadıkça ilerler. Günlük görev gece yarısı, haftalıklar pazartesi yenilenir.",
+    creditsTitle: "Kredin",
+    recent: "Son hareketler",
+    noRecent: "Henüz hareket yok. Arkadaşınla oynayarak kazanmaya başla.",
     onlyHere: "Bu komutlar yalnız Cubby sunucusunda çalışır.",
     failed: "Bir şey ters gitti. Birazdan tekrar dene.",
   },
@@ -122,12 +157,37 @@ const T = {
     tooMany: "You're going too fast. Wait a moment and try again.",
     already: "You've already shared this card.",
     notYours: "Only the person who shared the card can remove it.",
+    linkTitle: "Connect your Cubby account",
+    linkBody: "Once connected, `/profile`, `/myworlds`, `/quests` and `/credits` unlock for you. No account yet? You can create one on the same page.",
+    linkButton: "Connect account",
+    linkedAs: (handle: string) => `Connected account: **@${handle}**`,
+    linkedRole: "Can't see the commands? Click the server name at the top and get the role in **Linked Roles › Cubby oyuncusu**.",
+    manage: "Manage connection",
+    openProfile: "Open profile",
+    trophies: (got: number, all: number) => `**${got}**/${all} trophy tiers`,
+    friends: (n: number) => `**${n}** ${n === 1 ? "friend" : "friends"}`,
+    worldCount: (n: number) => `**${n}** ${n === 1 ? "world" : "worlds"}`,
+    shelf: "Showcase",
+    frame: "Frame",
+    otherNotLinked: "This person hasn't connected a Cubby account to the server.",
+    otherPrivate: "This person's Cubby profile is private.",
+    ownPrivate: "Your profile is private, so it wasn't shown to everyone. You can make it public on your account page.",
+    worldsTitle: "Your worlds",
+    worldsNone: "No worlds are listed on your profile. You can list one from its Invite section in Cubby.",
+    worldsHint: "To share one as a card, type `/world` and its code.",
+    questsTitle: "Your quests",
+    daily: "Today",
+    weekly: "This week",
+    questsHint: "They progress as you play with friends. The daily quest resets at midnight (Türkiye time), weekly ones on Monday.",
+    creditsTitle: "Your credits",
+    recent: "Recent activity",
+    noRecent: "Nothing yet. Start earning by playing with a friend.",
     onlyHere: "These commands only work in the Cubby server.",
     failed: "Something went wrong. Try again in a moment.",
   },
 } satisfies Record<Lang, Record<string, unknown>>;
 
-export type Notice = "removed" | "gone" | "badCode" | "notFound" | "tooMany" | "already" | "notYours" | "onlyHere" | "failed";
+export type Notice = "removed" | "gone" | "badCode" | "notFound" | "tooMany" | "already" | "notYours" | "onlyHere" | "failed" | "otherNotLinked" | "otherPrivate" | "ownPrivate" | "worldsNone";
 
 /** Yardım konuları; ekran adları uygulamadakiyle aynı (`src/i18n`). */
 export const HELP = {
@@ -262,6 +322,96 @@ export function worldCard(lang: Lang, p: InvitePreview, o: CardOpts, sharer: str
   );
 }
 
+const statusText = (lang: Lang, p: InvitePreview) => {
+  const t = T[lang];
+  const s = p.status;
+  return s?.state === "open" ? `**${t.open}** · ${s.players}/${s.maxPlayers}` : s ? t.closed : t.unknown;
+};
+
+/** `/bağla`: bağlı değilse düğme, bağlıysa hangi hesap. */
+export function linkMessage(lang: Lang, account: Account | null, origin: string): Message {
+  const t = T[lang];
+  return account
+    ? message([text(`${t.linkedAs(escapeMd(account.handle))}\n${t.linkedRole}`), row(link(t.manage, `${origin}/discord`))], GREEN, false)
+    : message([text(`## ${t.linkTitle}\n${t.linkBody}`), row(link(t.linkButton, `${origin}/discord`))], GREEN, false);
+}
+
+export interface ProfileCard {
+  account: Account;
+  emblems: EmblemState;
+  friendCount: number;
+  worlds: number;
+}
+
+/** Profil kartı. Çerçeve ve rozet çizimleri SVG; Discord göstermediği için adları yazılır. */
+export function profileCard(lang: Lang, open: boolean, p: ProfileCard, origin: string): Message {
+  const l = open ? "tr" : lang;
+  const t = T[l];
+  const a = p.account;
+  const title = cosmeticById(a.equipped.title ?? "")?.name[l];
+  const frame = cosmeticById(a.equipped.frame ?? "")?.name[l];
+  const color = cosmeticById(a.equipped.color ?? "");
+  const shelf = p.emblems.shelf.slice(0, SHELF_MAX).flatMap((k) => emblemItem(l, p.emblems, k) ?? []);
+  const accent = color?.slot === "color" && /^#[0-9a-f]{6}$/i.test(color.colors[0] ?? "") ? parseInt(color.colors[0].slice(1), 16) : GREEN;
+  return message(
+    [
+      {
+        type: 9,
+        components: [
+          text(`## ${escapeMd(a.displayName) || escapeMd(a.handle)}\n@${escapeMd(a.handle)}${title ? ` · ${title}` : ""}`),
+          text([t.trophies(tiersGot(p.emblems), tiersAll), t.friends(p.friendCount), ...(p.worlds ? [t.worldCount(p.worlds)] : [])].join(" · ")),
+        ],
+        accessory: { type: 11, media: { url: `${origin}${faceUrl(a)}` } },
+      },
+      ...(shelf.length ? [text(`### ${t.shelf}\n${shelf.map((s) => `- **${s.name}** · ${s.sub}`).join("\n")}`)] : []),
+      ...(frame ? [text(small(`${t.frame}: ${frame}`))] : []),
+      row(link(t.openProfile, `${origin}/u/${a.handle}`)),
+    ],
+    accent,
+    open,
+  );
+}
+
+export function worldsMessage(lang: Lang, worlds: ListedWorld[]): Message {
+  const t = T[lang];
+  if (!worlds.length) return notice(lang, "worldsNone");
+  const lines = worlds.map((w) => `**${escapeMd(w.preview.world) || "Minecraft"}** · \`${formatCode(w.code)}\`\n${statusText(lang, w.preview)}`);
+  return message([text(`## ${t.worldsTitle}`), text(lines.join("\n\n")), text(small(t.worldsHint))], GREEN, false);
+}
+
+const bar = (progress: number, goal: number) => {
+  const n = Math.min(10, Math.floor((progress / goal) * 10));
+  return "▰".repeat(n) + "▱".repeat(10 - n);
+};
+
+export function questsMessage(lang: Lang, s: CreditState): Message {
+  const t = T[lang];
+  const lines = (scope: "daily" | "weekly") =>
+    s.quests
+      .filter((q) => q.scope === scope)
+      .map((q) => `${q.done ? "✓ " : ""}**${questDef(q.id)?.name[lang] ?? q.id}** · ${q.cc} CC\n${bar(q.progress, q.goal)} ${Math.min(q.progress, q.goal)}/${q.goal}`)
+      .join("\n");
+  return message(
+    [text(`## ${t.questsTitle}`), text(`### ${t.daily}\n${lines("daily")}`), text(`### ${t.weekly}\n${lines("weekly")}`), text(small(t.questsHint))],
+    GREEN,
+    false,
+  );
+}
+
+export function creditsMessage(lang: Lang, s: CreditState): Message {
+  const t = T[lang];
+  const nf = new Intl.NumberFormat(lang);
+  const rows = s.recent.slice(0, 8).map((r) => {
+    const amount = r.amount ? `**${r.amount > 0 ? "+" : "−"}${nf.format(Math.abs(r.amount))}** · ` : "";
+    return `${amount}${creditLabel(r, lang)}`;
+  });
+  return message(
+    [text(`## ${t.creditsTitle}: ${nf.format(s.balance)} CC`), text(rows.length ? `### ${t.recent}\n${rows.join("\n")}` : t.noRecent)],
+    GREEN,
+    false,
+  );
+}
+
 /** Kartın yerine geçen kısa yazı (kaldırıldı, davet geçersiz). */
 export const cardEnd = (lang: Lang, key: "removed" | "gone"): Message => message([text(small(T[lang][key]))], GREY, true);
 
@@ -328,5 +478,65 @@ export const COMMANDS = [
         max_length: 200,
       },
     ],
+  },
+  {
+    type: 1,
+    name: "link",
+    name_localizations: tr("bağla"),
+    description: "Connect your Cubby account to unlock more commands",
+    description_localizations: tr("Cubby hesabını bağla, sana özel komutlar açılsın"),
+  },
+  {
+    type: 1,
+    name: "profile",
+    name_localizations: tr("profil"),
+    description: "See your Cubby profile or a friend's",
+    description_localizations: tr("Cubby profilini ya da arkadaşınınkini gör"),
+    options: [
+      {
+        type: 6,
+        name: "person",
+        name_localizations: tr("kişi"),
+        description: "Whose profile? Leave empty for yours",
+        description_localizations: tr("Kimin profili? Boş bırakırsan seninki"),
+      },
+      showAll,
+    ],
+  },
+  {
+    type: 1,
+    name: "myworlds",
+    name_localizations: tr("dünyalarım"),
+    description: "Your listed worlds and which ones are open",
+    description_localizations: tr("Profilindeki dünyalar ve hangilerinin açık olduğu"),
+  },
+  {
+    type: 1,
+    name: "quests",
+    name_localizations: tr("görev"),
+    description: "Your daily and weekly quests",
+    description_localizations: tr("Günlük ve haftalık görevlerin"),
+  },
+  {
+    type: 1,
+    name: "credits",
+    name_localizations: tr("kredi"),
+    description: "Your credits and recent activity",
+    description_localizations: tr("Kredin ve son hareketler"),
+  },
+];
+
+/** Yalnız "Cubby oyuncusu" rolüne görünen komutlar (Sunucu Ayarları › Entegrasyonlar'da ayarlanır). */
+export const LINKED_COMMANDS = ["profile", "myworlds", "quests", "credits"];
+
+/** Bağlantılı rolün koşulu (`role-connections/metadata`); değeri `pushRole` yazar. */
+export const ROLE_METADATA = [
+  {
+    type: 7,
+    key: "linked",
+    name: "Connected to Cubby",
+    name_localizations: tr("Cubby'ye bağlı"),
+    description: "Has connected a Cubby account",
+    description_localizations: tr("Cubby hesabını bağlamış"),
   },
 ];

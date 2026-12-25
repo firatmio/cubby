@@ -3,21 +3,30 @@
  * düğmeyi imzalı bir istekle buraya gönderir, cevap aynı yanıtta döner. Bot sürekli çalışmaz, sunucuda
  * izni yoktur ve sitede gizli anahtarı tutulmaz; imza Discord'un verdiği açık anahtarla doğrulanır.
  *
- * Discord en çok 3 saniye bekler: hesap veritabanına gidilmez, sürüm bilgisi geç gelirse onsuz cevaplanır.
+ * Discord en çok 3 saniye bekler: sürüm bilgisi geç gelirse onsuz cevaplanır. Hesap komutları
+ * (`/bağla`, `/profil`, …) veritabanına gider; önce "düşünüyor" denir, cevap arkadan aynı mesaja yazılır.
  */
 
 import { normalizeCode } from "./code.js";
+import type { AccountData } from "./discord-account.js";
 import {
+  APP_ID,
   GUILD_ID,
+  EPHEMERAL,
   WORLD_CHANNELS,
   cardEnd,
+  creditsMessage,
   downloadMessage,
   helpMessage,
   isTopic,
+  linkMessage,
   notice,
+  profileCard,
+  questsMessage,
   versionMessage,
   worldCard,
   worldPreview,
+  worldsMessage,
   wrongChannel,
   type Message,
 } from "./discord-ui.js";
@@ -45,10 +54,16 @@ export interface Deps {
   limit: (name: string, key: string, rules: [number, Window][]) => Promise<boolean>;
   /** Anahtar ilk kez görülüyorsa true (bir saat hatırlanır). */
   once: (key: string) => Promise<boolean>;
+  account: AccountData;
+  /** Yanıttan sonra sürecek iş. */
+  background: (work: Promise<void>) => void;
+  /** Ertelenen cevabı yazar; `token` etkileşimin kendi belirteci (15 dakika geçerli). */
+  finish: (token: string, message: Message) => Promise<void>;
 }
 
 interface Interaction {
   type: number;
+  token?: string;
   guild_id?: string;
   channel_id?: string;
   channel?: { parent_id?: string | null };
@@ -77,6 +92,9 @@ export function codeFrom(input: string): string | null {
   return normalizeCode(m ? m[1] : s);
 }
 
+/** Hesaba bakan komutlar; herkese açık cevap yalnız `/profil`de var. */
+const ACCOUNT_COMMANDS = ["link", "profile", "myworlds", "quests", "credits"];
+
 const reply = (data: Message) => ({ type: 4, data });
 /** Düğmenin bulunduğu mesajı değiştirir. */
 const replace = (data: Message) => ({ type: 7, data });
@@ -101,6 +119,20 @@ export async function handleDiscord(req: Request, deps: Deps): Promise<Response>
   const user = i.member?.user?.id;
   if (i.guild_id !== GUILD_ID || !user) return json(reply(notice(lang, "onlyHere")));
   try {
+    if (i.type === 2 && i.token && ACCOUNT_COMMANDS.includes(i.data?.name ?? "")) {
+      const token = i.token;
+      const open = i.data?.name === "profile" && optionOf(i, "public") === true;
+      deps.background(
+        accountCommand(i, lang, user, open, deps)
+          .catch((e) => {
+            console.error("discord", e instanceof Error ? e.message : e);
+            return notice(lang, "failed");
+          })
+          .then((m) => deps.finish(token, m))
+          .catch((e) => console.error("discord finish", e instanceof Error ? e.message : e)),
+      );
+      return json({ type: 5, data: { flags: open ? 0 : EPHEMERAL } });
+    }
     if (i.type === 2) return json(reply(await command(i, lang, user, deps)));
     if (i.type === 3) return json(await press(i, lang, user, deps));
   } catch (e) {
@@ -110,8 +142,51 @@ export async function handleDiscord(req: Request, deps: Deps): Promise<Response>
   return error("bad_request", 400);
 }
 
+const optionOf = (i: Interaction, name: string) => i.data?.options?.find((o) => o.name === name)?.value;
+
+/** Ertelenen cevabı Discord'a yazar. Belirteç adreste olduğu için hiçbir yere yazdırılmaz. */
+export async function finishReply(token: string, message: Message, http: typeof fetch = fetch): Promise<void> {
+  const res = await http(`https://discord.com/api/v10/webhooks/${APP_ID}/${encodeURIComponent(token)}/messages/@original`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    // Görünürlük "düşünüyor" cevabında belirlendi; düzenlemede yalnız biçim bayrağı gönderilir.
+    body: JSON.stringify({ ...message, flags: message.flags & ~EPHEMERAL }),
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => null);
+  if (!res?.ok) throw new Error(`reply ${res?.status ?? "network"}`);
+}
+
+async function accountCommand(i: Interaction, lang: Lang, user: string, open: boolean, deps: Deps): Promise<Message> {
+  if (!(await deps.limit("discord-account", user, LOOKUP_RULES))) return notice(lang, "tooMany");
+  const me = await deps.account.linked(user);
+  const name = i.data?.name;
+  if (name === "link") return linkMessage(lang, me, deps.origin);
+  if (!me) return linkMessage(lang, null, deps.origin);
+  switch (name) {
+    case "profile": {
+      const person = optionOf(i, "person");
+      const other = typeof person === "string" && person !== user;
+      const account = other ? await deps.account.linked(person) : me;
+      if (!account) return notice(lang, "otherNotLinked");
+      // Gizli profil yalnız sahibine, yalnız kendisi görecekse tam okunur.
+      const p = await deps.account.profile(account.handle, !other && !open);
+      if (p === "limited") return notice(lang, "tooMany");
+      if (p.kind === "private") return notice(lang, other ? "otherPrivate" : "ownPrivate");
+      if (p.kind !== "public") return notice(lang, "failed");
+      return profileCard(lang, open, { ...p, worlds: p.worlds.length }, deps.origin);
+    }
+    case "myworlds":
+      return worldsMessage(lang, await deps.account.worlds(me));
+    case "quests":
+      return questsMessage(lang, await deps.account.credits(me));
+    case "credits":
+      return creditsMessage(lang, await deps.account.credits(me));
+  }
+  return notice(lang, "failed");
+}
+
 async function command(i: Interaction, lang: Lang, user: string, deps: Deps): Promise<Message> {
-  const option = (name: string) => i.data?.options?.find((o) => o.name === name)?.value;
+  const option = (name: string) => optionOf(i, name);
   const open = option("public") === true;
   switch (i.data?.name) {
     case "download":

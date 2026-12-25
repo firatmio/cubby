@@ -1,29 +1,39 @@
 /**
  * Discord ve Google ile giriş (OAuth 2, `state` + PKCE). Anahtarlar Vercel'de: `DISCORD_CLIENT_ID`,
  * `DISCORD_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Anahtarı olmayan sağlayıcının
- * düğmesi görünmez. Dönüş adresi ikisinde de `<origin>/auth/callback`.
+ * düğmesi görünmez. Dönüş adresi hepsinde `<origin>/auth/callback`.
+ *
+ * `discord-bot` giriş değil: Discord sunucusuna bağlama (`/discord`), botun kendi uygulamasıyla
+ * (`DISCORD_BOT_CLIENT_SECRET`). Rol izni PKCE ile istenemiyor; orada `state` + çerez + gizli anahtar var.
  */
 
 import type { Kv } from "./account-api.js";
+import { APP_ID } from "./discord-ui.js";
 
 export type Provider = "discord" | "google";
 export const PROVIDERS: Provider[] = ["discord", "google"];
+export type Flow = Provider | "discord-bot";
 
-/** Girişin amacı: giriş/kayıt ya da açık hesaba yöntem ekleme. */
+/** Girişin amacı: giriş/kayıt, açık hesaba yöntem ekleme (`discord-bot` akışında: sunucuya bağlama). */
 export type Intent = "login" | "add";
 
 export interface OAuthState {
-  provider: Provider;
+  provider: Flow;
+  /** PKCE; `discord-bot` akışında boş. */
   verifier: string;
   intent: Intent;
   /** Girişten sonra dönülecek yer (`/link/KOD` ya da `/account`). */
   next: string | null;
+  /** `discord-bot`: bağlamayı başlatan Cubby hesabı. */
+  account?: string;
 }
 
 export interface Identity {
   subject: string;
   /** Hesap sayfasında görünen ad. */
   label: string;
+  /** Yalnız `discord-bot` akışında; saklanmaz. */
+  accessToken?: string;
 }
 
 const STATE_TTL = 10 * 60;
@@ -39,15 +49,16 @@ interface Config {
   identity: (u: Record<string, unknown>) => Identity | null;
 }
 
-function config(p: Provider): Config {
-  if (p === "discord") {
+function config(p: Flow): Config {
+  if (p !== "google") {
+    const bot = p === "discord-bot";
     return {
       authorize: "https://discord.com/oauth2/authorize",
       token: "https://discord.com/api/oauth2/token",
       user: "https://discord.com/api/users/@me",
-      scope: "identify",
-      id: process.env.DISCORD_CLIENT_ID,
-      secret: process.env.DISCORD_CLIENT_SECRET,
+      scope: bot ? "identify role_connections.write" : "identify",
+      id: bot ? APP_ID : process.env.DISCORD_CLIENT_ID,
+      secret: bot ? process.env.DISCORD_BOT_CLIENT_SECRET : process.env.DISCORD_CLIENT_SECRET,
       identity: (u) =>
         typeof u.id === "string"
           ? { subject: u.id, label: String(u.global_name || u.username || u.id).slice(0, 64) }
@@ -66,7 +77,7 @@ function config(p: Provider): Config {
   };
 }
 
-export const providerEnabled = (p: Provider) => {
+export const providerEnabled = (p: Flow) => {
   const c = config(p);
   return !!(c.id && c.secret);
 };
@@ -89,16 +100,18 @@ const stateKey = (state: string) => `oauth:${state}`;
 /** Sağlayıcının giriş sayfasının adresi ve tarayıcıya çerezle bağlanacak `state`. */
 export async function startOAuth(
   kv: Kv,
-  provider: Provider,
+  provider: Flow,
   origin: string,
   intent: Intent,
   next: string | null,
+  account?: string,
 ): Promise<{ url: string; state: string }> {
   const c = config(provider);
   if (!c.id || !c.secret) throw new Error(`${provider} is not configured`);
   const state = random(24);
-  const verifier = random(48);
-  const v: OAuthState = { provider, verifier, intent, next };
+  const bot = provider === "discord-bot";
+  const verifier = bot ? "" : random(48);
+  const v: OAuthState = { provider, verifier, intent, next, ...(account ? { account } : {}) };
   await kv.set(stateKey(state), v, { ex: STATE_TTL });
   const q = new URLSearchParams({
     response_type: "code",
@@ -106,9 +119,9 @@ export async function startOAuth(
     redirect_uri: origin + callbackPath,
     scope: c.scope,
     state,
-    code_challenge: await challenge(verifier),
-    code_challenge_method: "S256",
-    prompt: provider === "discord" ? "none" : "select_account",
+    ...(bot ? {} : { code_challenge: await challenge(verifier), code_challenge_method: "S256" }),
+    // Sunucuya bağlamada izin ekranı her seferinde görünür.
+    prompt: bot ? "consent" : provider === "discord" ? "none" : "select_account",
   });
   return { url: `${c.authorize}?${q}`, state };
 }
@@ -139,7 +152,7 @@ export async function finishOAuth(
       redirect_uri: origin + callbackPath,
       client_id: c.id,
       client_secret: c.secret,
-      code_verifier: s.verifier,
+      ...(s.verifier ? { code_verifier: s.verifier } : {}),
     }),
     signal: AbortSignal.timeout(8000),
   });
@@ -159,5 +172,6 @@ export async function finishOAuth(
     console.error(`oauth ${s.provider}: user ${userRes.status}`);
     return null;
   }
-  return c.identity((await userRes.json()) as Record<string, unknown>);
+  const id = c.identity((await userRes.json()) as Record<string, unknown>);
+  return id && s.provider === "discord-bot" ? { ...id, accessToken: token.access_token } : id;
 }

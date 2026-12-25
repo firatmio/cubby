@@ -3,7 +3,7 @@
  * `logins.ts`/`accounts.ts`'te; burada çerezler, Origin denetimi, hız sınırları ve yönlendirmeler var.
  *
  * Adresler (vercel.json): `/login`, `/login/again`, `/login/app`, `/signup`, `/account`, `/link/KOD`,
- * `/auth/<sağlayıcı>[/add]`, `/auth/callback`, `/errors[/<id>]` (yalnız kurucu). Rewrite hedefinde sorgu varsa gelen sorgu düşer; bu
+ * `/auth/<sağlayıcı>[/add]`, `/auth/callback`, `/discord[/start]`, `/errors[/<id>]` (yalnız kurucu). Rewrite hedefinde sorgu varsa gelen sorgu düşer; bu
  * yüzden sayfalar sorgu değil yol ve çerezle çalışır (dönüşte gelen `code`/`state` için `/auth/callback`
  * sorgusuz rewrite edilir).
  */
@@ -27,6 +27,8 @@ import { accountById, deleteAccount, listDevices, removeDevice, updateProfile, t
 import { normalizeCode } from "./code.js";
 import { restorableByLogin, restoreAccount } from "./trash.js";
 import { db, type Db } from "./db.js";
+import { linkedDiscord, pushRole, shareDiscord, unshareDiscord } from "./discord-account.js";
+import { discordPage } from "./discord-page.js";
 import { checkEmailCode, issueEmailCode, normalizeEmail } from "./email-code.js";
 import { errorPage, errorsPage } from "./errors-page.js";
 import { groupDetail, isFounder, listGroups, parseFilter, setResolved, versionsSeen } from "./errors.js";
@@ -36,6 +38,7 @@ import { cleanDisplay, normalizeHandle, parseAvatar } from "./handle.js";
 import { html, json, newNonce, originOf } from "./http.js";
 import { langOf, type Lang } from "./i18n.js";
 import {
+  addLogin,
   createSession,
   deleteSession,
   loginsOf,
@@ -49,7 +52,7 @@ import {
   type Session,
 } from "./logins.js";
 import { codeMail, emailLoginAvailable, mailConfigured, sendMail } from "./mail.js";
-import { finishOAuth, isProvider, PROVIDERS, providerEnabled, startOAuth, takeState, type Intent } from "./oauth.js";
+import { finishOAuth, isProvider, PROVIDERS, providerEnabled, startOAuth, takeState, type Intent, type OAuthState } from "./oauth.js";
 import { burnPasswordTime, hashPassword, passwordProblem, verifyPassword } from "./password.js";
 import { forgetProfile, loadProfile } from "./profile-cache.js";
 import {
@@ -375,6 +378,30 @@ export async function webGet(req: Request, op: string | null): Promise<Response>
       return view.state === "login" ? withCookies(res, [setCookie(NEXT, `/link/${code}`, 900)]) : res;
     }
 
+    case "discord": {
+      const flash = c.jar[FLASH] ?? "";
+      const res = html(
+        discordPage({
+          lang: c.lang,
+          origin: c.origin,
+          me: c.me,
+          linked: c.me ? await linkedDiscord(c.d, c.me.id) : null,
+          enabled: providerEnabled("discord-bot"),
+          flash,
+        }),
+      );
+      return flash ? withCookies(res, [clearCookie(FLASH)]) : res;
+    }
+
+    case "discordstart": {
+      if (!providerEnabled("discord-bot")) return redirect("/discord");
+      // Başka siteden açılan bağlantı bağlamayı başlatamaz: önce ne görüneceğini söyleyen sayfa.
+      if ((req.headers.get("sec-fetch-site") ?? "same-origin") !== "same-origin") return redirect("/discord");
+      if (!c.me) return redirect("/login", [setCookie(NEXT, "/discord", 1800)]);
+      const { url: to, state } = await startOAuth(c.kv, "discord-bot", c.origin, "add", "/discord", c.me.id);
+      return redirect(to, [setCookie(OSTATE, state, 600)]);
+    }
+
     case "oauth": {
       const p = url.searchParams.get("p");
       if (!isProvider(p) || !providerEnabled(p)) return redirect("/login");
@@ -393,10 +420,23 @@ async function oauthCallback(c: Ctx, url: URL): Promise<Response> {
   // State tarayıcıya çerezle bağlı: başkasının başlattığı giriş bu tarayıcıda tamamlanamaz.
   const s = state && c.jar[OSTATE] === state ? await takeState(c.kv, state) : null;
   const clear = [clearCookie(OSTATE)];
+  if (s?.provider === "discord-bot") return withCookies(await linkDiscord(c, s, code), clear);
   if (!s || !code) return withCookies(html(loginPage(loginOptions(c, { error: "oauth_failed" })), 400), clear);
   const id = await finishOAuth(s, code, c.origin).catch(() => null);
   if (!id) return withCookies(html(loginPage(loginOptions(c, { error: "oauth_failed" })), 502), clear);
   return withCookies(await proven(c, { kind: s.provider, subject: id.subject, label: id.label }, s.intent), clear);
+}
+
+/** Discord sunucusuna bağlama dönüşü: bağlamayı başlatan hesap hâlâ açık olmalı. */
+async function linkDiscord(c: Ctx, s: OAuthState, code: string | null): Promise<Response> {
+  const back = (flash: string) => redirect("/discord", [setCookie(FLASH, flash, 60)]);
+  if (!code) return back("denied");
+  if (!c.me || c.me.id !== s.account) return back("oauth_failed");
+  const id = await finishOAuth(s, code, c.origin).catch(() => null);
+  if (!id) return back("oauth_failed");
+  if ((await addLogin(c.d, c.me.id, "discord", id.subject, id.label)) !== "ok") return back("taken");
+  await shareDiscord(c.d, c.me.id, id.subject);
+  return back(id.accessToken && (await pushRole(id.accessToken, c.me.handle)) ? "linked" : "norole");
 }
 
 // --- POST ---
@@ -581,6 +621,10 @@ export async function webPost(req: Request, op: string): Promise<Response> {
       const r = await setPassword(c.d, c.me.id, await hashPassword(password));
       return flashTo(r === "ok" ? "saved" : "error:no_email");
     }
+
+    case "discord.off":
+      await unshareDiscord(c.d, c.me.id);
+      return redirect("/discord", [setCookie(FLASH, "off", 60)]);
 
     case "login.remove": {
       const fresh = needsFresh(c);
