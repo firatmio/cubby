@@ -28,6 +28,7 @@ import { hideSplash } from "./shell/splash";
 import { loadCatalog } from "./store/catalogStore";
 import { bootProfile } from "./store/profileStore";
 import { useAppStore, useSelected, useSelectedJoined } from "./store/appStore";
+import { ContextMenuHost } from "./ui/ContextMenu";
 import { Dialog } from "./ui/Dialog";
 import { Progress } from "./ui/Progress";
 import styles from "./App.module.css";
@@ -111,6 +112,7 @@ export default function App() {
   return (
     // Animasyonlar kapalıysa (Windows ayarı) Motion transform'ları kendisi kapatır, yalnız belirme kalır.
     <MotionConfig reducedMotion={motionLevel === "off" ? "always" : "never"}>
+      <ContextMenuHost />
       <div className={styles.app}>
         <Backdrops image={image} color={accent} cover={inSetup || page === "play"} />
         {!inSetup && <Sidebar />}

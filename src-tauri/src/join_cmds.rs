@@ -391,6 +391,12 @@ pub fn clipboard_invite_code() -> Option<String> {
     short_invite::find_in_text(&text)
 }
 
+/// Sağ tık menüsündeki Yapıştır: panodaki yazı. Yalnız oyuncu o düğmeye basınca çağrılır.
+#[tauri::command]
+pub fn clipboard_text() -> Option<String> {
+    arboard::Clipboard::new().ok()?.get_text().ok()
+}
+
 /// Kısa kod, web linki, uzun kod ya da `cubby://` linki → davet.
 async fn invite_from(app: &AppHandle, input: &str) -> AppResult<Invite> {
     match short_invite::normalize(input) {

@@ -23,10 +23,12 @@ import { useSidebar } from "../store/sidebarStore";
 import { Avatar } from "../ui/Avatar";
 import { nameStyle } from "../ui/Cosmetic";
 import { StatusDot } from "../ui/Badge";
+import { useContextMenu, type MenuItem } from "../ui/menuStore";
 import { CubbyLogo } from "../ui/CubbyLogo";
 import { LoaderLogo } from "../ui/LoaderLogo";
 import { useScrollFade } from "../ui/useScrollFade";
 import { dragWindow } from "./TitleBar";
+import { joinedMenu, worldMenu } from "./worldMenu";
 import styles from "./Sidebar.module.css";
 
 function NavItem({ page, icon: Icon, label, badge }: { page: Page; icon: LucideIcon; label: string; badge?: number }) {
@@ -56,6 +58,7 @@ function Row({
   status,
   friend,
   label,
+  menu,
 }: {
   id: string;
   name: string;
@@ -64,15 +67,33 @@ function Row({
   status: "running" | "starting" | "stopping" | "crashed" | null;
   friend?: boolean;
   label?: string;
+  /** Sağ tık menüsü; açılırken kurulur (o anki duruma göre). */
+  menu: () => MenuItem[][];
 }) {
   const active = useAppStore((s) => s.selectedId === id && s.page === "play");
   const selected = useAppStore((s) => s.selectedId === id);
   const select = useAppStore((s) => s.select);
   const setPage = useAppStore((s) => s.setPage);
+  const menuOpen = useContextMenu((s) => s.menu?.owner === id);
   return (
     <button
       type="button"
       className={styles.world}
+      data-menu={menuOpen || undefined}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        // Klavyeden (Shift+F10, menü tuşu) açılınca imleç yok: satırın yanında açılır.
+        const r = e.currentTarget.getBoundingClientRect();
+        const mouse = e.button === 2;
+        useContextMenu.getState().open({
+          x: mouse ? e.clientX : r.left + 24,
+          y: mouse ? e.clientY : r.bottom,
+          owner: id,
+          label: name,
+          header: { thumb, title: name, sub },
+          groups: menu(),
+        });
+      }}
       aria-current={active ? "page" : undefined}
       data-selected={selected || undefined}
       aria-label={label}
@@ -117,6 +138,7 @@ function WorldRow({ instance }: { instance: Instance }) {
       id={instance.id}
       name={instance.name}
       sub={sub}
+      menu={() => worldMenu(instance)}
       status={status === "stopped" ? null : status}
       thumb={
         instance.cover ? (
@@ -140,6 +162,7 @@ function JoinedRow({ view }: { view: JoinedView }) {
       sub={online ? t.sidebar.reachable : t.sidebar.unreachable}
       status={online ? "running" : null}
       friend
+      menu={() => joinedMenu(view)}
       thumb={
         view.world.cover ? (
           <img src={mediaUrl(`joinedthumb/${view.world.id}`, view.world.cover.version)} alt="" className={styles.cover} draggable={false} />
@@ -211,7 +234,8 @@ export function Sidebar() {
     const r = el.getBoundingClientRect();
     setTip({ text: el.dataset.tip ?? "", top: r.top + r.height / 2 });
   };
-  useEffect(() => setTip(null), [mini]);
+  const menuOpen = useContextMenu((s) => s.menu !== null);
+  useEffect(() => setTip(null), [mini, menuOpen]);
   const toggleLabel = `${mini ? t.sidebar.expand : t.sidebar.collapse} (Ctrl+B)`;
 
   // Açılışta döngünün son aldığı liste (döngü sonra `friends://changed` ile günceller).
@@ -287,6 +311,7 @@ export function Sidebar() {
       </div>
 
       {tip &&
+        !menuOpen &&
         createPortal(
           <div className={styles.tip} style={{ top: tip.top }} role="tooltip">
             {tip.text}

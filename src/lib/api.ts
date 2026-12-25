@@ -1045,6 +1045,8 @@ export const api = {
   /** Güncellemeden sonraki ilk açılışta bir kez. */
   updateWhatsNew: () => invoke<WhatsNew | null>("update_whats_new"),
   /** Panoda davet kodu ya da linki varsa yalnız kod (panonun kendisi gelmez). */
+  /** Panodaki yazı; yalnız sağ tık menüsünde Yapıştır'a basılınca okunur. */
+  clipboardText: () => invoke<string | null>("clipboard_text"),
   clipboardInviteCode: () => invoke<string | null>("clipboard_invite_code"),
   /** `trust`: oyuncunun onayladığı, arkadaşın bilgisayarından gelecek modların sha1'leri. */
   joinWorld: (code: string, force: boolean, installRecommended: boolean, trust: string[]) =>

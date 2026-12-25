@@ -7,9 +7,10 @@ import { listen } from "../../lib/events";
 import { useServerStatus } from "../../store/appStore";
 import { getT, useT } from "../../i18n";
 import { isModded, kindLabel } from "../../lib/format";
+import { joinedMain } from "../../lib/joinedMain";
 import { launchNotice } from "../../lib/launchNotice";
 import { rise, stagger } from "../../lib/motion";
-import { useAppStore } from "../../store/appStore";
+import { joinKey, useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { ToolButton } from "../../ui/ToolButton";
@@ -176,8 +177,26 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
       setMessage({ tone: "info", text: st.opening });
     });
   const closeMine = () => sh?.local && run("close", () => api.stopServer(sh.local!));
-  const invited = !!sh?.member && !sh.local;
-  const canOpen = !!sh?.member && !!sh.local && !sh.openBy && !sh.waitingFor && !view.status.running;
+  const main = joinedMain(view, local.status);
+  const refresh = () => run("refresh", async () => upsertJoined(await api.refreshJoined(id)));
+  const readd = () =>
+    run("readd", async () => {
+      await api.readdServerEntry(id, false);
+      setMessage({ tone: "info", text: t.joined.readded });
+    });
+
+  // Kenar çubuğunun menüsünden istenen eylem.
+  const request = useAppStore((s) => s.worldRequest);
+  useEffect(() => {
+    const action = useAppStore.getState().takeWorldRequest(joinKey(id), ["play", "refresh", "readd", "remove"]);
+    if (!action || busy) return;
+    if (action === "refresh") void refresh();
+    else if (action === "readd") void readd();
+    else if (action === "remove") setConfirmRemove(true);
+    else if (main === "download") setAskDownload(true);
+    else if (main === "open") void openMine();
+    else if (main === "play") void play();
+  }, [request, id]);
 
   const game = useGameNotice();
   const shown: GameNotice | null =
@@ -219,7 +238,7 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
           {t.joined.modsChanged}
         </Button>
       )}
-      {invited ? (
+      {main === "download" ? (
         <Button
           variant="primary"
           size="lg"
@@ -230,11 +249,11 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
         >
           {progress !== null ? st.progress(progress) : st.download}
         </Button>
-      ) : sh?.waitingFor && !view.status.running ? (
+      ) : main === "wait" ? (
         <Button variant="secondary" size="lg" icon={Hourglass} disabled className={bar.power}>
-          {st.waitShort(sh.waitingFor)}
+          {st.waitShort(sh?.waitingFor ?? "")}
         </Button>
-      ) : canOpen && !localActive ? (
+      ) : main === "open" ? (
         <Button
           variant="primary"
           size="lg"
@@ -261,19 +280,14 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
             <ToolButton
               icon={RefreshCw}
               disabled={busy !== null}
-              onClick={() => run("refresh", async () => upsertJoined(await api.refreshJoined(id)))}
+              onClick={refresh}
             >
               {t.joined.refresh}
             </ToolButton>
             <ToolButton
               icon={ListPlus}
               disabled={busy !== null}
-              onClick={() =>
-                run("readd", async () => {
-                  await api.readdServerEntry(id, false);
-                  setMessage({ tone: "info", text: t.joined.readded });
-                })
-              }
+              onClick={readd}
             >
               {t.joined.readd}
             </ToolButton>

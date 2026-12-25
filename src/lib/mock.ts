@@ -1106,6 +1106,7 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
       return typeof localStorage !== "undefined" && localStorage.getItem("mockWhatsNew")
         ? { version: "0.2.0-beta.1", notes: "- Davet artık 6 karakterlik kodla\n- Oyna sayfasında yeni kartlar" }
         : null;
+    case "clipboard_text":
     case "clipboard_invite_code":
       // localStorage.mockClipboard = "K7M2QX": panoda kod varmış gibi.
       return (typeof localStorage !== "undefined" && localStorage.getItem("mockClipboard")) || null;

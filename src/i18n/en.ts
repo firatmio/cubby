@@ -1308,6 +1308,18 @@ const en: Dict = {
     },
   },
 
+  contextMenu: {
+    textLabel: "Text menu",
+    cut: "Cut",
+    copy: "Copy",
+    paste: "Paste",
+    selectAll: "Select all",
+    copyInvite: "Copy invite code",
+    openFolder: "Open world folder",
+    deleteWorld: "Delete world…",
+    readd: "Add to server list",
+    removeJoined: "Remove from my list…",
+  },
   sidebar: {
     label: "Navigation",
     settings: "Settings",

@@ -1314,6 +1314,18 @@ const tr = {
     },
   },
 
+  contextMenu: {
+    textLabel: "Yazı menüsü",
+    cut: "Kes",
+    copy: "Kopyala",
+    paste: "Yapıştır",
+    selectAll: "Tümünü seç",
+    copyInvite: "Davet kodunu kopyala",
+    openFolder: "Dünya klasörünü aç",
+    deleteWorld: "Dünyayı sil…",
+    readd: "Sunucu listesine ekle",
+    removeJoined: "Listemden kaldır…",
+  },
   sidebar: {
     label: "Gezinme",
     settings: "Ayarlar",

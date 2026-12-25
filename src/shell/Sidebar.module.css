@@ -72,7 +72,8 @@
 
 .item:hover,
 .world:hover,
-.profile:hover {
+.profile:hover,
+.world[data-menu] {
   background: var(--hover);
   color: var(--text);
 }

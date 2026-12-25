@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Hourglass, ImageIcon, LogIn, Play, Send, Settings2, Square, User, Users } from "lucide-react";
 import { api, errorMessage, type Instance } from "../../lib/api";
 import { useT } from "../../i18n";
 import { launchNotice } from "../../lib/launchNotice";
+import { canSolo, loadStartMode, saveStartMode, type StartMode } from "../../lib/startMode";
 import { useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { ToolButton } from "../../ui/ToolButton";
@@ -13,32 +14,6 @@ import { useGameNotice, type GameNotice } from "./useGameNotice";
 import { useServerControl } from "./useServerControl";
 import { useSharedView } from "../players/SharedCard";
 import styles from "./ActionBar.module.css";
-
-type StartMode = "start" | "join" | "solo";
-
-/** Tek başına oynanabilir mi: eklentiler (Paper) yalnız sunucuda çalışır, ortak dünyanın kirası var. */
-export const canSolo = (i: Instance) => i.loader !== "paper" && !i.shared;
-
-/** Dünya başına son seçilen başlatma şekli; yoksa "Yalnız ben" dünyalarda tek başına, ötekilerde
- *  "Başlat ve katıl". */
-function loadMode(instance: Instance): StartMode {
-  const fallback: StartMode = instance.solo && canSolo(instance) ? "solo" : "join";
-  try {
-    const v = localStorage.getItem(`startMode:${instance.id}`);
-    if (v === "solo") return canSolo(instance) ? "solo" : "join";
-    return v === "start" || v === "join" ? v : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveMode(id: string, mode: StartMode) {
-  try {
-    localStorage.setItem(`startMode:${id}`, mode);
-  } catch {
-    // Kaydedilemezse yalnız bu oturumda hatırlanır.
-  }
-}
 
 /** Sağ alt: üstte ana eylem (Başlat/Durdur), altında ikincil yuvarlak butonlar. Dar kalsın ki
  *  soldaki bilgi kartları sıkışmasın. */
@@ -56,7 +31,7 @@ export function ActionBar({ instance, toolbar }: { instance: Instance; toolbar: 
   const setLaunchResult = useAppStore((s) => s.setLaunchResult);
   const control = useServerControl(instance);
   const { status, active } = control;
-  const [mode, setMode] = useState<StartMode>(() => loadMode(instance));
+  const [mode, setMode] = useState<StartMode>(() => loadStartMode(instance));
   const [solo, setSolo] = useState(false);
   const playSolo = async () => {
     setSolo(true);
@@ -89,6 +64,28 @@ export function ActionBar({ instance, toolbar }: { instance: Instance; toolbar: 
       setJoining(false);
     }
   };
+  const runMode = (m: StartMode) => {
+    setMode(m);
+    saveStartMode(instance.id, m);
+    if (m === "solo") void playSolo();
+    else void control.start(m === "join");
+  };
+
+  // Kenar çubuğunun menüsünden istenen eylem. Ortak dünyada önce kimde açık olduğu öğrenilir.
+  const request = useAppStore((s) => s.worldRequest);
+  const sharedReady = !instance.shared || shared !== null;
+  useEffect(() => {
+    if (!sharedReady) return;
+    const action = useAppStore.getState().takeWorldRequest(instance.id, ["start", "join", "solo", "stop"]);
+    if (!action) return;
+    if (action === "stop") void control.stop();
+    else if (elsewhere) void joinElsewhere();
+    else if (!waiting && !active) {
+      if (instance.shared) void control.start(mode !== "start");
+      else runMode(action as StartMode);
+    }
+  }, [request, sharedReady]);
+
   const notice = launch ? launchNotice(launch, instance.name, (r) => setLaunchResult(instance.id, r)) : null;
   // Öncelik: başlatma hatası → oyun (ilerleme/çökme) → Launcher ipucu.
   const shown: GameNotice | null = control.error
@@ -127,12 +124,7 @@ export function ActionBar({ instance, toolbar }: { instance: Instance; toolbar: 
           value={mode}
           loading={control.starting || solo}
           className={styles.power}
-          onRun={(m) => {
-            setMode(m);
-            saveMode(instance.id, m);
-            if (m === "solo") void playSolo();
-            else void control.start(m === "join");
-          }}
+          onRun={runMode}
         />
       )}
       {toolbar &&

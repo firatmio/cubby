@@ -25,6 +25,7 @@
         "shadow": true,
         "center": true,
         "visible": false,
+        "generalAutofillEnabled": false,
         "backgroundColor": "#202020"
       }
     ],

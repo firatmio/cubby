@@ -43,6 +43,10 @@ export type DiscoverTab = ContentKind;
 
 /** Dünya sayfasının bölümleri (eski paneller); `world` Dünya ayarlarının sekmeleridir. */
 export type SheetName = "cover" | "players" | "world" | "connection";
+/** Kenar çubuğunun menüsünden istenen, dünyanın kendi ekranındaki düğmesiyle yapılan eylem. */
+export type WorldAction = "start" | "join" | "solo" | "stop" | "delete" | "play" | "refresh" | "readd" | "remove";
+/** İstek bu süre içinde yapılamadıysa (ör. bağlantı bekledi) unutulur; sonradan kendiliğinden başlamasın. */
+const REQUEST_TTL_MS = 8000;
 /** Dünya ayarlarının sekmeleri (dünya sayfasının menüsünde). */
 export type WorldTab = "general" | "performance" | "access" | "properties" | "java" | "console" | "files";
 
@@ -95,6 +99,12 @@ interface AppStore {
   openWorldPerformance: () => void;
   updateDialog: boolean;
   openUpdate: (open: boolean) => void;
+
+  worldRequest: { id: string; action: WorldAction; at: number } | null;
+  /** Dünyayı açar ve eylemi oradaki ekrana bırakır (onay, hata ve ilerleme orada). */
+  requestWorld: (id: string, action: WorldAction) => void;
+  /** Bu dünyanın bekleyen isteğini bir kez verir. */
+  takeWorldRequest: (id: string, actions: WorldAction[]) => WorldAction | null;
 
   sheet: SheetName | null;
   openSheet: (sheet: SheetName | null) => void;
@@ -212,6 +222,21 @@ export const useAppStore = create<AppStore>((set, get) => {
     openWorldPerformance: () => set({ worldTab: "performance", sheet: "world" }),
     updateDialog: false,
     openUpdate: (updateDialog) => set({ updateDialog }),
+
+    worldRequest: null,
+    requestWorld: (id, action) =>
+      set({
+        selectedId: id,
+        page: "play",
+        ...(action === "delete" ? { sheet: "world" as const, worldTab: "general" as const } : { sheet: null }),
+        worldRequest: { id, action, at: Date.now() },
+      }),
+    takeWorldRequest: (id, actions) => {
+      const r = get().worldRequest;
+      if (!r || r.id !== id || !actions.includes(r.action)) return null;
+      set({ worldRequest: null });
+      return Date.now() - r.at < REQUEST_TTL_MS ? r.action : null;
+    },
 
     sheet: null,
     openSheet: (sheet) => set({ sheet }),

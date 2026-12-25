@@ -25,7 +25,7 @@ export function HomeScreen() {
     const onKey = (e: KeyboardEvent) => {
       const st = useAppStore.getState();
       const typing = (e.target as HTMLElement).closest("input, textarea");
-      if (st.sheet || typing || st.page !== "play") return;
+      if (st.sheet || typing || st.page !== "play" || document.querySelector('[aria-modal="true"]')) return;
       if (e.key === "ArrowDown") st.selectStep(1);
       if (e.key === "ArrowUp") st.selectStep(-1);
     };

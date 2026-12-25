@@ -110,6 +110,10 @@ export function WorldSettingsSheet() {
   const [savedWhileRunning, setSavedWhileRunning] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const request = useAppStore((s) => s.worldRequest);
+  useEffect(() => {
+    if (open && id && useAppStore.getState().takeWorldRequest(id, ["delete"])) setConfirmDelete(true);
+  }, [request, open, id]);
 
   const load = useCallback(() => {
     if (!id || !instance) return;

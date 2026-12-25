@@ -457,6 +457,7 @@ pub fn run() {
             join_cmds::server_entry_exists,
             join_cmds::refresh_joined,
             join_cmds::take_pending_invite,
+            join_cmds::clipboard_text,
             join_cmds::clipboard_invite_code,
             perf::perf_status,
             perf::pregen_start,
