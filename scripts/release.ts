@@ -6,6 +6,7 @@
  * 3. Eşlikçi modu derleyip uygulamaya gömer (`build:companion`, Java 25+), NSIS kurulumunu derler ve güncelleme imzasını üretir (anahtar repo dışında,
  *    %USERPROFILE%\.cubby\updater.key; bkz. docs/YAYIN.md).
  * 4. Commit + `v<sürüm>` etiketi, push, GitHub Releases'a yükleme (`--beta` → pre-release).
+ * 5. Discord'da #sürümler kanalında duyurur (scripts/discord.ts); olmazsa yayın yine geçerlidir.
  *
  * Derleme başarısız olursa sürüm değişiklikleri geri alınır; hiçbir şey push edilmez.
  * `--dry`: yalnız derler, commit/push/yükleme yapmaz.
@@ -15,6 +16,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { announce } from "./discord";
 
 const ROOT = join(import.meta.dir, "..");
 const KEY_DIR = join(homedir(), ".cubby");
@@ -169,3 +171,6 @@ run("gh", [
 ]);
 
 console.log(`\n✓ Cubby ${version} yayında${beta ? " (deneme kanalı)" : ""}. Kurulu uygulamalar birkaç dakika içinde görür.`);
+
+const failed = await announce(version, notes);
+console.log(failed ? `! Discord duyurusu gitmedi: ${failed}\n  Yeniden: bun scripts/discord.ts ${tag}` : "✓ Discord'da duyuruldu.");

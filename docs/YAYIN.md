@@ -47,6 +47,9 @@ Komut sırasıyla:
 3. Derler ve imzalar. Microsoft girişi kapalıdır (plan A).
 4. `chore: <sürüm> sürümü` commit'ini atar, `v<sürüm>` etiketini koyar ve push eder.
 5. Kurulum dosyasını ve imzasını GitHub Releases'a yükler.
+6. Yenilikleri Discord'da `#sürümler` kanalına gönderir (`scripts/discord.ts`). Webhook adresi gizlidir ve
+   repo dışındadır (`%USERPROFILE%\.cubby\discord-webhook`). Gitmezse yayın yine geçerlidir; yeniden:
+   `bun scripts/discord.ts v<sürüm>`.
 
 Uç 5 dakika önbelleklidir; kurulu uygulamalar açılıştan 20 sn sonra ve 6 saatte bir bakar.
 
