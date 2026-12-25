@@ -12,6 +12,8 @@ export interface LatestRelease {
   /** Bayt. */
   size: number;
   prerelease: boolean;
+  /** Sürüm notları; Redis'teki eski kayıtlarda olmayabilir. */
+  notes?: string;
 }
 
 const CACHE_KEY = "release:latest";
@@ -28,7 +30,7 @@ export function latestFrom(releases: GhRelease[]): LatestRelease | null {
   const r = latestInstallerRelease(releases);
   const exe = r && installerAssets(r)?.exe;
   if (!r || !exe) return null;
-  return { version: r.tag_name.replace(/^v/i, ""), url: exe.browser_download_url, size: exe.size ?? 0, prerelease: r.prerelease };
+  return { version: r.tag_name.replace(/^v/i, ""), url: exe.browser_download_url, size: exe.size ?? 0, prerelease: r.prerelease, notes: r.body ?? "" };
 }
 
 export async function latestRelease(): Promise<LatestRelease | null> {

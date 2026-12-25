@@ -72,6 +72,14 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
         ],
       },
       {
+        title: "Discord botu",
+        text: "Cubby'nin Discord sunucusundaki bot mesajlarını okuyamaz; yalnız komut yazdığında ya da düğmesine bastığında çalışır.",
+        items: [
+          "Kötüye kullanımı önlemek için Discord kullanıcı kimliğin istek sınırlarında en çok bir gün tutulur. Cubby hesabınla eşleştirilmez.",
+          "/dünya ile paylaştığın kartta dünyanın adı, kapağı, sürümü, davet kodu ve o an kaç kişinin oynadığı görünür. Kartı istediğinde kaldırabilirsin; Discord kapağın bir kopyasını bir süre daha tutabilir.",
+        ],
+      },
+      {
         title: "Hata raporları",
         text: "Cubby bir kez sorar; izin vermezsen hiçbir rapor gönderilmez. İzin verirsen Cubby, oyun ya da sunucu çöktüğünde ve uygulamada bir hata olduğunda şunlar gönderilir:",
         items: [
@@ -135,6 +143,14 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
           "Email sign-in codes last 10 minutes; pairing and linking codes last 10 minutes.",
           "To prevent abuse, your IP address and the email you tried to sign in with are kept in rate limits for at most a day.",
           "When you ask for a \"Sign in with the Cubby app\" code on the web, your browser's name (e.g. Chrome · Windows) and an approximate location guessed from your IP address (city, region, country) are kept with the code for at most 10 minutes. They're only shown to you when you approve the code in the app, so you can refuse if the place doesn't look like yours. Your IP address itself isn't stored.",
+        ],
+      },
+      {
+        title: "Discord bot",
+        text: "The bot in Cubby's Discord server can't read your messages; it only runs when you use a command or press one of its buttons.",
+        items: [
+          "To prevent abuse, your Discord user ID is kept in rate limits for at most a day. It isn't linked to your Cubby account.",
+          "The card you share with /world shows your world's name, cover, version, invite code and how many people are playing at that moment. You can remove the card whenever you like; Discord may keep a copy of the cover for a while.",
         ],
       },
       {

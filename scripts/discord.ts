@@ -9,26 +9,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { shortNotes } from "../web/lib/notes.js";
 
 const ROOT = join(import.meta.dir, "..");
 const REPO = "firatmio/cubby";
 const GREEN = 0x6cc04a;
 const IS_COMPONENTS_V2 = 1 << 15;
 
-/** Tek paragraf yazılmış notları cümle cümle maddeler; satırlara bölünmüş notlara dokunmaz. */
-export function bullets(notes: string): string {
-  const text = notes.trim();
-  if (text.includes("\n")) return text;
-  return text
-    .split(/(?<=[.!])\s+(?=\p{Lu})/u)
-    .map((s) => `- ${s}`)
-    .join("\n");
-}
-
 export function announcement(version: string, notes: string, image: string) {
-  const list = bullets(notes);
-  // Discord bir mesajda en çok 4000 karakter alıyor; uzunsa tam satırdan kesilir, devamı "Tüm yenilikler"de.
-  const body = list.length <= 3000 ? list : `${list.slice(0, list.lastIndexOf("\n", 3000))}\n- …`;
   const text = (content: string) => ({ type: 10, content });
   const link = (label: string, url: string) => ({ type: 2, style: 5, label, url });
   return {
@@ -42,7 +30,7 @@ export function announcement(version: string, notes: string, image: string) {
         components: [
           { type: 12, items: [{ media: { url: `attachment://${image}` }, description: "Cubby" }] },
           text(`# Cubby ${version}`),
-          text(`### Yenilikler\n${body}`),
+          text(`### Yenilikler\n${shortNotes(notes)}`),
           { type: 14, divider: true, spacing: 1 },
           text(
             "Cubby kuruluysa güncelleme kendiliğinden gelir.\n-# A new version of Cubby is out. If you already have it, it updates itself.",

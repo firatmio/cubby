@@ -41,10 +41,13 @@ export function techOf(record: InviteRecord): string {
     : `${loader}${record.loaderVersion ? ` ${record.loaderVersion}` : ""} · Minecraft ${record.mc}`;
 }
 
-/** Kod geçerli biçimde olmalı (`normalizeCode`); davet yoksa null. */
+/**
+ * Kod geçerli biçimde olmalı (`normalizeCode`); davet yoksa null. `profile: false`: davet edenin profiline
+ * bakılmaz, hesap veritabanı beklenmez (Discord botu).
+ */
 export async function loadPreview(
   code: string,
-  deps: { kv?: Getter; db?: Db } = {},
+  deps: { kv?: Getter; db?: Db; profile?: boolean } = {},
 ): Promise<InvitePreview | null> {
   const kv = deps.kv ?? redis();
   const [record, status, shared] = await Promise.all([
@@ -53,7 +56,7 @@ export async function loadPreview(
     kv.get<SharedState>(sharedKey(code)),
   ]);
   if (!record) return null;
-  const owner = record.account ? await accountById(deps.db ?? defaultDb(), record.account).catch(() => null) : null;
+  const owner = record.account && deps.profile !== false ? await accountById(deps.db ?? defaultDb(), record.account).catch(() => null) : null;
   const hostProfile = owner?.profilePublic
     ? { handle: owner.handle, name: owner.displayName, avatar: avatarUrl(owner) }
     : null;

@@ -218,3 +218,16 @@ age -d -i "$USERPROFILE/.cubby/backup.key" x.dump.age \
 docker exec cubby-restore psql -U postgres -c "\dt"
 docker stop cubby-restore
 ```
+
+## Discord botu
+
+Komutlar (`/indir`, `/sürüm`, `/yardım`, `/dünya`) sitede çalışır: `web/lib/discord.ts` istekleri karşılar,
+metinler ve kartlar `web/lib/discord-ui.ts`'tedir. Metin değişikliği site yayınıyla gelir. Komutun adı,
+açıklaması ya da seçeneği değişirse yayından sonra bir kez kaydedilir:
+
+```powershell
+bun scripts/discord-commands.ts
+```
+
+Bot anahtarı gizlidir (`%USERPROFILE%\.cubby\discord-bot-token`); siteye konmaz. `/dünya`'nın çalıştığı kanallar
+ve yardım kanalı `discord-ui.ts`'te kimlikleriyle yazılıdır; kanal silinip yeniden açılırsa güncellenir.

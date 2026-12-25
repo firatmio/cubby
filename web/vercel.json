@@ -34,6 +34,10 @@
       "destination": "/api/account?op=avatar&id=:id&v=:v"
     },
     {
+      "source": "/api/discord",
+      "destination": "/api/peek?discord=1"
+    },
+    {
       "source": "/api/report",
       "destination": "/api/page?report=1"
     },
