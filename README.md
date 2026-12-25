@@ -14,7 +14,7 @@ No port forwarding, no rented server, no terminal.
 [![License](https://img.shields.io/badge/license-GPL--3.0-2b2b2b?style=flat-square)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A5-db61a2?style=flat-square)](https://github.com/sponsors/firatmio)
 
-**[Download for Windows](https://cubby.quacomes.com/download)** · [Website](https://cubby.quacomes.com) · [Join with a code](https://cubby.quacomes.com/#join) · [Türkçe](README.tr.md)
+**[Download for Windows](https://cubby.quacomes.com/download)** · [Website](https://cubby.quacomes.com) · [Join with a code](https://cubby.quacomes.com/#join) · [Discord](https://discord.gg/ghRw8YHwfH) · [Türkçe](README.tr.md)
 
 <br>
 
@@ -228,7 +228,7 @@ Everything built so far is in [docs/MILESTONES.md](docs/MILESTONES.md). Next up:
 - Open to internet, with a way that works on every network (removed from the app for now)
 - More launcher bridges and more achievements
 
-Found a bug or have an idea? [Open an issue](https://github.com/firatmio/cubby/issues/new/choose).
+Found a bug, have an idea or need a hand? Come to our [Discord server](https://discord.gg/ghRw8YHwfH) or [open an issue](https://github.com/firatmio/cubby/issues/new/choose).
 
 ## Support Cubby
 

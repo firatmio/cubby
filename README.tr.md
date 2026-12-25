@@ -14,7 +14,7 @@ Modem ayarı yok, kiralık sunucu yok, terminal yok.
 [![Lisans](https://img.shields.io/badge/lisans-GPL--3.0-2b2b2b?style=flat-square)](LICENSE)
 [![Destek ol](https://img.shields.io/badge/destek%20ol-%E2%99%A5-db61a2?style=flat-square)](https://github.com/sponsors/firatmio)
 
-**[Windows için indir](https://cubby.quacomes.com/download)** · [Site](https://cubby.quacomes.com) · [Kodla katıl](https://cubby.quacomes.com/#join) · [English](README.md)
+**[Windows için indir](https://cubby.quacomes.com/download)** · [Site](https://cubby.quacomes.com) · [Kodla katıl](https://cubby.quacomes.com/#join) · [Discord](https://discord.gg/ghRw8YHwfH) · [English](README.md)
 
 <br>
 
@@ -226,7 +226,7 @@ Kurulum sihirbazında başka bir klasör seçilebilir; hangi dünyanın nerede o
 - İnternete aç, her ağda çalışan bir yolla (şimdilik uygulamadan kaldırıldı)
 - Daha fazla launcher köprüsü ve daha fazla kupa
 
-Bir hata buldun ya da aklına bir fikir mi geldi? [Issue aç](https://github.com/firatmio/cubby/issues/new/choose).
+Bir hata mı buldun, aklına bir fikir mi geldi, yardım mı lazım? [Discord sunucumuza](https://discord.gg/ghRw8YHwfH) gel ya da [issue aç](https://github.com/firatmio/cubby/issues/new/choose).
 
 ## Destek ol
 

@@ -19,7 +19,9 @@ export const JOIN_PATH = "/join";
 export const DOWNLOAD_FILE = "/download/windows";
 /** Son tam kurulum dosyası (indirici istemeyenler için). */
 export const DOWNLOAD_FULL = "/download/windows/full";
-/** Sitedeki tek iletişim adresi. */
+/** Cubby'nin Discord sunucusu (süresiz davet): yardım ve öneriler için ilk adres. */
+export const DISCORD_URL = "https://discord.gg/ghRw8YHwfH";
+/** E-posta adresi. */
 export const CONTACT = "firattunaarslan@gmail.com";
 
 /** Uygulamayla ortak token'lar; ad ve değerler `src/styles/tokens.css` ile aynı. */
@@ -179,7 +181,7 @@ export function siteFooter(lang: Lang, path: string): string {
 ${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a(JOIN_PATH, t.nav.join), a(RELEASES_URL, t.releaseNotes, true)])}
 ${col(t.account, [a("/login", t.signIn), a("/login", t.signUp), a("/account", t.myAccount)])}
 ${col(t.legal, [a("/privacy", t.privacy), a("/terms", t.terms), a(LICENSE_URL, t.license, true)])}
-${col(t.contact, [a(`mailto:${CONTACT}`, CONTACT), a(REPO_URL, "GitHub", true)])}
+${col(t.contact, [a(DISCORD_URL, "Discord", true), a(`mailto:${CONTACT}`, CONTACT), a(REPO_URL, "GitHub", true)])}
 </div>
 <div class="fbottom"><span>© 2026 Cubby · ${esc(t.notAffiliated)}</span><nav class="lang" aria-label="${esc(t.langLabel)}">${(["tr", "en"] as const)
     .map((l) => `<a href="${langHref(path, l)}" hreflang="${l}" lang="${l}"${l === lang ? ` aria-current="true"` : ""}>${l === "tr" ? "Türkçe" : "English"}</a>`)

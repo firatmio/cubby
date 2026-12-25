@@ -9,7 +9,7 @@ import type { Lang } from "./i18n.js";
 import { formatSize, type LatestRelease } from "./release.js";
 import { JOIN_CSS, JOIN_SCRIPT, JOIN_TEXT, joinData, joinWidgetHtml } from "./join-widget.js";
 import { SCENE_CSS, sceneHtml } from "./scene.js";
-import { CONTACT, DOWNLOAD_PATH, documentHtml, esc as e, LOGO, RELEASES_URL, skinFace, type HeaderUser } from "./theme.js";
+import { DISCORD_URL, DOWNLOAD_PATH, documentHtml, esc as e, LOGO, RELEASES_URL, skinFace, type HeaderUser } from "./theme.js";
 
 /** [yüz, ad, mesaj, ben mi]; mesaj "@invite" ise davet kartı. */
 type Msg = [number, string, string, boolean?];
@@ -146,7 +146,7 @@ const TEXT = {
       share: "Profili paylaş",
     },
     faqTitle: "Sık sorulanlar",
-    faqLead: ["Cevabını bulamazsan ", " adresine yaz."],
+    faqLead: ["Cevabını bulamazsan ", "Discord sunucumuzda", " sor."],
     faq: [
       ["Ücretsiz mi?", "Evet. Sunucu senin bilgisayarında çalışır; kiralık sunucu ya da abonelik yok."],
       ["Arkadaşımın da Cubby'si olmalı mı?", "Kodla katılmak için evet; ücretsiz ve bir dakikada kurulur. Aynı evdeysen ya da modemden internete açtıysan Cubby'siz adresle de girebilir."],
@@ -284,7 +284,7 @@ const TEXT = {
       share: "Share profile",
     },
     faqTitle: "Frequently asked",
-    faqLead: ["Can't find your answer? Write to ", "."],
+    faqLead: ["Can't find your answer? Ask on ", "our Discord server", "."],
     faq: [
       ["Is it free?", "Yes. The server runs on your computer; no rented server, no subscription."],
       ["Does my friend need Cubby too?", "To join with a code, yes; it's free and installs in a minute. On the same home network, or if you opened it to the internet, they can also join by address without Cubby."],
@@ -778,7 +778,7 @@ ${joinWidgetHtml(lang)}
 </section>
 
 <section class="faq features" id="faq">
-<div><h2 class="big">${e(t.faqTitle)}</h2><p class="lead muted">${e(t.faqLead[0])}<a href="mailto:${CONTACT}">${CONTACT}</a>${e(t.faqLead[1])}</p></div>
+<div><h2 class="big">${e(t.faqTitle)}</h2><p class="lead muted">${e(t.faqLead[0])}<a href="${DISCORD_URL}" rel="noopener">${e(t.faqLead[1])}</a>${e(t.faqLead[2])}</p></div>
 <div class="qs">${t.faq.map(([q, a], i) => `<details name="faq"${i === 0 ? " open" : ""}><summary>${e(q)}</summary><div class="a"><p>${e(a)}</p></div></details>`).join("")}</div>
 </section>
 

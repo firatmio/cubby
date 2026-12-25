@@ -6,7 +6,7 @@
 import { escapeHtml as e, layout } from "./html.js";
 import type { Lang } from "./i18n.js";
 import { PROSE_STYLE } from "./privacy.js";
-import { CONTACT, LICENSE_URL, type HeaderUser } from "./theme.js";
+import { CONTACT, DISCORD_URL, LICENSE_URL, type HeaderUser } from "./theme.js";
 
 interface Section {
   title: string;
@@ -137,7 +137,7 @@ export function termsPage(lang: Lang, origin: string, user: HeaderUser = null): 
 ${sections}
 <p><a href="${LICENSE_URL}" rel="noopener">${e(license)}</a></p>
 <h2>${e(t.contact)}</h2>
-<p><a href="mailto:${CONTACT}">${CONTACT}</a></p>
+<p><a href="${DISCORD_URL}" rel="noopener">Discord</a> · <a href="mailto:${CONTACT}">${CONTACT}</a></p>
 </main>`,
   );
 }
