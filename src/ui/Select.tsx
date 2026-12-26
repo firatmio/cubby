@@ -2,6 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
+import { useMotionRules } from "../lib/motion";
+import menuStyles from "./Menu.module.css";
 import styles from "./Select.module.css";
 
 type Option = { value: string; label: string };
@@ -28,6 +30,7 @@ type Place = { left: number; width: number; top?: number; bottom?: number; up: b
  * harfe basınca o harfle başlayana atlar. Kaydırma ya da pencere boyutu değişince kapanır.
  */
 export function Select({ options, value, onChange, disabled, className, "aria-label": ariaLabel }: Props) {
+  const m = useMotionRules();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [place, setPlace] = useState<Place | null>(null);
@@ -45,7 +48,7 @@ export function Select({ options, value, onChange, disabled, className, "aria-la
     if (!r) return;
     const below = window.innerHeight - r.bottom - GAP - MARGIN;
     const above = r.top - GAP - MARGIN;
-    const need = Math.min(MAX_HEIGHT, options.length * 34 + 8);
+    const need = Math.min(MAX_HEIGHT, options.length * 35 + 12);
     const up = below < need && above > below;
     setPlace({
       left: r.left,
@@ -96,12 +99,12 @@ export function Select({ options, value, onChange, disabled, className, "aria-la
 
   // Etkin seçenek görünür olsun. `scrollIntoView` değil: o, sayfayı da kaydırıp menüyü kapatıyordu.
   useLayoutEffect(() => {
-    const m = menu.current;
-    const el = m?.querySelector<HTMLElement>(`[data-index="${active}"]`);
-    if (!open || !m || !el) return;
-    if (el.offsetTop < m.scrollTop) m.scrollTop = el.offsetTop;
-    else if (el.offsetTop + el.offsetHeight > m.scrollTop + m.clientHeight)
-      m.scrollTop = el.offsetTop + el.offsetHeight - m.clientHeight;
+    const box = menu.current;
+    const el = box?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    if (!open || !box || !el) return;
+    if (el.offsetTop < box.scrollTop) box.scrollTop = el.offsetTop;
+    else if (el.offsetTop + el.offsetHeight > box.scrollTop + box.clientHeight)
+      box.scrollTop = el.offsetTop + el.offsetHeight - box.clientHeight;
   }, [open, active, place]);
 
   const onKey = (e: KeyboardEvent) => {
@@ -180,7 +183,7 @@ export function Select({ options, value, onChange, disabled, className, "aria-la
               id={listId}
               role="listbox"
               aria-label={ariaLabel}
-              className={styles.menu}
+              className={[menuStyles.surface, styles.menu].join(" ")}
               style={{
                 left: place.left,
                 width: place.width,
@@ -189,10 +192,7 @@ export function Select({ options, value, onChange, disabled, className, "aria-la
                 maxHeight: MAX_HEIGHT,
                 transformOrigin: place.up ? "bottom center" : "top center",
               }}
-              initial={{ opacity: 0, scale: 0.96, y: place.up ? 4 : -4 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: place.up ? 4 : -4 }}
-              transition={{ duration: 0.12, ease: [0.2, 0.9, 0.3, 1] }}
+              {...m.menu(place.up)}
               onKeyDown={onKey}
             >
               {options.map((o, i) => (
@@ -203,7 +203,8 @@ export function Select({ options, value, onChange, disabled, className, "aria-la
                   tabIndex={-1}
                   data-index={i}
                   aria-selected={i === selected}
-                  className={[styles.option, i === active && styles.active].filter(Boolean).join(" ")}
+                  data-active={i === active || undefined}
+                  className={[menuStyles.option, styles.option].join(" ")}
                   onPointerEnter={() => setActive(i)}
                   onClick={() => pick(i)}
                 >

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, House, Loader2, RotateCcw } from "lucide-react";
 import { api, errorMessage, type InvitePreview, type JoinStatus, type ModItem } from "../../lib/api";
 import { getT, useT } from "../../i18n";
@@ -128,9 +129,14 @@ export function JoinDialog() {
     };
   }, [initial, check]);
 
-  if (initial === null) return null;
+  if (initial === null) return <AnimatePresence />;
   const close = () => openJoin(null);
-  if (bird) return <BirdLetter onClose={close} />;
+  if (bird)
+    return (
+      <AnimatePresence>
+        <BirdLetter key="bird" onClose={close} />
+      </AnimatePresence>
+    );
 
   const join = async () => {
     setBusy(true);
@@ -163,177 +169,180 @@ export function JoinDialog() {
     !!preview && !preview.own && !denied && !preview.minecraftRunning && !!preview.minecraftDir && (hostMods.length === 0 || trustHost);
 
   return (
-    <Dialog
-      title={preview ? preview.name : t.title}
-      onClose={close}
-      actions={
-        <>
-          <Button variant="ghost" onClick={close}>
-            {preview?.own ? t.close : t.cancel}
-          </Button>
-          {preview?.own ? (
-            ownWorld && (
-              <Button variant="primary" icon={ArrowRight} onClick={() => goToOwn(ownWorld)}>
-                {t.goToWorld}
-              </Button>
-            )
-          ) : preview ? (
-            preview.minecraftRunning ? (
-              <Button icon={RotateCcw} loading={busy} onClick={() => check(legacy ?? code)}>
-                {t.recheck}
-              </Button>
-            ) : (
-              <Button variant="primary" loading={busy} disabled={!canJoin} onClick={join}>
-                {t.join}
-              </Button>
-            )
-          ) : (
-            <Button variant="primary" loading={busy} disabled={code.length !== CODE_LEN} onClick={() => check(code)}>
-              {t.next}
+    <AnimatePresence>
+      <Dialog
+        key="join"
+        title={preview ? preview.name : t.title}
+        onClose={close}
+        actions={
+          <>
+            <Button variant="ghost" onClick={close}>
+              {preview?.own ? t.close : t.cancel}
             </Button>
-          )}
-        </>
-      }
-    >
-      {!preview ? (
-        <>
-          <p>{t.pasteHint}</p>
-          <CodeInput
-            key={seed.key}
-            initial={seed.code}
-            disabled={busy}
-            onChange={(c) => {
-              typed.current = true;
-              setCode(c);
-              setLegacy(null);
-              setError(null);
-              setFromClipboard(false);
-            }}
-            onComplete={(c) => void check(c)}
-            onEnter={() => code.length === CODE_LEN && void check(code)}
-          />
-          {fromClipboard && !busy && (
-            <p className={styles.clipboard}>
-              <ClipboardCheck size={15} aria-hidden /> {t.fromClipboard}
-            </p>
-          )}
-          {busy && (
-            <p className={styles.checking}>
-              <Loader2 size={15} className={styles.spin} aria-hidden /> {t.reaching}
-            </p>
-          )}
-        </>
-      ) : (
-        <>
-          <p className={styles.caption}>
-            {tt.kind.caption(kindLabel(preview.loader), preview.mcVersion)}
-          </p>
-          {preview.own ? (
-            <div className={styles.own}>
-              <span className={styles.ownIcon}>
-                <House size={20} aria-hidden />
-              </span>
-              <div>
-                <b>{t.ownTitle}</b>
-                <p>{t.ownText}</p>
-              </div>
-            </div>
-          ) : (
-            <ul className={styles.list}>
-              <Item ok={hostLine(preview.status).ok}>{hostLine(preview.status).text}</Item>
-              {preview.minecraftDir ? (
-                <Item ok>
-                  {preview.alreadyJoined ? t.listUpdate : t.listAdd} <b>{preview.name}</b>
-                </Item>
+            {preview?.own ? (
+              ownWorld && (
+                <Button variant="primary" icon={ArrowRight} onClick={() => goToOwn(ownWorld)}>
+                  {t.goToWorld}
+                </Button>
+              )
+            ) : preview ? (
+              preview.minecraftRunning ? (
+                <Button icon={RotateCcw} loading={busy} onClick={() => check(legacy ?? code)}>
+                  {t.recheck}
+                </Button>
               ) : (
-                <Item ok={false}>
-                  {t.noMcDir}{" "}
-                  <button type="button" className={styles.link} onClick={() => {
-                      close();
-                      openSettings("minecraft");
-                    }}>
-                    {t.pickInSettings}
-                  </button>
-                </Item>
-              )}
-              {!isModded(preview.loader) &&
-                (preview.launcher === "prism" ? (
-                  <Item ok>{t.versionPrism}</Item>
-                ) : preview.launcher === "curseForge" ? (
-                  <Item ok>{t.versionInstance("CurseForge")}</Item>
-                ) : preview.launcher === "modrinthApp" ? (
-                  <Item ok>{t.versionInstance("Modrinth App")}</Item>
-                ) : preview.versionInstalled ? (
-                  <Item ok>{t.versionInstalled(preview.requiredVersion)}</Item>
+                <Button variant="primary" loading={busy} disabled={!canJoin} onClick={join}>
+                  {t.join}
+                </Button>
+              )
+            ) : (
+              <Button variant="primary" loading={busy} disabled={code.length !== CODE_LEN} onClick={() => check(code)}>
+                {t.next}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {!preview ? (
+          <>
+            <p>{t.pasteHint}</p>
+            <CodeInput
+              key={seed.key}
+              initial={seed.code}
+              disabled={busy}
+              onChange={(c) => {
+                typed.current = true;
+                setCode(c);
+                setLegacy(null);
+                setError(null);
+                setFromClipboard(false);
+              }}
+              onComplete={(c) => void check(c)}
+              onEnter={() => code.length === CODE_LEN && void check(code)}
+            />
+            {fromClipboard && !busy && (
+              <p className={styles.clipboard}>
+                <ClipboardCheck size={15} aria-hidden /> {t.fromClipboard}
+              </p>
+            )}
+            {busy && (
+              <p className={styles.checking}>
+                <Loader2 size={15} className={styles.spin} aria-hidden /> {t.reaching}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <p className={styles.caption}>
+              {tt.kind.caption(kindLabel(preview.loader), preview.mcVersion)}
+            </p>
+            {preview.own ? (
+              <div className={styles.own}>
+                <span className={styles.ownIcon}>
+                  <House size={20} aria-hidden />
+                </span>
+                <div>
+                  <b>{t.ownTitle}</b>
+                  <p>{t.ownText}</p>
+                </div>
+              </div>
+            ) : (
+              <ul className={styles.list}>
+                <Item ok={hostLine(preview.status).ok}>{hostLine(preview.status).text}</Item>
+                {preview.minecraftDir ? (
+                  <Item ok>
+                    {preview.alreadyJoined ? t.listUpdate : t.listAdd} <b>{preview.name}</b>
+                  </Item>
                 ) : (
-                  <Item ok={false}>{t.versionDownload(preview.mcVersion)}</Item>
-                ))}
-              {isModded(preview.loader) && preview.mods && (
-                <>
-                  {preview.mods.required.length > 0 && (
-                    <Item ok={false}>
-                      {t.requiredMods}
-                      <ModList items={preview.mods.required} />
-                    </Item>
-                  )}
-                  {preview.mods.recommended.length > 0 && (
-                    <li className={styles.optional}>
-                      <Toggle
-                        checked={withRecommended}
-                        onChange={setWithRecommended}
-                        label={t.recommendedMods(preview.mods.recommended.length)}
-                        description={t.recommendedText}
-                      />
-                      {withRecommended && <ModList items={preview.mods.recommended} />}
-                    </li>
-                  )}
-                  {(preview.mods.required.length > 0 || (withRecommended && preview.mods.recommended.length > 0)) && (
-                    <Item ok>
-                      {preview.mods.launcher === "prism"
-                        ? t.loaderPrism(preview.name)
-                        : preview.mods.launcher === "curseForge"
-                        ? t.loaderCurseForge(preview.name)
-                        : preview.mods.launcher === "modrinthApp"
-                        ? t.loaderModrinth(preview.name)
-                        : preview.mods.launcher === "tLauncher"
-                        ? t.loaderTLauncher(`${LOADER_LABELS[preview.loader]} ${preview.loaderVersion ?? ""}`.trim())
-                        : t.loaderProfile(`${LOADER_LABELS[preview.loader]} ${preview.loaderVersion ?? ""}`.trim(), preview.name)}
-                    </Item>
-                  )}
-                  {preview.mods.required.length === 0 && preview.mods.recommended.length === 0 && (
-                    <Item ok>{t.modsInstalled}</Item>
-                  )}
-                </>
-              )}
-              {isModded(preview.loader) && hostMods.length > 0 && (
-                <li className={styles.optional}>
-                  <HostMods mods={hostMods} trusted={trustHost} onTrust={setTrustHost} disabled={busy} />
-                </li>
-              )}
-              {isModded(preview.loader) && !preview.mods && (
-                <Item ok={false}>
-                  {preview.modsError ? t.modsError(preview.modsError) : t.modsLater}
-                </Item>
-              )}
-              {preview.minecraftRunning && (
-                <Item ok={false}>{t.mcRunning}</Item>
-              )}
-            </ul>
-          )}
-          {busy && progress && (
-            <div className={styles.installing}>
-              <Progress value={progress.count ? (progress.index - 1) / progress.count : null} />
-              <span>
-                {progress.index === 0
-                  ? t.installingLong(progress.title)
-                  : t.installingStep(progress.title, progress.index, progress.count)}
-              </span>
-            </div>
-          )}
-          {!preview.own && <p className={styles.note}>{t.keepOpen}</p>}
-        </>
-      )}
-      {error && <p className={styles.error}>{error}</p>}
-    </Dialog>
+                  <Item ok={false}>
+                    {t.noMcDir}{" "}
+                    <button type="button" className={styles.link} onClick={() => {
+                        close();
+                        openSettings("minecraft");
+                      }}>
+                      {t.pickInSettings}
+                    </button>
+                  </Item>
+                )}
+                {!isModded(preview.loader) &&
+                  (preview.launcher === "prism" ? (
+                    <Item ok>{t.versionPrism}</Item>
+                  ) : preview.launcher === "curseForge" ? (
+                    <Item ok>{t.versionInstance("CurseForge")}</Item>
+                  ) : preview.launcher === "modrinthApp" ? (
+                    <Item ok>{t.versionInstance("Modrinth App")}</Item>
+                  ) : preview.versionInstalled ? (
+                    <Item ok>{t.versionInstalled(preview.requiredVersion)}</Item>
+                  ) : (
+                    <Item ok={false}>{t.versionDownload(preview.mcVersion)}</Item>
+                  ))}
+                {isModded(preview.loader) && preview.mods && (
+                  <>
+                    {preview.mods.required.length > 0 && (
+                      <Item ok={false}>
+                        {t.requiredMods}
+                        <ModList items={preview.mods.required} />
+                      </Item>
+                    )}
+                    {preview.mods.recommended.length > 0 && (
+                      <li className={styles.optional}>
+                        <Toggle
+                          checked={withRecommended}
+                          onChange={setWithRecommended}
+                          label={t.recommendedMods(preview.mods.recommended.length)}
+                          description={t.recommendedText}
+                        />
+                        {withRecommended && <ModList items={preview.mods.recommended} />}
+                      </li>
+                    )}
+                    {(preview.mods.required.length > 0 || (withRecommended && preview.mods.recommended.length > 0)) && (
+                      <Item ok>
+                        {preview.mods.launcher === "prism"
+                          ? t.loaderPrism(preview.name)
+                          : preview.mods.launcher === "curseForge"
+                          ? t.loaderCurseForge(preview.name)
+                          : preview.mods.launcher === "modrinthApp"
+                          ? t.loaderModrinth(preview.name)
+                          : preview.mods.launcher === "tLauncher"
+                          ? t.loaderTLauncher(`${LOADER_LABELS[preview.loader]} ${preview.loaderVersion ?? ""}`.trim())
+                          : t.loaderProfile(`${LOADER_LABELS[preview.loader]} ${preview.loaderVersion ?? ""}`.trim(), preview.name)}
+                      </Item>
+                    )}
+                    {preview.mods.required.length === 0 && preview.mods.recommended.length === 0 && (
+                      <Item ok>{t.modsInstalled}</Item>
+                    )}
+                  </>
+                )}
+                {isModded(preview.loader) && hostMods.length > 0 && (
+                  <li className={styles.optional}>
+                    <HostMods mods={hostMods} trusted={trustHost} onTrust={setTrustHost} disabled={busy} />
+                  </li>
+                )}
+                {isModded(preview.loader) && !preview.mods && (
+                  <Item ok={false}>
+                    {preview.modsError ? t.modsError(preview.modsError) : t.modsLater}
+                  </Item>
+                )}
+                {preview.minecraftRunning && (
+                  <Item ok={false}>{t.mcRunning}</Item>
+                )}
+              </ul>
+            )}
+            {busy && progress && (
+              <div className={styles.installing}>
+                <Progress value={progress.count ? (progress.index - 1) / progress.count : null} />
+                <span>
+                  {progress.index === 0
+                    ? t.installingLong(progress.title)
+                    : t.installingStep(progress.title, progress.index, progress.count)}
+                </span>
+              </div>
+            )}
+            {!preview.own && <p className={styles.note}>{t.keepOpen}</p>}
+          </>
+        )}
+        {error && <p className={styles.error}>{error}</p>}
+      </Dialog>
+    </AnimatePresence>
   );
 }

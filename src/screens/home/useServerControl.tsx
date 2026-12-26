@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { AnimatePresence } from "motion/react";
 import { api, errorMessage, openExternal, type Instance } from "../../lib/api";
 import { useT } from "../../i18n";
 import { useAppStore, useServerStatus } from "../../store/appStore";
@@ -89,63 +90,67 @@ export function useServerControl(instance: Instance) {
 
   const dialogs: ReactNode = (
     <>
-      {javaPrompt !== null && (
-        <Dialog
-          title={t.start.javaTitle}
-          onClose={() => setJavaPrompt(null)}
-          actions={
-            javaInstalling ? undefined : (
+      <AnimatePresence>
+        {javaPrompt !== null && (
+          <Dialog
+            title={t.start.javaTitle}
+            onClose={() => setJavaPrompt(null)}
+            actions={
+              javaInstalling ? undefined : (
+                <>
+                  <Button variant="ghost" onClick={() => setJavaPrompt(null)}>
+                    {t.common.cancel}
+                  </Button>
+                  <Button variant="primary" onClick={() => installJavaAndStart(javaPrompt)}>
+                    {t.start.javaDownloadStart}
+                  </Button>
+                </>
+              )
+            }
+          >
+            {javaInstalling ? (
+              <JavaDownloadProgress />
+            ) : (
               <>
-                <Button variant="ghost" onClick={() => setJavaPrompt(null)}>
+                <p>{t.start.javaMissing(javaPrompt)}</p>
+                <p>{t.start.javaOffer}</p>
+              </>
+            )}
+          </Dialog>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {eulaOpen && (
+          <Dialog
+            title="Minecraft EULA"
+            onClose={() => setEulaOpen(false)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setEulaOpen(false)}>
                   {t.common.cancel}
                 </Button>
-                <Button variant="primary" onClick={() => installJavaAndStart(javaPrompt)}>
-                  {t.start.javaDownloadStart}
+                <Button variant="primary" onClick={acceptEula}>
+                  {t.start.eulaAccept}
                 </Button>
               </>
-            )
-          }
-        >
-          {javaInstalling ? (
-            <JavaDownloadProgress />
-          ) : (
-            <>
-              <p>{t.start.javaMissing(javaPrompt)}</p>
-              <p>{t.start.javaOffer}</p>
-            </>
-          )}
-        </Dialog>
-      )}
-
-      {eulaOpen && (
-        <Dialog
-          title="Minecraft EULA"
-          onClose={() => setEulaOpen(false)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setEulaOpen(false)}>
-                {t.common.cancel}
-              </Button>
-              <Button variant="primary" onClick={acceptEula}>
-                {t.start.eulaAccept}
-              </Button>
-            </>
-          }
-        >
-          <p>{t.start.eulaText}</p>
-          <p>
-            <a
-              href={EULA_URL}
-              onClick={(e) => {
-                e.preventDefault();
-                openExternal(EULA_URL);
-              }}
-            >
-              {t.start.eulaRead}
-            </a>
-          </p>
-        </Dialog>
-      )}
+            }
+          >
+            <p>{t.start.eulaText}</p>
+            <p>
+              <a
+                href={EULA_URL}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openExternal(EULA_URL);
+                }}
+              >
+                {t.start.eulaRead}
+              </a>
+            </p>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </>
   );
 

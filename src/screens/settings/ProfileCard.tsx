@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { ExternalLink, Globe, Laptop, Link2, LogOut, Pencil, Plus, Trash2, X } from "lucide-react";
 import { locale, useT } from "../../i18n";
 import { api, errorMessage, openExternal, type ProfileDevice, type ProfileView, type WebLoginFrom } from "../../lib/api";
@@ -161,36 +162,38 @@ export function ProfileCard() {
         </Button>
       </div>
 
-      {approving && (
-        <Dialog title={t.webApprove} onClose={() => !busy && setApproving(false)}>
-          <ApproveWeb
-            busy={busy}
-            onCancel={() => setApproving(false)}
-            onRefuse={() => {
-              setApproving(false);
-              setError(null);
-              setNote(t.webRefused);
-            }}
-            onApprove={async (code) => {
-              setBusy(true);
-              setError(null);
-              setNote(null);
-              try {
-                const handle = await api.webloginApprove(code);
-                setNote(t.webApproved(handle));
+      <AnimatePresence>
+        {approving && (
+          <Dialog title={t.webApprove} onClose={() => !busy && setApproving(false)}>
+            <ApproveWeb
+              busy={busy}
+              onCancel={() => setApproving(false)}
+              onRefuse={() => {
                 setApproving(false);
-              } catch (e) {
-                setError(errorMessage(e));
-                setApproving(false);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
-        </Dialog>
-      )}
+                setError(null);
+                setNote(t.webRefused);
+              }}
+              onApprove={async (code) => {
+                setBusy(true);
+                setError(null);
+                setNote(null);
+                try {
+                  const handle = await api.webloginApprove(code);
+                  setNote(t.webApproved(handle));
+                  setApproving(false);
+                } catch (e) {
+                  setError(errorMessage(e));
+                  setApproving(false);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+          </Dialog>
+        )}
+      </AnimatePresence>
 
-      {confirm && <ConfirmDialog confirm={confirm} busy={busy} run={run} onClose={() => setConfirm(null)} />}
+      <AnimatePresence>{confirm && <ConfirmDialog confirm={confirm} busy={busy} run={run} onClose={() => setConfirm(null)} />}</AnimatePresence>
     </Card>
   );
 }
@@ -255,7 +258,7 @@ export function DevicesCard() {
       {state.offline && <p className={sections.dim}>{t.offline}</p>}
       {note && <p className={sections.ok}>{note}</p>}
       {error && <p className={sections.error}>{error}</p>}
-      {confirm && <ConfirmDialog confirm={confirm} busy={busy} run={run} onClose={() => setConfirm(null)} />}
+      <AnimatePresence>{confirm && <ConfirmDialog confirm={confirm} busy={busy} run={run} onClose={() => setConfirm(null)} />}</AnimatePresence>
     </Card>
   );
 }

@@ -1,0 +1,46 @@
+/* Açılan her menünün (seçim kutusu, sağ tık, ▾, dünya seçici) ortak yüzeyi ve satırı. Yer ve boy
+   bileşenin kendi stilinde; açılış ve kapanış `lib/motion.ts` > menu. */
+.surface {
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-menu);
+  outline: none;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-pop);
+}
+
+.surface:focus-visible {
+  box-shadow: var(--shadow-pop);
+}
+
+.option {
+  --press-scale: var(--press-large);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 33px;
+  padding: 0 12px 0 10px;
+  border: none;
+  border-radius: var(--radius-row);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option svg {
+  flex: none;
+}
+
+.option:hover:not(:disabled),
+.option[data-active] {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.option:disabled {
+  color: var(--text-3);
+  cursor: default;
+}

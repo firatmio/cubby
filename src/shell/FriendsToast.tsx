@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Users, X } from "lucide-react";
 import { useT } from "../i18n";
 import { formatCode } from "../lib/inviteCode";
-import { spring } from "../lib/motion";
+import { useMotionRules } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
 import { useFriends } from "../store/friendsStore";
 import { PersonAvatar } from "../ui/Avatar";
@@ -12,6 +12,7 @@ import toast from "./Update.module.css";
 
 /** Yeni istek ya da davet gelince üstte kısa bildirim. */
 export function FriendsToast() {
+  const m = useMotionRules();
   const t = useT().friends;
   const fresh = useFriends((s) => s.toast);
   const show = useFriends((s) => s.showToast);
@@ -38,10 +39,7 @@ export function FriendsToast() {
         <motion.div
           className={toast.toast}
           role="status"
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={spring}
+          {...m.toast}
         >
           {avatar ? <PersonAvatar avatar={avatar} size={20} /> : <Users size={16} aria-hidden className={toast.toastIcon} />}
           <span className={styles.text}>{text}</span>

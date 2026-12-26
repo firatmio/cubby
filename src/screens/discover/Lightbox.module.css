@@ -8,7 +8,6 @@
   place-items: center;
   padding: 56px 88px 32px;
   background: rgba(8, 8, 8, 0.9);
-  animation: fade 160ms ease-out;
 }
 
 .figure {
@@ -35,7 +34,7 @@
   max-height: 100%;
   object-fit: contain;
   border-radius: var(--radius-card);
-  animation: rise 200ms ease-out;
+  animation: appear var(--t) ease-out;
 }
 
 .figure figcaption {
@@ -64,8 +63,9 @@
 .prev,
 .next {
   position: absolute;
-  top: 50%;
-  translate: 0 -50%;
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
 }
 
 .prev {
@@ -76,20 +76,8 @@
   right: var(--sp-5);
 }
 
-@keyframes fade {
+@keyframes appear {
   from {
     opacity: 0;
   }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    scale: 0.985;
-  }
-}
-
-:global([data-motion="off"]) .backdrop,
-:global([data-motion="off"]) .stage img {
-  animation: none;
 }

@@ -59,7 +59,7 @@
   gap: var(--sp-4);
   padding: 7px var(--sp-3);
   border-radius: var(--radius-sm);
-  transition: background 120ms;
+  transition: var(--t-tone);
 }
 
 .row:hover {
@@ -135,9 +135,7 @@
   font-size: var(--fs-sm);
   outline: none;
   user-select: text;
-  transition:
-    border-color 140ms,
-    background 140ms;
+  transition: var(--t-tone);
 }
 
 .value:hover:not(:disabled) {

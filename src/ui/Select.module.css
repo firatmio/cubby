@@ -14,9 +14,7 @@
   font-size: var(--fs-sm);
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 140ms,
-    background 140ms;
+  transition: var(--t-tone), var(--t-press);
 }
 
 .trigger:hover:not(:disabled),
@@ -27,7 +25,6 @@
 .trigger:focus-visible,
 .open {
   border-color: var(--line-strong);
-  outline: none;
 }
 
 .trigger:disabled {
@@ -46,11 +43,11 @@
 .chevron {
   flex: none;
   color: var(--text-3);
-  transition: transform 160ms;
+  transition: rotate var(--spring-t) var(--spring);
 }
 
 .open .chevron {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 
 /* Açıkken: pencereye sabit, cam yüzey. */
@@ -61,36 +58,17 @@
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface-2);
-  box-shadow: var(--shadow-pop);
 }
 
 .option {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 30px;
-  padding: 0 10px 0 var(--sp-3);
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--fs-sm);
-  text-align: left;
-  cursor: pointer;
+  flex: none;
 }
 
-.active {
-  background: var(--hover);
-  color: var(--text);
+.option:not([data-active], [aria-selected="true"]) {
+  color: var(--text-2);
 }
 
 .option[aria-selected="true"] {
-  color: var(--text);
   font-weight: 600;
 }
 

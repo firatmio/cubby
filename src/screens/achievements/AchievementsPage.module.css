@@ -102,6 +102,7 @@
 }
 
 .slot {
+  --press-scale: var(--press-large);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -114,7 +115,6 @@
   color: inherit;
   text-align: center;
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
 .slot:hover {
@@ -165,6 +165,7 @@
 }
 
 .card {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   gap: var(--sp-4);
@@ -175,7 +176,6 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .card:hover:not(:disabled) {

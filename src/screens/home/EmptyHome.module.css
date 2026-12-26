@@ -40,6 +40,10 @@
   animation: breathe 3.2s ease-in-out infinite;
 }
 
+.plus:hover {
+  translate: 0 var(--hover-lift);
+}
+
 @keyframes breathe {
   50% {
     box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.04);

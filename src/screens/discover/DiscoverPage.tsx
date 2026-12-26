@@ -12,7 +12,7 @@ import {
 } from "../../lib/api";
 import { useT } from "../../i18n";
 import { categoryLabels, isModded } from "../../lib/format";
-import { spring } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { useMotionLevel } from "../../lib/perf";
 import { useAppStore, useSelected, useSelectedJoined, useServerStatus } from "../../store/appStore";
 import { Button } from "../../ui/Button";
@@ -131,6 +131,7 @@ type BrowserProps = {
 };
 
 function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
+  const m = useMotionRules();
   const storedTab = useAppStore((s) => s.discoverTab);
   const setTab = useAppStore((s) => s.setDiscoverTab);
   const openSettings = useAppStore((s) => s.openSettings);
@@ -354,10 +355,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
           {actions.changed && active && (
             <motion.div
               className={styles.restart}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={spring}
+              {...m.seat(0, 0.5)}
             >
               <span>{t.restartHint}</span>
               <Button size="sm" variant="primary" icon={RotateCcw} loading={busyRestart} onClick={restart}>
@@ -368,10 +366,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
           {actions.note && (
             <motion.div
               className={styles.restart}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={spring}
+              {...m.seat(0, 0.5)}
             >
               <span>
                 <Sparkles size={15} aria-hidden className={styles.noteIcon} /> {actions.note}
@@ -482,10 +477,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
           {installing && (
             <motion.div
               className={styles.toastWrap}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              transition={spring}
+              {...m.toast}
             >
               <InstallToast />
             </motion.div>
@@ -500,7 +492,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
             initial={{ x: level === "off" ? 0 : 48, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: level === "off" ? 0 : 48, opacity: 0 }}
-            transition={level === "full" ? spring : { duration: 0.18 }}
+            transition={{ ...m.base, opacity: { duration: 0.16 } }}
           >
             <Preview preview={preview} kind={kind} plugin={plugin} own={own} actions={actions} />
           </motion.div>

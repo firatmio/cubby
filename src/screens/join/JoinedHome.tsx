@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { Download, Hourglass, ListPlus, Network, Play, Power, RefreshCw, Send, Square, Trash2 } from "lucide-react";
 import { api, errorMessage, type HostMod, type JoinedView, type JoinStatus, type LaunchResult, type SharedProgress } from "../../lib/api";
@@ -9,7 +9,7 @@ import { getT, useT } from "../../i18n";
 import { isModded, kindLabel } from "../../lib/format";
 import { joinedMain } from "../../lib/joinedMain";
 import { launchNotice } from "../../lib/launchNotice";
-import { rise, stagger } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { joinKey, useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -45,22 +45,23 @@ function describe(s: JoinStatus): { state: State; label: string; detail: string 
 
 /** Arkadaşının dünyası: tür, büyük isim, bağlantı durumu. */
 export function JoinedHero({ view }: { view: JoinedView }) {
+  const m = useMotionRules();
   const d = describe(view.status);
   const t = useT().joined;
   return (
-    <motion.div className={hero.hero} variants={stagger} initial="hidden" animate="show" exit="exit">
-      <motion.p className={hero.caption} variants={rise}>
+    <motion.div className={hero.hero} variants={m.group} initial="hidden" animate="show" exit="exit">
+      <motion.p className={hero.caption} variants={m.item}>
         {t.caption(kindLabel(view.world.loader), view.world.mcVersion)}
       </motion.p>
-      <motion.h1 className={hero.name} variants={rise}>
+      <motion.h1 className={hero.name} variants={m.item}>
         {view.world.name}
       </motion.h1>
-      <motion.p className={[hero.status, hero[d.state]].join(" ")} variants={rise}>
+      <motion.p className={[hero.status, hero[d.state]].join(" ")} variants={m.item}>
         {d.label}
         {d.detail && <span className={hero.detail}>{d.detail}</span>}
       </motion.p>
       {view.status.shared?.member && !view.status.shared.local && (
-        <motion.p className={hero.detail} variants={rise}>
+        <motion.p className={hero.detail} variants={m.item}>
           <b>{getT().shared.invitedTitle}</b> · {getT().shared.invited}
         </motion.p>
       )}
@@ -298,85 +299,91 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
           toolbar,
         )}
 
-      {askDownload && (
-        <Dialog
-          title={st.downloadTitle}
-          onClose={() => setAskDownload(false)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setAskDownload(false)}>
-                {t.common.cancel}
-              </Button>
-              <Button variant="primary" icon={Download} onClick={accept}>
-                {st.download}
-              </Button>
-            </>
-          }
-        >
-          <p>{st.downloadText}</p>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {askDownload && (
+          <Dialog
+            title={st.downloadTitle}
+            onClose={() => setAskDownload(false)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setAskDownload(false)}>
+                  {t.common.cancel}
+                </Button>
+                <Button variant="primary" icon={Download} onClick={accept}>
+                  {st.download}
+                </Button>
+              </>
+            }
+          >
+            <p>{st.downloadText}</p>
+          </Dialog>
+        )}
+      </AnimatePresence>
 
-      {hostMods && (
-        <Dialog
-          title={t.join.hostUpdateTitle}
-          onClose={() => setHostMods(null)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setHostMods(null)}>
-                {t.common.cancel}
-              </Button>
-              <Button
-                variant="primary"
-                loading={busy === "mods"}
-                disabled={!trustHost}
-                onClick={() =>
-                  run("mods", async () => {
-                    upsertJoined(await api.updateJoinedMods(id, hostMods.map((m) => m.sha1)));
-                    setHostMods(null);
-                    setMessage({ tone: "info", text: t.joined.modsSynced });
-                  })
-                }
-              >
-                {t.join.hostUpdateGo}
-              </Button>
-            </>
-          }
-        >
-          <HostMods mods={hostMods} trusted={trustHost} onTrust={setTrustHost} disabled={busy === "mods"} />
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {hostMods && (
+          <Dialog
+            title={t.join.hostUpdateTitle}
+            onClose={() => setHostMods(null)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setHostMods(null)}>
+                  {t.common.cancel}
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={busy === "mods"}
+                  disabled={!trustHost}
+                  onClick={() =>
+                    run("mods", async () => {
+                      upsertJoined(await api.updateJoinedMods(id, hostMods.map((m) => m.sha1)));
+                      setHostMods(null);
+                      setMessage({ tone: "info", text: t.joined.modsSynced });
+                    })
+                  }
+                >
+                  {t.join.hostUpdateGo}
+                </Button>
+              </>
+            }
+          >
+            <HostMods mods={hostMods} trusted={trustHost} onTrust={setTrustHost} disabled={busy === "mods"} />
+          </Dialog>
+        )}
+      </AnimatePresence>
 
-      {confirmRemove && (
-        <Dialog
-          title={t.joined.removeTitle}
-          onClose={() => setConfirmRemove(false)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
-                {t.common.cancel}
-              </Button>
-              <Button
-                variant="danger"
-                loading={busy === "remove"}
-                onClick={() =>
-                  run("remove", async () => {
-                    await api.removeJoined(id);
-                    setConfirmRemove(false);
-                    removeJoinedLocal(id);
-                  })
-                }
-              >
-                {t.common.remove}
-              </Button>
-            </>
-          }
-        >
-          <p>
-            <b>{view.world.name}</b> {t.joined.removeText}
-          </p>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {confirmRemove && (
+          <Dialog
+            title={t.joined.removeTitle}
+            onClose={() => setConfirmRemove(false)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
+                  {t.common.cancel}
+                </Button>
+                <Button
+                  variant="danger"
+                  loading={busy === "remove"}
+                  onClick={() =>
+                    run("remove", async () => {
+                      await api.removeJoined(id);
+                      setConfirmRemove(false);
+                      removeJoinedLocal(id);
+                    })
+                  }
+                >
+                  {t.common.remove}
+                </Button>
+              </>
+            }
+          >
+            <p>
+              <b>{view.world.name}</b> {t.joined.removeText}
+            </p>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

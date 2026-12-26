@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft } from "lucide-react";
 import type { Instance } from "../../lib/api";
 import { useT } from "../../i18n";
-import { spring } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { useAppStore, type SheetName, type WorldTab } from "../../store/appStore";
 import { useScrollFade } from "../../ui/useScrollFade";
 import { Hero } from "../home/Hero";
@@ -21,6 +21,7 @@ type Section = WorldTab | Exclude<SheetName, "world">;
 export function WorldPage({ instance }: { instance: Instance }) {
   const tt = useT();
   const t = tt.worldPage;
+  const m = useMotionRules();
   const sheet = useAppStore((s) => s.sheet);
   const worldTab = useAppStore((s) => s.worldTab);
   const openSheet = useAppStore((s) => s.openSheet);
@@ -93,10 +94,7 @@ export function WorldPage({ instance }: { instance: Instance }) {
       >
         <motion.div
           className={styles.inner}
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 24, transition: { duration: 0.16 } }}
-          transition={spring}
+          {...m.seat(1, 1.4)}
         >
           <nav className={styles.menu} aria-label={t.menu}>
             {groups.map(([name, items]) => (
@@ -122,10 +120,7 @@ export function WorldPage({ instance }: { instance: Instance }) {
               <motion.div
                 key={active}
                 className={styles.head}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
+                {...m.seat(0, 0.5)}
               >
                 <h2>{label[active]}</h2>
                 <p>{t.lede[active]}</p>

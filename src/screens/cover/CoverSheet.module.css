@@ -26,6 +26,7 @@
 }
 
 .shot {
+  --press-scale: var(--press-large);
   position: relative;
   aspect-ratio: 16 / 9;
   padding: 0;
@@ -36,6 +37,10 @@
   cursor: pointer;
 }
 
+.shot:hover:not(:disabled) {
+  translate: 0 var(--hover-lift);
+}
+
 .shot:disabled {
   cursor: default;
 }
@@ -44,7 +49,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: filter 160ms;
+  transition: filter var(--t-fast) ease;
 }
 
 .shot:hover img {
@@ -60,7 +65,7 @@
   background: rgba(20, 20, 20, 0.6);
   font-size: var(--fs-xs);
   opacity: 0;
-  transition: opacity 160ms;
+  transition: var(--t-tone);
 }
 
 .shot:hover .when {

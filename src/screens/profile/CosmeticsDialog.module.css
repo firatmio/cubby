@@ -56,6 +56,7 @@
 }
 
 .look {
+  --press-scale: var(--press-large);
   display: flex;
   flex-direction: column;
   align-items: center;

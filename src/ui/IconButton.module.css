@@ -7,9 +7,7 @@
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  transition:
-    background 160ms,
-    color 160ms;
+  transition: var(--t-tone), var(--t-press);
 }
 
 .button:disabled {
@@ -46,40 +44,4 @@
 .lg {
   width: 48px;
   height: 48px;
-}
-
-.tip {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  padding: 5px 10px;
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, 4px);
-  transition:
-    opacity 150ms,
-    transform 150ms;
-  z-index: 10;
-}
-
-.below {
-  top: calc(100% + 8px);
-  bottom: auto;
-  transform: translate(-50%, -4px);
-}
-
-.button:hover .tip,
-.button:focus-visible .tip {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-.button:disabled .tip {
-  display: none;
 }

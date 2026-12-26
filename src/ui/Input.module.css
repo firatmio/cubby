@@ -9,9 +9,7 @@
   color: var(--text);
   outline: none;
   user-select: text;
-  transition:
-    border-color 160ms,
-    background 160ms;
+  transition: var(--t-tone);
 }
 
 .input:hover:not(:disabled) {

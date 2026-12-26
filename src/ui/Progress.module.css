@@ -14,7 +14,7 @@
 }
 
 .fill {
-  transition: width 0.25s ease-out;
+  transition: width var(--t-slow) var(--ease-out);
 }
 
 .indeterminate {

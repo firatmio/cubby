@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { AnimatePresence } from "motion/react";
 import {
   AlertTriangle,
   BookOpen,
@@ -275,16 +276,18 @@ function Gallery({ hit, info, plugin }: { hit: ModHit; info: ModInfo | null; plu
           ))}
         </div>
       )}
-      {full && current && (
-        <Lightbox
-          images={info?.galleryFull.length === total ? info.galleryFull : gallery}
-          captions={info?.captions ?? []}
-          index={n}
-          title={hit.title}
-          onIndex={show}
-          onClose={() => setFull(false)}
-        />
-      )}
+      <AnimatePresence>
+        {full && current && (
+          <Lightbox
+            images={info?.galleryFull.length === total ? info.galleryFull : gallery}
+            captions={info?.captions ?? []}
+            index={n}
+            title={hit.title}
+            onIndex={show}
+            onClose={() => setFull(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -35,7 +35,6 @@
   font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: background 140ms;
 }
 
 .back:hover {
@@ -86,6 +85,7 @@
 
 /* Ayarlar sayfasının menüsüyle aynı. */
 .item {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   height: 36px;
@@ -99,9 +99,6 @@
   font-weight: 550;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 140ms,
-    color 140ms;
 }
 
 .item:hover {

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, ArrowDownToLine, CircleArrowUp, Download, RotateCcw, Sparkles, X } from "lucide-react";
 import { api, errorMessage, type UpdateView, type WhatsNew } from "../lib/api";
 import { useT } from "../i18n";
-import { spring } from "../lib/motion";
+import { useMotionRules } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -39,6 +39,7 @@ function Ring({ value }: { value: number | null }) {
  * kullanıcının Ayarlar'a girmesi gerekmez.
  */
 export function UpdatePill() {
+  const m = useMotionRules();
   const update = useAppStore((s) => s.update);
   const openUpdate = useAppStore((s) => s.openUpdate);
   const t = useT().update;
@@ -58,11 +59,9 @@ export function UpdatePill() {
         <motion.button
           type="button"
           className={[styles.pill, state === "ready" && styles.pillReady].filter(Boolean).join(" ")}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.9 }}
-          transition={spring}
-          title={state === "ready" ? t.readyHint : undefined}
+          {...m.seat(0, 0.6)}
+          data-tip={state === "ready" ? t.readyHint : undefined}
+          data-tip-side="bottom"
           onClick={() => openUpdate(true)}
         >
           {state === "ready" ? (
@@ -113,10 +112,11 @@ export function UpdateDialog() {
       .catch(console.error);
   }, [open, setUpdate]);
 
-  if (!open || !update) return null;
+  // Boş `AnimatePresence`: kapanan pencerenin çıkışı oynasın.
+  if (!open || !update) return <AnimatePresence />;
   const s = update.status;
   if (s.state !== "ready" && s.state !== "available" && s.state !== "downloading" && s.state !== "installing" && s.state !== "error")
-    return null;
+    return <AnimatePresence />;
   const version = "version" in s ? s.version : "";
   const notes = "notes" in s ? s.notes : "";
   const close = () => openUpdate(false);
@@ -143,59 +143,62 @@ export function UpdateDialog() {
   };
 
   return (
-    <Dialog
-      title={version ? t.title(version) : t.titleShort}
-      onClose={busy || s.state === "installing" ? undefined : close}
-      actions={
-        <>
-          <Button variant="ghost" onClick={close} disabled={busy || s.state === "installing"}>
-            {t.later}
-          </Button>
-          {s.state === "ready" && (
-            <Button variant="primary" icon={RotateCcw} loading={busy} onClick={install}>
-              {risky ? t.closeAndUpdate : t.restart}
+    <AnimatePresence>
+      <Dialog
+        title={version ? t.title(version) : t.titleShort}
+        onClose={busy || s.state === "installing" ? undefined : close}
+        actions={
+          <>
+            <Button variant="ghost" onClick={close} disabled={busy || s.state === "installing"}>
+              {t.later}
             </Button>
-          )}
-          {s.state === "available" && (
-            <Button variant="primary" icon={Download} onClick={download}>
-              {t.download}
-            </Button>
-          )}
-        </>
-      }
-    >
-      <p className={styles.current}>{t.from(update.current)}</p>
-      {s.state === "downloading" && (
-        <div className={styles.progress}>
-          <Progress value={s.total ? s.downloaded / s.total : null} />
-          <span>{t.downloading}</span>
-        </div>
-      )}
-      {s.state === "installing" && <p className={styles.current}>{t.installing}</p>}
-      {notes.trim() && (
-        <div className={styles.notes}>
-          <h3>{t.whatsNew}</h3>
-          <Suspense fallback={null}>
-            <Markdown source={notes} />
-          </Suspense>
-        </div>
-      )}
-      {s.state === "ready" && risky && (
-        <p className={styles.warn}>
-          <AlertTriangle size={15} aria-hidden />
-          {openWorlds > 0 ? t.worldsOpen(openWorlds) : t.minecraftOpen}
-        </p>
-      )}
-      {s.state === "ready" && <p className={styles.hint}>{t.laterHint}</p>}
-      {(error ?? (s.state === "error" ? s.message : null)) && (
-        <p className={styles.error}>{error ?? (s.state === "error" ? s.message : "")}</p>
-      )}
-    </Dialog>
+            {s.state === "ready" && (
+              <Button variant="primary" icon={RotateCcw} loading={busy} onClick={install}>
+                {risky ? t.closeAndUpdate : t.restart}
+              </Button>
+            )}
+            {s.state === "available" && (
+              <Button variant="primary" icon={Download} onClick={download}>
+                {t.download}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <p className={styles.current}>{t.from(update.current)}</p>
+        {s.state === "downloading" && (
+          <div className={styles.progress}>
+            <Progress value={s.total ? s.downloaded / s.total : null} />
+            <span>{t.downloading}</span>
+          </div>
+        )}
+        {s.state === "installing" && <p className={styles.current}>{t.installing}</p>}
+        {notes.trim() && (
+          <div className={styles.notes}>
+            <h3>{t.whatsNew}</h3>
+            <Suspense fallback={null}>
+              <Markdown source={notes} />
+            </Suspense>
+          </div>
+        )}
+        {s.state === "ready" && risky && (
+          <p className={styles.warn}>
+            <AlertTriangle size={15} aria-hidden />
+            {openWorlds > 0 ? t.worldsOpen(openWorlds) : t.minecraftOpen}
+          </p>
+        )}
+        {s.state === "ready" && <p className={styles.hint}>{t.laterHint}</p>}
+        {(error ?? (s.state === "error" ? s.message : null)) && (
+          <p className={styles.error}>{error ?? (s.state === "error" ? s.message : "")}</p>
+        )}
+      </Dialog>
+    </AnimatePresence>
   );
 }
 
 /** Güncellemeden sonraki ilk açılışta bir kez: "Cubby x.y'ye güncellendi · Neler yeni". */
 export function UpdatedToast() {
+  const m = useMotionRules();
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null);
   const [shown, setShown] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -227,10 +230,7 @@ export function UpdatedToast() {
           <motion.div
             className={styles.toast}
             role="status"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={spring}
+            {...m.toast}
           >
             <Sparkles size={16} aria-hidden className={styles.toastIcon} />
             <span>{t.updated(whatsNew.version)}</span>
@@ -245,32 +245,34 @@ export function UpdatedToast() {
           </motion.div>
         )}
       </AnimatePresence>
-      {notesOpen && (
-        <Dialog
-          title={t.updated(whatsNew.version)}
-          onClose={() => {
-            setNotesOpen(false);
-            setShown(false);
-          }}
-          actions={
-            <Button
-              variant="primary"
-              onClick={() => {
-                setNotesOpen(false);
-                setShown(false);
-              }}
-            >
-              {t.gotIt}
-            </Button>
-          }
-        >
-          <div className={styles.notes}>
-            <Suspense fallback={null}>
-              <Markdown source={whatsNew.notes} />
-            </Suspense>
-          </div>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {notesOpen && (
+          <Dialog
+            title={t.updated(whatsNew.version)}
+            onClose={() => {
+              setNotesOpen(false);
+              setShown(false);
+            }}
+            actions={
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setNotesOpen(false);
+                  setShown(false);
+                }}
+              >
+                {t.gotIt}
+              </Button>
+            }
+          >
+            <div className={styles.notes}>
+              <Suspense fallback={null}>
+                <Markdown source={whatsNew.notes} />
+              </Suspense>
+            </div>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </>
   );
 }

@@ -97,7 +97,7 @@
   display: flex;
   gap: 2px;
   opacity: 0.6;
-  transition: opacity 120ms;
+  transition: var(--t-tone);
 }
 
 .device:hover .deviceActions,

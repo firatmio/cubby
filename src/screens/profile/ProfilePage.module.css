@@ -42,6 +42,7 @@
 
 .live,
 .coverButton {
+  --press-scale: var(--press-large);
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
@@ -59,7 +60,6 @@
 
 .coverButton {
   cursor: pointer;
-  transition: background 120ms;
 }
 
 .coverButton:hover {
@@ -203,6 +203,7 @@
 }
 
 .slot {
+  --press-scale: var(--press-large);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -217,7 +218,6 @@
   font: inherit;
   text-align: center;
   cursor: pointer;
-  transition: background 120ms;
 }
 
 .slot:hover {
@@ -253,6 +253,7 @@
 }
 
 .world {
+  --press-scale: var(--press-large);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -264,14 +265,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 120ms,
-    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .world:hover {
   border-color: var(--line-strong);
-  transform: translateY(-2px);
+  translate: 0 var(--hover-lift);
 }
 
 .worldCover {
@@ -316,6 +314,7 @@
 }
 
 .stat {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: baseline;
   gap: var(--sp-2);
@@ -330,7 +329,6 @@
 
 button.stat {
   cursor: pointer;
-  transition: background 120ms;
 }
 
 button.stat:hover {
@@ -407,6 +405,7 @@ button.stat:hover {
 }
 
 .coverTile {
+  --press-scale: var(--press-large);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -419,7 +418,6 @@ button.stat:hover {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 120ms;
 }
 
 .coverTile:hover {

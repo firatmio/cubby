@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence } from "motion/react";
 import { Check, Copy, Link2, Send, Trash2, UserPlus, Users, X } from "lucide-react";
 import { useT } from "../../i18n";
 import { api, errorMessage, type Friend, type FriendPerson, type FriendsView } from "../../lib/api";
@@ -439,30 +440,32 @@ export function FriendsPage() {
         </div>
       )}
 
-      {removing && (
-        <Dialog
-          title={t.removeTitle(removing.name || `@${removing.handle}`)}
-          onClose={() => setRemoving(null)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setRemoving(null)}>
-                {t.cancel}
-              </Button>
-              <Button
-                variant="danger"
-                loading={busy === "remove"}
-                onClick={async () => {
-                  if (await run("remove", () => api.friendRemove(removing.id))) setRemoving(null);
-                }}
-              >
-                {t.remove}
-              </Button>
-            </>
-          }
-        >
-          <p>{t.removeText}</p>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {removing && (
+          <Dialog
+            title={t.removeTitle(removing.name || `@${removing.handle}`)}
+            onClose={() => setRemoving(null)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setRemoving(null)}>
+                  {t.cancel}
+                </Button>
+                <Button
+                  variant="danger"
+                  loading={busy === "remove"}
+                  onClick={async () => {
+                    if (await run("remove", () => api.friendRemove(removing.id))) setRemoving(null);
+                  }}
+                >
+                  {t.remove}
+                </Button>
+              </>
+            }
+          >
+            <p>{t.removeText}</p>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </PageLayout>
   );
 }

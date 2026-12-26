@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { motion, type HTMLMotionProps } from "motion/react";
 import { Loader2, type LucideIcon } from "lucide-react";
-import { press } from "../lib/motion";
 import styles from "./Button.module.css";
 
 type Props = Omit<HTMLMotionProps<"button">, "children"> & {
@@ -34,7 +33,7 @@ export function Button({
     Icon && <Icon size={iconSize} aria-hidden />
   );
   return (
-    <motion.button type="button" className={cls} disabled={disabled || loading} {...press} {...rest}>
+    <motion.button type="button" className={cls} disabled={disabled || loading} data-loading={loading || undefined} {...rest}>
       {!iconRight && icon}
       {children}
       {iconRight && icon}

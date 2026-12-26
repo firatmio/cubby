@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { Check, Palette, Trophy } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { useAppStore } from "../../store/appStore";
@@ -116,7 +117,7 @@ export function AchievementsPage() {
         data-on={on || undefined}
         disabled={k < 0}
         aria-pressed={k < 0 ? undefined : on}
-        title={k < 0 ? undefined : on ? t.remove : t.add}
+        data-tip={k < 0 ? undefined : on ? t.remove : t.add}
         onClick={() => toggle(tr.id)}
       >
         <Art html={trophyArt(tr, k)} off={k < 0} size={64} />
@@ -183,7 +184,7 @@ export function AchievementsPage() {
                   );
                 })}
               </ul>
-              <p className={styles.today} title={tc.playHint}>
+              <p className={styles.today} data-tip={tc.playHint}>
                 {tc.today(credits.today.minutes, credits.today.cc, PLAY_DAY_CAP)}
               </p>
             </div>
@@ -201,7 +202,7 @@ export function AchievementsPage() {
               const a = key ? artOf(key) : null;
               if (!a) return <span key={`e${i}`} className={styles.slot} data-empty />;
               return (
-                <button key={key} type="button" className={styles.slot} title={t.remove} onClick={() => toggle(key)}>
+                <button key={key} type="button" className={styles.slot} data-tip={t.remove} onClick={() => toggle(key)}>
                   <Art html={a.html} size={56} />
                   <span className={styles.slotName}>{a.name}</span>
                   {a.sub && <span className={styles.slotSub}>{a.sub}</span>}
@@ -245,7 +246,7 @@ export function AchievementsPage() {
                     className={styles.card}
                     data-on={on || undefined}
                     aria-pressed={on}
-                    title={on ? t.remove : t.add}
+                    data-tip={on ? t.remove : t.add}
                     onClick={() => toggle(s.id)}
                   >
                     <Art html={specialArt(s)} size={56} />
@@ -262,7 +263,7 @@ export function AchievementsPage() {
           </section>
         )}
       </div>
-      {dressing && <CosmeticsDialog onClose={() => setDressing(false)} />}
+      <AnimatePresence>{dressing && <CosmeticsDialog onClose={() => setDressing(false)} />}</AnimatePresence>
     </PageLayout>
   );
 }

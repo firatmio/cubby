@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { useT } from "../i18n";
 import { api, openExternal } from "../lib/api";
 import { useAppStore } from "../store/appStore";
@@ -26,7 +27,7 @@ export function ReportsPrompt() {
     return () => clearTimeout(timer);
   }, []);
 
-  if (!ask || !settled || waiting || setup) return null;
+  if (!ask || !settled || waiting || setup) return <AnimatePresence />;
 
   const answer = async (errorReports: boolean) => {
     setBusy(true);
@@ -42,32 +43,34 @@ export function ReportsPrompt() {
   };
 
   return (
-    <Dialog
-      title={t.askTitle}
-      actions={
-        <>
-          <Button variant="secondary" disabled={busy} onClick={() => answer(false)}>
-            {t.no}
-          </Button>
-          <Button variant="secondary" disabled={busy} onClick={() => answer(true)}>
-            {t.yes}
-          </Button>
-        </>
-      }
-    >
-      <p>{t.askText}</p>
-      <dl className={styles.list}>
-        <dt>{t.sent}</dt>
-        <dd>{t.sentText}</dd>
-        <dt>{t.notSent}</dt>
-        <dd>{t.notSentText}</dd>
-      </dl>
-      <p className={styles.later}>
-        {t.later}{" "}
-        <button type="button" className={styles.link} onClick={() => openExternal("https://cubby.quacomes.com/privacy")}>
-          {t.privacy}
-        </button>
-      </p>
-    </Dialog>
+    <AnimatePresence>
+      <Dialog
+        title={t.askTitle}
+        actions={
+          <>
+            <Button variant="secondary" disabled={busy} onClick={() => answer(false)}>
+              {t.no}
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => answer(true)}>
+              {t.yes}
+            </Button>
+          </>
+        }
+      >
+        <p>{t.askText}</p>
+        <dl className={styles.list}>
+          <dt>{t.sent}</dt>
+          <dd>{t.sentText}</dd>
+          <dt>{t.notSent}</dt>
+          <dd>{t.notSentText}</dd>
+        </dl>
+        <p className={styles.later}>
+          {t.later}{" "}
+          <button type="button" className={styles.link} onClick={() => openExternal("https://cubby.quacomes.com/privacy")}>
+            {t.privacy}
+          </button>
+        </p>
+      </Dialog>
+    </AnimatePresence>
   );
 }

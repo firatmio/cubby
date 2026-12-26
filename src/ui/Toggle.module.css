@@ -1,3 +1,10 @@
+.row,
+.bare {
+  /* Tepkiyi topuz verir; satırın kendisi çökmez. */
+  --press-scale: 1;
+  --press-drop: 0px;
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -39,7 +46,7 @@
   padding: 3px;
   border-radius: var(--radius-full);
   background: var(--surface-3);
-  transition: background 200ms;
+  transition: background-color var(--t) ease;
 }
 
 .on {
@@ -49,12 +56,25 @@
 .knob {
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: 11px;
   background: var(--text);
+  transition:
+    translate var(--spring-t) var(--spring),
+    width var(--press-t) var(--press-ease),
+    background-color var(--t) ease;
 }
 
 .on .knob {
+  translate: 18px;
   background: var(--on-primary);
+}
+
+button:active:not(:disabled) > .track .knob {
+  width: 27px;
+}
+
+button:active:not(:disabled) > .on .knob {
+  translate: 13px;
 }
 
 /* Etiketsiz anahtar (`Switch`): yalnız ray ve topuz. */
@@ -70,9 +90,4 @@
 .bare:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.bare:focus-visible {
-  outline: 2px solid var(--line-strong);
-  outline-offset: 2px;
 }

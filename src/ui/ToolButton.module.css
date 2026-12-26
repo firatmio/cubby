@@ -15,9 +15,7 @@
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background 120ms,
-    color 120ms;
+  transition: var(--t-tone), var(--t-press);
 }
 
 .tool + .tool::before {

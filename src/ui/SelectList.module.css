@@ -8,6 +8,7 @@
 }
 
 .row {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -19,7 +20,6 @@
   border-radius: var(--radius-full);
   text-align: left;
   cursor: pointer;
-  transition: background 140ms;
 }
 
 .row:hover:not(:disabled) {

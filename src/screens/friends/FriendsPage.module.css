@@ -73,6 +73,7 @@
 
 /* Kutunun tamamı düğme: tıklayınca bağlantı kopyalanır. */
 .linkBox {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -85,9 +86,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 140ms,
-    border-color 140ms;
 }
 
 .linkBox:hover {

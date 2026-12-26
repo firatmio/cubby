@@ -1,0 +1,22 @@
+/* Uygulamanın tek ipucu balonu; yeri TipHost ölçer, pencereye sabittir. */
+.place {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2100;
+  pointer-events: none;
+}
+
+.tip {
+  width: max-content;
+  max-width: 300px;
+  padding: 6px 11px;
+  border-radius: var(--radius-row);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-tip);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

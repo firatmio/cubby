@@ -4,7 +4,7 @@ import { AlertTriangle, RotateCcw, Trash2 } from "lucide-react";
 import { api, errorMessage, type AccessView } from "../../lib/api";
 import { useT } from "../../i18n";
 import { describeInstance, formatRam } from "../../lib/format";
-import { spring } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { RAM_MIN, RAM_STEP, ramBounds, ramMinFor } from "../../lib/ram";
 import { useAppStore, useSelected, type WorldTab, useServerStatus } from "../../store/appStore";
 import { Button } from "../../ui/Button";
@@ -74,6 +74,7 @@ function toProps(f: Form): Record<string, string> {
  * Performans, Erişim, Tüm ayarlar (`server.properties`), Java, Konsol, Dosyalar.
  */
 export function WorldSettingsSheet() {
+  const m = useMotionRules();
   const fade = useScrollFade();
   const open = useAppStore((s) => s.sheet === "world");
   const openSheet = useAppStore((s) => s.openSheet);
@@ -361,10 +362,7 @@ export function WorldSettingsSheet() {
             <motion.div
               key={tab}
               className={styles.body}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              {...m.seat(0, 0.6)}
             >
               {formTab ? (
                 <div ref={fade} className={styles.scroll}>
@@ -373,10 +371,7 @@ export function WorldSettingsSheet() {
                     {savedWhileRunning && (
                       <motion.div
                         className={styles.restart}
-                        initial={{ opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={spring}
+                        {...m.seat(0, 0.5)}
                       >
                         <span>{t.savedRestart}</span>
                         <Button
@@ -425,24 +420,26 @@ export function WorldSettingsSheet() {
             </footer>
           )}
 
-          {confirmDelete && (
-            <Dialog
-              title={a.deleteConfirm}
-              onClose={deleting ? undefined : () => setConfirmDelete(false)}
-              actions={
-                <>
-                  <Button variant="ghost" disabled={deleting} onClick={() => setConfirmDelete(false)}>
-                    {tt.common.cancel}
-                  </Button>
-                  <Button variant="danger" loading={deleting} onClick={remove}>
-                    {a.delete}
-                  </Button>
-                </>
-              }
-            >
-              <p>{a.deleteBody(instance.name)}</p>
-            </Dialog>
-          )}
+          <AnimatePresence>
+            {confirmDelete && (
+              <Dialog
+                title={a.deleteConfirm}
+                onClose={deleting ? undefined : () => setConfirmDelete(false)}
+                actions={
+                  <>
+                    <Button variant="ghost" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+                      {tt.common.cancel}
+                    </Button>
+                    <Button variant="danger" loading={deleting} onClick={remove}>
+                      {a.delete}
+                    </Button>
+                  </>
+                }
+              >
+                <p>{a.deleteBody(instance.name)}</p>
+              </Dialog>
+            )}
+          </AnimatePresence>
         </>
       )}
     </WorldSection>

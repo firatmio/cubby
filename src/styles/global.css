@@ -51,8 +51,25 @@ textarea {
   color: inherit;
 }
 
+/* Düğmelerin ortak davranışı: renk aynı sürede geçer, basınca hafif çöker, bırakınca yayla yerine
+   gelir. Büyük kart ve satırlar `--press-scale: var(--press-large)` ile daha az küçülür; kendi
+   `transition`ını yazan düğme `var(--t-tone), var(--t-press)` ile başlar. */
 button {
+  --press-scale: var(--press-small);
   -webkit-tap-highlight-color: transparent;
+  transition: var(--t-tone), var(--t-press);
+}
+
+button:active:not(:disabled) {
+  scale: var(--press-scale);
+  translate: 0 var(--press-drop);
+  transition-duration: 80ms;
+  transition-timing-function: ease-out;
+}
+
+/* Animasyonlar kapalıyken basma yalnız tonla belli olur. */
+:root[data-motion="off"] button:active:not(:disabled) {
+  filter: brightness(0.88);
 }
 
 a {

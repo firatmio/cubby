@@ -39,9 +39,13 @@
   border-radius: 50%;
   background: var(--primary);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  transition: transform 150ms;
+  transition: scale var(--press-t) var(--press-ease);
+}
+
+.slider input:hover::-webkit-slider-thumb {
+  scale: 1.08;
 }
 
 .slider input:active::-webkit-slider-thumb {
-  transform: scale(1.15);
+  scale: 1.16;
 }

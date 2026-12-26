@@ -50,7 +50,7 @@
   min-height: 44px;
   padding: 0 var(--sp-1) 0 var(--sp-2);
   border-radius: var(--radius-full);
-  transition: background 140ms;
+  transition: var(--t-tone);
 }
 
 .row:hover {
@@ -190,7 +190,7 @@
   border-right: 2px solid var(--text-2);
   border-bottom: 2px solid var(--text-2);
   transform: rotate(45deg);
-  transition: transform 0.25s ease;
+  transition: transform var(--spring-t) var(--spring);
 }
 
 .disclosure[aria-expanded="true"]::after {

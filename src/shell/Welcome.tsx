@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { Check, X } from "lucide-react";
 import { useT } from "../i18n";
 import { api, errorMessage, openExternal, type ProfileView } from "../lib/api";
-import { useProfile } from "../store/profileStore";
+import { useMotionRules } from "../lib/motion";
+import { useProfile, type WelcomeMode } from "../store/profileStore";
 import { AvatarPicker } from "../ui/AvatarPicker";
 import { presetUrl } from "../ui/Avatar";
 import { Button } from "../ui/Button";
@@ -23,15 +25,26 @@ type Skin = ({ kind: "file"; path: string } | { kind: "premium"; name: string })
  */
 export function Welcome() {
   const mode = useProfile((s) => s.welcome);
+  return createPortal(<AnimatePresence>{mode && <Sheet mode={mode} />}</AnimatePresence>, document.body);
+}
+
+function Sheet({ mode }: { mode: WelcomeMode }) {
+  const m = useMotionRules();
+  const present = useIsPresent();
   const openWelcome = useProfile((s) => s.openWelcome);
-  if (!mode) return null;
   const close = () => {
     openWelcome(null);
     api.profilePromptSeen().catch(console.error);
   };
-  return createPortal(
-    <div className={styles.backdrop} role="dialog" aria-modal="true">
-      <div className={[styles.dialog, mode === "create" && styles.wide].filter(Boolean).join(" ")}>
+  return (
+    <motion.div
+      className={styles.backdrop}
+      style={{ pointerEvents: present ? undefined : "none" }}
+      {...m.backdrop}
+      role="dialog"
+      aria-modal={present || undefined}
+    >
+      <motion.div className={[styles.dialog, mode === "create" && styles.wide].filter(Boolean).join(" ")} {...m.window}>
         {mode === "create" ? (
           <Create onClose={close} onPair={() => openWelcome("pair")} onLink={() => openWelcome("link")} />
         ) : mode === "pair" ? (
@@ -39,9 +52,8 @@ export function Welcome() {
         ) : (
           <Link onClose={close} />
         )}
-      </div>
-    </div>,
-    document.body,
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -113,7 +125,7 @@ function Create({ onClose, onPair, onLink }: { onClose: () => void; onPair: () =
 
   return (
     <>
-      <button type="button" className={styles.close} aria-label={t.later} title={t.later} disabled={busy} onClick={onClose}>
+      <button type="button" className={styles.close} aria-label={t.later} data-tip={t.later} disabled={busy} onClick={onClose}>
         <X size={16} aria-hidden />
       </button>
       <div className={styles.hero}>

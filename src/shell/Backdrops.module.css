@@ -10,14 +10,14 @@
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 360ms ease,
-    visibility 0s linear 360ms;
+    opacity var(--t-slow) ease,
+    visibility 0s linear var(--t-slow);
 }
 
 .layer[data-on] {
   opacity: 1;
   visibility: visible;
-  transition: opacity 360ms ease;
+  transition: opacity var(--t-slow) ease;
 }
 
 /* Resimsiz zemin: dünyanın renginden sağ üstte ve sol altta yumuşak ışıltı. */

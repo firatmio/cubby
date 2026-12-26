@@ -4,7 +4,7 @@ import { api, mediaUrl } from "./lib/api";
 import { useLang, useT } from "./i18n";
 import { bindBackendEvents } from "./lib/events";
 import { KIND_COLORS, accentOf } from "./lib/format";
-import { screen } from "./lib/motion";
+import { useMotionRules } from "./lib/motion";
 import { settingFrom, useMotion, useMotionLevel } from "./lib/perf";
 import { CoverSheet } from "./screens/cover/CoverSheet";
 import { PlayersSheet } from "./screens/players/PlayersSheet";
@@ -31,6 +31,7 @@ import { useAppStore, useSelected, useSelectedJoined } from "./store/appStore";
 import { ContextMenuHost } from "./ui/ContextMenu";
 import { Dialog } from "./ui/Dialog";
 import { Progress } from "./ui/Progress";
+import { TipHost } from "./ui/Tip";
 import styles from "./App.module.css";
 
 // Açılışta gerekmeyen ekranlar ayrı parçalarda: ilk açıldıklarında yerel dosyadan yüklenir.
@@ -56,6 +57,7 @@ export default function App() {
   const selected = useSelected();
   const joined = useSelectedJoined();
   const motionLevel = useMotionLevel();
+  const m = useMotionRules();
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +115,7 @@ export default function App() {
     // Animasyonlar kapalıysa (Windows ayarı) Motion transform'ları kendisi kapatır, yalnız belirme kalır.
     <MotionConfig reducedMotion={motionLevel === "off" ? "always" : "never"}>
       <ContextMenuHost />
+      <TipHost />
       <div className={styles.app}>
         <Backdrops image={image} color={accent} cover={inSetup || page === "play"} />
         {!inSetup && <Sidebar />}
@@ -122,7 +125,7 @@ export default function App() {
             key={view}
             className={styles.main}
             data-sidebar={!inSetup || undefined}
-            variants={screen}
+            variants={m.screen}
             initial="hidden"
             animate="show"
             exit="exit"
@@ -184,12 +187,14 @@ export default function App() {
         <Tour />
         <ReportsPrompt />
 
-        {shuttingDown && (
-          <Dialog title={t.app.shuttingDownTitle}>
-            <p>{t.app.shuttingDown}</p>
-            <Progress value={null} />
-          </Dialog>
-        )}
+        <AnimatePresence>
+          {shuttingDown && (
+            <Dialog title={t.app.shuttingDownTitle}>
+              <p>{t.app.shuttingDown}</p>
+              <Progress value={null} />
+            </Dialog>
+          )}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );

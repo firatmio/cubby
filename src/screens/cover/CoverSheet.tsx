@@ -4,7 +4,7 @@ import { Check, ImagePlus, Loader2, Sparkles } from "lucide-react";
 import { useT } from "../../i18n";
 import { api, errorMessage, mediaUrl, pickImage, type CoverSource, type Shot, type ShotList } from "../../lib/api";
 import { relativeTime } from "../../lib/format";
-import { rise, stagger } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useSelected } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { WorldSection } from "../world/WorldSection";
@@ -20,18 +20,17 @@ function ShotGrid({
   busy: string | null;
   onPick: (file: string) => void;
 }) {
+  const m = useMotionRules();
   return (
-    <motion.div className={styles.grid} variants={stagger} initial="hidden" animate="show">
+    <motion.div className={styles.grid} variants={m.group} initial="hidden" animate="show">
       {shots.map((s) => (
         <motion.button
           key={s.file}
           type="button"
           className={styles.shot}
-          variants={rise}
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
+          variants={m.item}
           disabled={busy !== null}
-          title={relativeTime(s.takenAt)}
+          data-tip={relativeTime(s.takenAt)}
           onClick={() => onPick(s.file)}
         >
           <img src={mediaUrl(`shot/${s.file}`)} alt="" loading="lazy" draggable={false} />

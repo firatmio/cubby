@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { crossfade } from "../lib/motion";
+import { useMotionRules } from "../lib/motion";
 import styles from "./Background.module.css";
 
 type Props = {
@@ -16,6 +16,7 @@ type Layer = { key: string; image: string | null; color: string };
  * üzerine çapraz geçişle gelir. Görsel çok yavaş yakınlaşır; üstte yazıların okunması için gölge.
  */
 export function Background({ image, color }: Props) {
+  const m = useMotionRules();
   const [layer, setLayer] = useState<Layer>({ key: image ?? `glow:${color}`, image, color });
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function Background({ image, color }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={crossfade}
+          transition={m.fade}
         >
           {layer.image ? (
             <img src={layer.image} alt="" className={styles.image} draggable={false} />

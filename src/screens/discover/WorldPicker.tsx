@@ -4,9 +4,10 @@ import { Check, ChevronDown, Users } from "lucide-react";
 import { mediaUrl, type LoaderKind } from "../../lib/api";
 import { useT } from "../../i18n";
 import { LOADER_LABELS, isModded, kindLabel } from "../../lib/format";
-import { spring } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { joinKey, useAppStore } from "../../store/appStore";
 import { LoaderLogo } from "../../ui/LoaderLogo";
+import menu from "../../ui/Menu.module.css";
 import styles from "./Discover.module.css";
 
 type Entry = {
@@ -38,6 +39,7 @@ export function WorldPicker() {
   const selectedId = useAppStore((s) => s.selectedId);
   const select = useAppStore((s) => s.select);
   const t = useT();
+  const m = useMotionRules();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -94,20 +96,17 @@ export function WorldPicker() {
           <span className={styles.pickerName}>{current.name}</span>
           <span className={styles.pickerCaption}>{caption(current)}</span>
         </span>
-        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring} className={styles.pickerChevron}>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={m.turn} className={styles.pickerChevron}>
           <ChevronDown size={18} aria-hidden />
         </motion.span>
       </button>
       <AnimatePresence>
         {open && (
           <motion.div
-            className={styles.pickerMenu}
+            className={[menu.surface, styles.pickerMenu].join(" ")}
             role="listbox"
             aria-label={t.discover.pickWorld}
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98 }}
-            transition={spring}
+            {...m.menu()}
           >
             {entries.map((e) => (
               <button
@@ -115,7 +114,7 @@ export function WorldPicker() {
                 type="button"
                 role="option"
                 aria-selected={e.key === selectedId}
-                className={styles.pickerItem}
+                className={[menu.option, styles.pickerItem].join(" ")}
                 onClick={() => {
                   select(e.key);
                   setOpen(false);

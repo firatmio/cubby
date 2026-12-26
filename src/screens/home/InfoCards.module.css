@@ -42,8 +42,8 @@
 }
 
 .action {
+  --press-scale: var(--press-large);
   cursor: pointer;
-  transition: background 160ms;
 }
 
 .action:hover {
@@ -123,9 +123,6 @@
   color: var(--text-2);
   cursor: pointer;
   transform: translateY(-50%);
-  transition:
-    background 140ms,
-    color 140ms;
 }
 
 .copy:hover {

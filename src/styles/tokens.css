@@ -45,6 +45,9 @@
   --radius-card: 24px;
   --radius-tile: 28px;
   --radius-full: 999px;
+  /* Satır, ipucu ve menü gibi küçük yüzeyler. */
+  --radius-row: 10px;
+  --radius-menu: 14px;
 
   --h-sm: 32px;
   --h-md: 40px;
@@ -82,11 +85,35 @@
 
   --shadow-tile: 0 10px 30px rgba(0, 0, 0, 0.45);
   --shadow-pop: 0 24px 64px rgba(0, 0, 0, 0.5);
+  --shadow-tip: 0 8px 24px rgba(0, 0, 0, 0.35);
   --blur: blur(18px) saturate(1.2);
+
+  /* Hareket. Kurallar `lib/motion.ts`'te; oradaki yay seviye ve yaylanma ayarına göre buraya
+     (`--spring`, `--press-*`) yazılır, aşağıdakiler yalnız ilk değer. */
+  --t-fast: 120ms;
+  --t: 180ms;
+  --t-slow: 300ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --spring: var(--ease-out);
+  --spring-t: 260ms;
+  --press-ease: var(--ease-out);
+  --press-t: 200ms;
+  --press-small: 0.975;
+  --press-large: 0.99;
+  --press-drop: 0px;
+  /* Resimli kartın üzerine gelince kalkışı. */
+  --hover-lift: 0px;
+  /* Üzerine gelme, seçilme ve etkisizleşme: her yerde aynı renk geçişi. */
+  --t-tone:
+    background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease,
+    opacity var(--t-fast) ease;
+  /* Basılan parça hafif çöker, bırakınca yayla yerine gelir (`global.css` > button:active). */
+  --t-press: scale var(--press-t) var(--press-ease), translate var(--press-t) var(--press-ease);
 
   transition:
     --accent 700ms ease,
-    --sidebar-w 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --sidebar-w var(--spring-t) var(--spring);
 }
 
 /* Dar kenar çubuğu. Daralırken önce yazılar söner, genişlik ardından iner; açılırken tersi. */
@@ -94,7 +121,7 @@
   --sidebar-w: 64px;
   transition:
     --accent 700ms ease,
-    --sidebar-w 240ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms;
+    --sidebar-w var(--spring-t) var(--spring) 60ms;
 }
 
 :root[data-motion="off"] {

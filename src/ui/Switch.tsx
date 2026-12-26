@@ -1,5 +1,4 @@
-import { motion } from "motion/react";
-import { snappy } from "../lib/motion";
+import { Knob } from "./Knob";
 import styles from "./Toggle.module.css";
 
 type Props = {
@@ -22,9 +21,7 @@ export function Switch({ checked, onChange, label, disabled }: Props) {
       className={styles.bare}
       onClick={() => onChange(!checked)}
     >
-      <span className={[styles.track, checked && styles.on].filter(Boolean).join(" ")}>
-        <motion.span className={styles.knob} initial={false} animate={{ x: checked ? 18 : 0 }} transition={snappy} />
-      </span>
+      <Knob on={checked} />
     </button>
   );
 }

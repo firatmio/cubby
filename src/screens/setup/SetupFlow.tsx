@@ -24,7 +24,7 @@ import {
   isModded,
   kindLabel,
 } from "../../lib/format";
-import { crossfade, slide, spring } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { RAM_MIN, RAM_STEP, ramBounds, ramMinFor } from "../../lib/ram";
 import { useAppStore } from "../../store/appStore";
 import { Badge } from "../../ui/Badge";
@@ -92,6 +92,7 @@ export function SetupFlow() {
   const setInstallProgress = useAppStore((s) => s.setInstallProgress);
   const tt = useT();
   const t = tt.setup;
+  const m = useMotionRules();
 
   /** dir: son geçişin yönü (1 ileri, -1 geri); kayma animasyonu buna göre. */
   const [{ step, dir }, setNav] = useState<{ step: Step; dir: 1 | -1 }>({
@@ -307,8 +308,7 @@ export function SetupFlow() {
               className={[styles.kind, chosen && styles.chosen].filter(Boolean).join(" ")}
               style={{ "--kind": KIND_COLORS[shown] } as React.CSSProperties}
               animate={{ scale: chosen ? 1.02 : 1 }}
-              whileTap={{ scale: 0.98 }}
-              transition={spring}
+              transition={m.base}
               onClick={() => setKind(modCard ? lastModLoader : id)}
             >
               <AnimatePresence initial={false}>
@@ -329,7 +329,7 @@ export function SetupFlow() {
                 className={styles.kindLogo}
                 initial={{ scale: 0.8 }}
                 animate={{ scale: 1 }}
-                transition={spring}
+                transition={m.knob}
               >
                 <LoaderLogo kind={shown} size={48} />
               </motion.span>
@@ -460,7 +460,7 @@ export function SetupFlow() {
         />
         <button type="button" className={styles.disclosure} onClick={() => setAdvancedOpen((v) => !v)}>
           {t.advancedOptions}
-          <motion.span animate={{ rotate: advancedOpen ? 180 : 0 }} transition={spring}>
+          <motion.span animate={{ rotate: advancedOpen ? 180 : 0 }} transition={m.turn}>
             <ChevronDown size={16} aria-hidden />
           </motion.span>
         </button>
@@ -471,7 +471,7 @@ export function SetupFlow() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={spring}
+              transition={m.fold}
             >
               <div className={styles.advancedInner}>
                 <Slider
@@ -587,10 +587,8 @@ export function SetupFlow() {
                 key={n}
                 layout
                 className={styles.chip}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={spring}
+                {...m.menu()}
+                transition={m.base}
               >
                 <span className={styles.chipAvatar}>{n.slice(0, 1).toUpperCase()}</span>
                 {n}
@@ -631,7 +629,7 @@ export function SetupFlow() {
 
   return (
     <div className={styles.setup}>
-      {importOpen && <ImportPicker onPick={pickImport} onClose={() => setImportOpen(false)} />}
+      <AnimatePresence>{importOpen && <ImportPicker onPick={pickImport} onClose={() => setImportOpen(false)} />}</AnimatePresence>
       {imported && !preset && (
         <div className={styles.packStrip}>
           <LoaderLogo kind={imported.loader} size={22} />
@@ -665,7 +663,7 @@ export function SetupFlow() {
               width: step === s ? 28 : 10,
               backgroundColor: i <= qIndex || step === "install" ? "#ffffff" : "#4a4a4a",
             }}
-            transition={spring}
+            transition={m.base}
           />
         ))}
       </div>
@@ -676,7 +674,7 @@ export function SetupFlow() {
           key={step}
           className={styles.content}
           custom={dir}
-          variants={slide}
+          variants={m.slide}
           initial="enter"
           animate="center"
           exit="exit"
@@ -693,7 +691,7 @@ export function SetupFlow() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: crossfade.ease }}
+              transition={m.fade}
             >
               <h1 className={styles.question}>{question}</h1>
               <p className={[styles.sub, installError && styles.subError].filter(Boolean).join(" ")}>{sub}</p>

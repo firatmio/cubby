@@ -35,7 +35,7 @@ export function SelectList({ items, value, onSelect, maxHeight, empty }: Props) 
             type="button"
             role="option"
             aria-selected={selected}
-            title={item.title}
+            data-tip={item.title}
             disabled={item.disabled}
             className={[styles.row, selected && styles.selected].filter(Boolean).join(" ")}
             onClick={() => onSelect(item.key)}

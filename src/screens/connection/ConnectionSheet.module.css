@@ -71,6 +71,7 @@
 }
 
 .moreHead {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -1,44 +1,168 @@
-import type { Transition, Variants } from "motion/react";
-
-/** Arayüzün tek yay eğrisi: sakin, zıplamasız. */
-export const spring: Transition = { type: "spring", stiffness: 260, damping: 30 };
-
-/** Hızlı geri bildirim (basma, odak). */
-export const snappy: Transition = { type: "spring", stiffness: 420, damping: 32 };
-
-/** Dünya değişince arka plan çapraz geçişi. */
-export const crossfade: Transition = { duration: 0.7, ease: [0.22, 1, 0.36, 1] };
-
-/** İçerik grubunun çocukları 40 ms arayla belirir. */
-export const stagger: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.04 } },
-  exit: { transition: { staggerChildren: 0.02, staggerDirection: -1 } },
-};
-
-/** 8px aşağıdan yumuşak belirme. */
-export const rise: Variants = {
-  hidden: { opacity: 0, y: 8 },
-  show: { opacity: 1, y: 0, transition: spring },
-  exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
-};
-
-/** Ekranlar arası geçiş (ana ekran ↔ kurulum). */
-export const screen: Variants = {
-  hidden: { opacity: 0, scale: 0.985 },
-  show: { opacity: 1, scale: 1, transition: { ...spring, opacity: { duration: 0.25 } } },
-  exit: { opacity: 0, scale: 1.01, transition: { duration: 0.2 } },
-};
-
-/** Basınca hafif küçülme. */
-export const press = { whileTap: { scale: 0.97 }, transition: snappy } as const;
+import type { Target, TargetAndTransition, Transition, Variants } from "motion/react";
+import { useMotion, type Bounce, type MotionLevel } from "./perf";
 
 /**
- * Kurulum adımları arasında yatay kayma: yeni sayfa bir yandan girerken eskisi öbür yandan çıkar.
- * `custom` = yön (1 ileri, -1 geri). Pencere sabit olduğundan vw ile ekran dışına tam taşınır.
+ * Hareketin tek kaynağı: "yerine oturan parça". Süreler, yaylar ve giriş/çıkış kuralları yalnız burada
+ * ve `styles/tokens.css`'te durur; bileşen kendi süresini yazmaz.
+ *
+ * - Gelen parça hafif yukarıdan iner, yayla yuvasına oturur (`seat`, `item`, `window`, `toast`).
+ * - Giden kısa sürede, hafif aşağı sönerek çekilir; yaylanmaz (`leave`).
+ * - Menü ve ipucu açıldığı yerden çıkar, 200 ms'yi geçmez (`menu`, `tip`).
+ * - Seçimi gösteren işaret kayar: önündeki kenar hızlı, arkadaki yayla yetişir (`lead`, `trail`).
+ * - Basma ve üzerine gelme CSS'tedir (`--t-press`, `--t-tone`); yayın eğrisi oraya buradan gider.
+ *
+ * Seviye (`lib/perf.ts`): `full` yaylı, `simple` aynı yol yaylanmadan, `off` yalnız belirme.
+ * Yaylanma (Ayarlar > Görünüm) yalnız `full`de etkilidir.
  */
-export const slide: Variants = {
-  enter: (dir: number) => ({ x: `${dir * 100}vw` }),
-  center: { x: "0vw", transition: { type: "spring", stiffness: 220, damping: 30 } },
-  exit: (dir: number) => ({ x: `${-dir * 100}vw`, transition: { type: "spring", stiffness: 220, damping: 30 } }),
-};
+
+/** Yaylanmanın çarpanı. */
+const AMOUNT: Record<Bounce, number> = { calm: 0.55, balanced: 1, lively: 1.5 };
+/** Bundan fazlası oturmak yerine sallanır. */
+const MAX_BOUNCE = 0.6;
+
+const EASE_IN = [0.4, 0, 1, 1] as const;
+const EASE_OUT = [0.2, 0.8, 0.2, 1] as const;
+
+/** Motion öğesine doğrudan yayılır: `<motion.div {...m.window}>`. */
+export type Preset = { initial: Target; animate: TargetAndTransition; exit: TargetAndTransition };
+
+export type MotionRules = ReturnType<typeof buildRules>;
+
+export function buildRules(level: MotionLevel, bounce: Bounce) {
+  const still = level === "off";
+  const amount = level === "full" ? AMOUNT[bounce] : 0;
+
+  const bounceOf = (b: number) => Math.min(b * amount, MAX_BOUNCE);
+  /** `seconds` gözün gördüğü varış süresi; `b` dengeli yaylanmadaki sekme. */
+  const spring = (seconds: number, b = 0.2, delay = 0): Transition =>
+    still ? { duration: 0 } : { type: "spring", visualDuration: seconds, bounce: bounceOf(b), delay };
+  const fadeIn = (seconds = 0.14, delay = 0): Transition => ({ duration: seconds, delay });
+  const leave = (seconds = 0.12): Transition => ({ duration: seconds, ease: [...EASE_IN] });
+
+  /** Yol ve boy "kapalı"da kalkar: yalnız belirme. */
+  const from = (y: number, scale = 1): Target => (still ? { opacity: 0 } : { opacity: 0, y, scale });
+  const preset = (enter: Target, move: Transition, exit: Target, out = 0.12, inn = 0.14, delay = 0): Preset => ({
+    initial: enter,
+    animate: { ...(still ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }), transition: { ...move, opacity: fadeIn(inn, delay) } },
+    exit: { ...exit, transition: leave(out) },
+  });
+
+  /** Yerine oturan parça. `order` sırası (40 ms arayla), `travel` yolun oranı (dar yerde 0.5). */
+  const seat = (order = 0, travel = 1): Preset => {
+    const delay = still ? 0 : order * 0.04;
+    return preset(from(-14 * travel, 0.97), spring(0.3, 0.34, delay), from(5 * travel), 0.12, 0.14, delay);
+  };
+
+  const item: Variants = {
+    hidden: from(-14),
+    show: { ...(still ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }), transition: { ...spring(0.3, 0.34), opacity: fadeIn() } },
+    exit: { ...from(5), transition: leave() },
+  };
+
+  return {
+    level,
+    bounce,
+    /** Yaylanma etkili mi (yalnız `full`). */
+    springy: amount > 0,
+    spring,
+    leave,
+    seat,
+    /** Sırayla oturan grup ve parçaları (`variants`). */
+    group: { hidden: {}, show: { transition: { staggerChildren: still ? 0 : 0.04 } }, exit: {} } satisfies Variants,
+    item,
+    /** Yer ya da boy değişimi (genişlik, konum). */
+    base: spring(0.3, 0.2),
+    /** Anahtar topuzu, onay işareti gibi küçük parça. */
+    knob: spring(0.24, 0.32),
+    /** Açılır ok. */
+    turn: spring(0.26, 0.3),
+    /** Kayan işaretin önden giden ve yetişen kenarı; sadede ikisi birlikte gider (esneme yok). */
+    lead: amount > 0 ? spring(0.17, 0.1) : spring(0.22, 0),
+    trail: amount > 0 ? spring(0.3, 0.32) : spring(0.22, 0),
+    /** Yükseklikle açılıp kapanan alan: altındaki içerik sallanmasın diye yaylanmaz. */
+    fold: { ...spring(0.28, 0), opacity: { duration: 0.16 } } as Transition,
+    /** Zemin ve resimlerin çapraz geçişi. */
+    fade: { duration: still ? 0.2 : 0.45, ease: [...EASE_OUT] } as Transition,
+    window: preset(from(-26, 0.95), spring(0.34, 0.3), from(10, 0.98), 0.14),
+    backdrop: preset({ opacity: 0 }, {}, { opacity: 0 }, 0.14, 0.18),
+    /** `up`: menü yukarı açılıyor. */
+    menu: (up = false) => preset(from(up ? 8 : -8, 0.93), spring(0.21, 0.3), from(0, 0.97), 0.09, 0.08),
+    tip: preset(from(0, 0.94), spring(0.16, 0.25), from(0, 0.97), 0.08, 0.08),
+    toast: preset(from(-22, 0.97), spring(0.36, 0.32), from(5), 0.12),
+    /** Ekranlar arası (ana ekran ↔ kurulum). */
+    screen: {
+      hidden: from(-14),
+      show: { ...(still ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }), transition: { ...spring(0.32, 0.2), opacity: fadeIn(0.18) } },
+      exit: { ...from(5), transition: leave(0.1) },
+    } satisfies Variants,
+    /** Kurulum adımları: yenisi bir yandan girer, eskisi öbür yandan çıkar. `custom` = yön (1 ileri, -1 geri). */
+    slide: (still
+      ? { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.15 } }, exit: { opacity: 0, transition: { duration: 0.1 } } }
+      : {
+          enter: (dir: number) => ({ x: `${dir * 100}vw` }),
+          center: { x: "0vw", transition: spring(0.42, 0.12) },
+          exit: (dir: number) => ({ x: `${-dir * 100}vw`, transition: spring(0.42, 0.12) }),
+        }) as Variants,
+  };
+}
+
+const cache = new Map<string, MotionRules>();
+function rulesFor(level: MotionLevel, bounce: Bounce): MotionRules {
+  const key = `${level}:${bounce}`;
+  let r = cache.get(key);
+  if (!r) cache.set(key, (r = buildRules(level, bounce)));
+  return r;
+}
+
+/** Geçerli seviye ve yaylanmanın kuralları. */
+export function useMotionRules(): MotionRules {
+  const level = useMotion((s) => s.level);
+  const bounce = useMotion((s) => s.bounce);
+  return rulesFor(level, bounce);
+}
+
+/**
+ * `motion/react` yayının CSS karşılığı: aynı eğri `linear()` olarak. Yay görünen süresinden sonra da
+ * biraz sallandığı için CSS süresi daha uzundur.
+ */
+export function springCurve(seconds: number, bounce: number, steps = 40): { ms: number; points: number[]; css: string } {
+  const w = (2 * Math.PI) / (seconds * 1.2);
+  const z = 1 - Math.min(bounce, 0.95);
+  const wd = w * Math.sqrt(Math.max(1 - z * z, 1e-6));
+  const end = seconds * 2.2;
+  const points = Array.from({ length: steps + 1 }, (_, i) => {
+    const t = (i / steps) * end;
+    return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
+  });
+  points[0] = 0;
+  points[steps] = 1;
+  return { ms: Math.round(end * 1000), points, css: `linear(${points.map((p) => +p.toFixed(4)).join(", ")})` };
+}
+
+/** Yaylanmaya bağlı CSS değişkenleri (sabit olanlar `tokens.css`'te). */
+export function cssRules(level: MotionLevel, bounce: Bounce): Record<string, string> {
+  const amount = level === "full" ? AMOUNT[bounce] : 0;
+  const move = springCurve(0.26, Math.min(0.2 * amount, MAX_BOUNCE));
+  const press = springCurve(0.17, Math.min(0.42 * amount, MAX_BOUNCE));
+  const [scale, card, drop] = level === "full" ? ["0.955", "0.985", "1.5px"] : level === "simple" ? ["0.975", "0.99", "0px"] : ["1", "1", "0px"];
+  return {
+    "--spring": move.css,
+    "--spring-t": level === "off" ? "0ms" : `${move.ms}ms`,
+    "--press-ease": press.css,
+    "--press-t": level === "off" ? "0ms" : `${press.ms}ms`,
+    "--press-small": scale,
+    "--press-large": card,
+    "--press-drop": drop,
+    "--hover-lift": level === "full" ? "-3px" : "0px",
+  };
+}
+
+if (typeof document !== "undefined") {
+  const apply = ({ level, bounce }: { level: MotionLevel; bounce: Bounce }) => {
+    for (const [k, v] of Object.entries(cssRules(level, bounce))) document.documentElement.style.setProperty(k, v);
+  };
+  apply(useMotion.getState());
+  useMotion.subscribe((s, before) => {
+    if (s.level !== before.level || s.bounce !== before.bounce) apply(s);
+  });
+}

@@ -58,9 +58,6 @@
   font-size: var(--fs-xs);
   font-weight: 500;
   cursor: pointer;
-  transition:
-    background 140ms,
-    color 140ms;
 }
 
 .chip:hover {

@@ -91,6 +91,7 @@
 
 .eventItem,
 .questCard {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -101,7 +102,6 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .eventItem {
@@ -203,6 +203,7 @@
 }
 
 .card {
+  --press-scale: var(--press-large);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -214,7 +215,6 @@
   background: var(--surface);
   color: inherit;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .card:hover {

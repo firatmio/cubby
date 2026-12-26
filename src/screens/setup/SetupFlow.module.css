@@ -88,6 +88,7 @@
 }
 
 .kind {
+  --press-scale: var(--press-large);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -101,7 +102,7 @@
   background: #262626;
   text-align: left;
   cursor: pointer;
-  transition: box-shadow 200ms;
+  transition: var(--t-tone), var(--t-press), box-shadow var(--t) ease;
 }
 
 /* Türün görseli; yazılar alttaki koyu geçişin üstünde okunur. */
@@ -116,7 +117,7 @@
   inset: 0;
   z-index: -1;
   background: linear-gradient(to top, rgba(18, 18, 18, 0.96) 30%, rgba(18, 18, 18, 0.55) 65%, rgba(18, 18, 18, 0.25));
-  transition: background 200ms;
+  transition: var(--t-tone);
 }
 
 .kind:hover .kindShade {
@@ -162,7 +163,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-4);
-  transition: opacity 200ms;
+  transition: var(--t-tone);
 }
 
 /* Yer tutar: Modlu dışındaki kartlar seçilince satır kaybolur ama sayfa zıplamaz. */
@@ -220,6 +221,7 @@
 }
 
 .bigChoice {
+  --press-scale: var(--press-large);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -233,7 +235,7 @@
   backdrop-filter: var(--blur);
   text-align: left;
   cursor: pointer;
-  transition: box-shadow 200ms;
+  transition: var(--t-tone), var(--t-press), box-shadow var(--t) ease;
 }
 
 .bigVersion {

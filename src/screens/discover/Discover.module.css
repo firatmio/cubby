@@ -17,16 +17,12 @@
   flex-direction: column;
   gap: var(--sp-4);
   padding: var(--sp-4) var(--edge) 0;
-  transition: padding-right 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: padding-right var(--t-slow) var(--ease-out);
 }
 
 /* Önizleme açıkken içerik daralır (modal değil; raflar solda görünmeye devam eder). */
 .withPreview .content {
   padding-right: calc(var(--preview-w) + var(--sp-6));
-}
-
-:global([data-motion="simple"]) .content {
-  transition-duration: 160ms;
 }
 
 :global([data-motion="off"]) .content {
@@ -110,7 +106,6 @@
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: background 160ms;
 }
 
 .pickerButton:hover {
@@ -205,30 +200,14 @@
   flex-direction: column;
   min-width: 320px;
   max-height: 380px;
-  padding: var(--sp-1);
   overflow-y: auto;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  box-shadow: var(--shadow-pop);
   transform-origin: top left;
 }
 
 .pickerItem {
-  display: flex;
-  align-items: center;
   gap: var(--sp-3);
   width: 100%;
-  padding: var(--sp-2);
-  border: none;
-  border-radius: calc(var(--radius) - 4px);
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.pickerItem:hover {
-  background: var(--hover);
+  min-height: 46px;
 }
 
 .pickerCheck {
@@ -290,9 +269,6 @@
   font-size: var(--fs-xs);
   font-weight: 500;
   cursor: pointer;
-  transition:
-    background 140ms,
-    color 140ms;
 }
 
 .chip:hover {
@@ -357,6 +333,7 @@
 }
 
 .queueItem {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -367,7 +344,6 @@
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: background 140ms;
 }
 
 .queueItem:hover {
@@ -429,7 +405,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-tile);
   background: color-mix(in srgb, var(--tint, #3d3d3d) 26%, #161616);
-  transition: background 500ms;
+  transition: background-color var(--t-slow) ease;
 }
 
 /* Slaytların kaydığı alan (geniş pencerede sağında Sıradakiler sütunu durur). */
@@ -571,7 +547,7 @@
 .dotOn {
   height: 6px;
   border-radius: var(--radius-full);
-  transition: width 200ms;
+  transition: var(--t-tone), var(--t-press), width var(--spring-t) var(--spring);
 }
 
 .dot {
@@ -682,7 +658,6 @@
   opacity: 0;
   cursor: pointer;
   transform: translateY(-50%);
-  transition: opacity 160ms;
 }
 
 .shelfFrame:hover .shelfArrow,
@@ -705,19 +680,16 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: translate var(--press-t) var(--press-ease);
 }
 
 .tile:hover {
-  transform: translateY(-3px) scale(1.02);
-}
-
-:global([data-motion="simple"]) .tile:hover,
-:global([data-motion="off"]) .tile:hover {
-  transform: none;
+  translate: 0 var(--hover-lift);
 }
 
 .tileMain {
+  --press-scale: var(--press-large);
+  border-radius: 18px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -743,7 +715,7 @@
   background:
     radial-gradient(120% 90% at 25% 15%, color-mix(in srgb, var(--tint, #3d3d3d) 75%, #fff 10%), transparent 70%),
     color-mix(in srgb, var(--tint, #3d3d3d) 38%, #141414);
-  transition: outline-color 160ms;
+  transition: outline-color var(--t-fast) ease;
 }
 
 .tile:hover .art {
@@ -761,7 +733,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 280ms;
+  transition: opacity var(--t-slow) ease;
 }
 
 .art > img.artLoaded {
@@ -955,9 +927,7 @@
   gap: var(--sp-3);
   padding: var(--sp-4) var(--sp-3) var(--sp-3) var(--sp-4);
   border-bottom: 1px solid transparent;
-  transition:
-    border-color 160ms,
-    background 160ms;
+  transition: var(--t-tone);
 }
 
 .previewBarScrolled {
@@ -1028,7 +998,7 @@
   width: 30px;
   height: 30px;
   opacity: 0;
-  transition: opacity 140ms;
+  transition: var(--t-tone);
 }
 
 .artButton:hover .artZoom,
@@ -1048,10 +1018,11 @@
 .artPrev,
 .artNext {
   position: absolute;
-  top: 50%;
-  translate: 0 -50%;
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
   opacity: 0;
-  transition: opacity 140ms;
+  transition: var(--t-tone), var(--t-press);
 }
 
 .artPrev {
@@ -1095,9 +1066,7 @@
   background: var(--surface-2);
   cursor: pointer;
   opacity: 0.7;
-  transition:
-    opacity 140ms,
-    border-color 140ms;
+  transition: var(--t-tone);
 }
 
 .thumbs button:hover {
@@ -1202,7 +1171,7 @@
 }
 
 .factLink svg {
-  transition: rotate 0.2s ease;
+  transition: rotate var(--spring-t) var(--spring);
 }
 
 .facts li.factList {
@@ -1282,7 +1251,7 @@
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
   border-radius: var(--radius-card);
-  transition: background 140ms;
+  transition: var(--t-tone);
 }
 
 .row:hover,

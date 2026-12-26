@@ -49,6 +49,7 @@
 .item,
 .world,
 .profile {
+  --press-scale: var(--press-large);
   position: relative;
   display: flex;
   align-items: center;
@@ -65,9 +66,6 @@
   font-weight: 550;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 120ms,
-    color 120ms;
 }
 
 .item:hover,
@@ -235,6 +233,7 @@
 }
 
 .addButton {
+  --press-scale: var(--press-large);
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -247,9 +246,6 @@
   font: inherit;
   font-size: var(--fs-sm);
   cursor: pointer;
-  transition:
-    background 120ms,
-    color 120ms;
 }
 
 .addButton:hover {
@@ -299,7 +295,7 @@
 .logo {
   display: grid;
   flex-shrink: 0;
-  transition: opacity 120ms;
+  transition: var(--t-tone);
 }
 
 .toggle {
@@ -315,10 +311,6 @@
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
-  transition:
-    opacity 120ms,
-    background 120ms,
-    color 120ms;
 }
 
 .toggle:hover,
@@ -367,7 +359,7 @@
   height: 1px;
   background: var(--line);
   opacity: 0;
-  transition: opacity 120ms;
+  transition: var(--t-tone);
 }
 
 .side[data-mini] .heading {
@@ -402,33 +394,6 @@
   padding: 0 4px;
   font-size: 10px;
   line-height: 15px;
-}
-
-.tip {
-  position: fixed;
-  left: calc(64px + 8px);
-  z-index: 60;
-  transform: translateY(-50%);
-  max-width: 340px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--surface-2);
-  box-shadow: var(--shadow-pop);
-  color: var(--text);
-  font-size: var(--fs-sm);
-  font-weight: 550;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-  animation: tip-in 120ms ease;
-}
-
-@keyframes tip-in {
-  from {
-    opacity: 0;
-    transform: translate(-4px, -50%);
-  }
 }
 
 :root[data-motion="simple"] .side .heading,

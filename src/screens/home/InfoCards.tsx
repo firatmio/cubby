@@ -5,7 +5,7 @@ import type { Instance } from "../../lib/api";
 import { formatDuration, relativeTime } from "../../lib/format";
 import { formatCode } from "../../lib/inviteCode";
 import { useT } from "../../i18n";
-import { rise, stagger } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useServerLive } from "../../store/appStore";
 import { Tooltip } from "../../ui/Tooltip";
 import { usePlayStats } from "./usePlayStats";
@@ -16,7 +16,7 @@ type ItemProps = {
   label: string;
   value: ReactNode;
   /** Açıklama: üzerine gelince ipucu olarak görünür. */
-  hint: ReactNode;
+  hint: string;
   /** Yapılacak bir iş varsa (ör. girmeye çalışan oyuncu) ipucu yerine değerin altında görünür. */
   alert?: boolean;
   /** Değer kod gibi tek tek okunacaksa. */
@@ -28,6 +28,7 @@ type ItemProps = {
 
 /** Dock'ta bir öğe: ikon, küçük başlık ve değer; açıklama ipucunda. Tıklanabilirse panel açar. */
 export function InfoItem({ icon: Icon, label, value, hint, alert, mono, onClick, extra }: ItemProps) {
+  const m = useMotionRules();
   const body = (
     <>
       <span className={styles.icon} aria-hidden>
@@ -35,14 +36,11 @@ export function InfoItem({ icon: Icon, label, value, hint, alert, mono, onClick,
       </span>
       <span className={styles.text}>
         <span className={styles.label}>{label}</span>
-        <span
-          className={[styles.value, mono && styles.mono].filter(Boolean).join(" ")}
-          title={typeof value === "string" ? value : undefined}
-        >
+        <span className={[styles.value, mono && styles.mono].filter(Boolean).join(" ")} data-tip-cut>
           {value}
         </span>
         {alert && (
-          <span className={[styles.hint, styles.alert].join(" ")} title={typeof hint === "string" ? hint : undefined}>
+          <span className={[styles.hint, styles.alert].join(" ")} data-tip-cut>
             {hint}
           </span>
         )}
@@ -50,7 +48,7 @@ export function InfoItem({ icon: Icon, label, value, hint, alert, mono, onClick,
     </>
   );
   return (
-    <motion.div className={styles.item} variants={rise}>
+    <motion.div className={styles.item} variants={m.item}>
       <Tooltip text={alert ? null : hint}>
         {onClick ? (
           <button type="button" className={[styles.main, styles.action].join(" ")} onClick={onClick}>
@@ -69,8 +67,9 @@ export function InfoItem({ icon: Icon, label, value, hint, alert, mono, onClick,
 
 /** Sol alttaki cam şerit: öğeler arasında ince ayraç. */
 export function InfoDock({ children }: { children: ReactNode }) {
+  const m = useMotionRules();
   return (
-    <motion.div className={styles.dock} variants={stagger} initial="hidden" animate="show" exit="exit">
+    <motion.div className={styles.dock} variants={m.group} initial="hidden" animate="show" exit="exit">
       {children}
     </motion.div>
   );
@@ -78,6 +77,7 @@ export function InfoDock({ children }: { children: ReactNode }) {
 
 /** Öğenin sağındaki küçük kopyalama düğmesi. */
 export function CopyButton({ text, label }: { text: string; label: string }) {
+  const t = useT().common;
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(text);
@@ -85,7 +85,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <button type="button" className={styles.copy} aria-label={label} title={label} onClick={copy}>
+    <button type="button" className={styles.copy} aria-label={label} data-tip={copied ? t.copied : label} data-tip-live onClick={copy}>
       {copied ? <Check size={15} aria-hidden /> : <Copy size={14} aria-hidden />}
     </button>
   );

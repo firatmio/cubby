@@ -20,27 +20,31 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 160ms;
+  transition: var(--t-tone), var(--t-press);
 }
 
-.tab:hover {
+.tab:hover:not(:disabled) {
   color: var(--text);
 }
 
-.active {
+.active,
+.active:hover:not(:disabled) {
   color: var(--on-primary);
 }
 
-.active:hover {
-  color: var(--on-primary);
+.tabs[data-disabled] {
+  opacity: 0.45;
 }
 
-/* Seçili sekmenin arkasında kayan hap; konumu ve genişliği PillTabs ölçer. */
+.tabs[data-disabled] .tab {
+  cursor: default;
+}
+
+/* Seçili sekmenin arkasında kayan hap (`Marker`); yerini PillTabs ölçer. */
 .pill {
   position: absolute;
   top: 4px;
   bottom: 4px;
-  left: 0;
   border-radius: var(--radius-full);
   background: var(--primary);
 }

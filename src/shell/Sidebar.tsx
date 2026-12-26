@@ -1,5 +1,4 @@
-import { createPortal } from "react-dom";
-import { useEffect, useState, type FocusEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   Compass,
   Gamepad2,
@@ -34,12 +33,13 @@ import styles from "./Sidebar.module.css";
 function NavItem({ page, icon: Icon, label, badge }: { page: Page; icon: LucideIcon; label: string; badge?: number }) {
   const active = useAppStore((s) => s.page === page && s.view === "home");
   const setPage = useAppStore((s) => s.setPage);
+  const mini = useSidebar((s) => s.mini);
   return (
     <button
       type="button"
       className={styles.item}
       aria-current={active ? "page" : undefined}
-      data-tip={label}
+      data-tip={mini ? label : undefined}
       onClick={() => setPage(page)}
     >
       <Icon size={17} aria-hidden />
@@ -75,6 +75,7 @@ function Row({
   const select = useAppStore((s) => s.select);
   const setPage = useAppStore((s) => s.setPage);
   const menuOpen = useContextMenu((s) => s.menu?.owner === id);
+  const mini = useSidebar((s) => s.mini);
   return (
     <button
       type="button"
@@ -97,7 +98,7 @@ function Row({
       aria-current={active ? "page" : undefined}
       data-selected={selected || undefined}
       aria-label={label}
-      data-tip={`${name} · ${sub}`}
+      data-tip={mini ? `${name} · ${sub}` : undefined}
       onClick={() => {
         select(id);
         setPage("play");
@@ -179,10 +180,11 @@ function Profile() {
   const account = useProfile((s) => s.state?.account ?? null);
   const openWelcome = useProfile((s) => s.openWelcome);
   const active = useAppStore((s) => s.page === "profile");
+  const mini = useSidebar((s) => s.mini);
   const setPage = useAppStore((s) => s.setPage);
   if (!account) {
     return (
-      <button type="button" className={styles.profile} data-tip={t.createProfile} onClick={() => openWelcome("create")}>
+      <button type="button" className={styles.profile} data-tip={mini ? t.createProfile : undefined} onClick={() => openWelcome("create")}>
         <Avatar profile={null} size={30} />
         <span className={`${styles.worldText} ${styles.fade}`}>
           <span className={styles.worldName}>{t.noProfile}</span>
@@ -196,7 +198,7 @@ function Profile() {
       type="button"
       className={styles.profile}
       aria-current={active ? "page" : undefined}
-      data-tip={`${account.displayName} · @${account.handle}`}
+      data-tip={mini ? `${account.displayName} · @${account.handle}` : undefined}
       onClick={() => setPage("profile")}
     >
       <Avatar profile={account} size={30} />
@@ -226,16 +228,6 @@ export function Sidebar() {
   const fade = useScrollFade<HTMLDivElement>();
   const mini = useSidebar((s) => s.mini);
   const toggle = useSidebar((s) => s.toggle);
-  // Dar durumda adlar üzerine gelince sağda: liste kaydırılan bir kapta, ipucu onun dışında çizilir.
-  const [tip, setTip] = useState<{ text: string; top: number } | null>(null);
-  const showTip = (e: MouseEvent | FocusEvent) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
-    if (!mini || !el) return setTip(null);
-    const r = el.getBoundingClientRect();
-    setTip({ text: el.dataset.tip ?? "", top: r.top + r.height / 2 });
-  };
-  const menuOpen = useContextMenu((s) => s.menu !== null);
-  useEffect(() => setTip(null), [mini, menuOpen]);
   const toggleLabel = `${mini ? t.sidebar.expand : t.sidebar.collapse} (Ctrl+B)`;
 
   // Açılışta döngünün son aldığı liste (döngü sonra `friends://changed` ile günceller).
@@ -248,10 +240,7 @@ export function Sidebar() {
       className={styles.side}
       aria-label={t.sidebar.label}
       data-mini={mini || undefined}
-      onMouseOver={showTip}
-      onFocus={showTip}
-      onMouseLeave={() => setTip(null)}
-      onBlur={() => setTip(null)}
+      data-tip-side="right"
     >
       <div className={styles.brand} onMouseDown={dragWindow}>
         <span className={styles.logo}>
@@ -294,11 +283,11 @@ export function Sidebar() {
           <JoinedRow key={j.world.id} view={j} />
         ))}
         <div className={styles.add}>
-          <button type="button" className={styles.addButton} data-tip={t.sidebar.newWorld} onClick={() => setView("setup")}>
+          <button type="button" className={styles.addButton} data-tip={mini ? t.sidebar.newWorld : undefined} onClick={() => setView("setup")}>
             <Plus size={15} aria-hidden />
             <span className={styles.fade}>{t.sidebar.newWorld}</span>
           </button>
-          <button type="button" className={styles.addButton} data-tip={t.sidebar.join} onClick={() => openJoin("")}>
+          <button type="button" className={styles.addButton} data-tip={mini ? t.sidebar.join : undefined} onClick={() => openJoin("")}>
             <LogIn size={15} aria-hidden />
             <span className={styles.fade}>{t.sidebar.join}</span>
           </button>
@@ -309,15 +298,6 @@ export function Sidebar() {
         <NavItem page="settings" icon={Settings} label={t.sidebar.settings} />
         <Profile />
       </div>
-
-      {tip &&
-        !menuOpen &&
-        createPortal(
-          <div className={styles.tip} style={{ top: tip.top }} role="tooltip">
-            {tip.text}
-          </div>,
-          document.body,
-        )}
     </aside>
   );
 }

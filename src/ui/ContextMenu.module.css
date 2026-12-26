@@ -4,16 +4,6 @@
   z-index: 2000;
   min-width: 216px;
   max-width: 280px;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
-  outline: none;
-}
-
-.menu:focus-visible {
-  box-shadow: var(--shadow-pop);
 }
 
 /* Hangi dünyanın menüsü olduğu: dar çubukta ad görünmüyor. */
@@ -74,30 +64,8 @@
   border-top: 1px solid var(--line);
 }
 
-.item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 33px;
-  padding: 0 12px 0 9px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-sm);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
 .item svg {
-  flex: none;
   color: var(--text-2);
-}
-
-.item[data-active] {
-  background: rgba(255, 255, 255, 0.08);
 }
 
 .item[data-primary] {
@@ -118,12 +86,6 @@
   background: var(--danger-soft);
 }
 
-.item:disabled,
 .item:disabled svg {
   color: var(--text-3);
-  cursor: default;
-}
-
-.item:disabled {
-  background: transparent;
 }

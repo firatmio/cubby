@@ -3,20 +3,17 @@ import styles from "./Tooltip.module.css";
 
 type Props = {
   /** Boşsa ipucu çizilmez. */
-  text: ReactNode;
+  text: string | null;
   children: ReactNode;
   className?: string;
 };
 
-/** Üzerine gelince ya da içindeki öğe klavyeyle odaklanınca beliren ipucu. */
+/** İçindekine ipucu verir (`TipHost` çizer). Düğmelerde doğrudan `data-tip` yeter. */
 export function Tooltip({ text, children, className }: Props) {
   if (!text) return <>{children}</>;
   return (
-    <span className={[styles.wrap, className].filter(Boolean).join(" ")}>
+    <span className={[styles.wrap, className].filter(Boolean).join(" ")} data-tip={text}>
       {children}
-      <span role="tooltip" className={styles.tip}>
-        {text}
-      </span>
     </span>
   );
 }

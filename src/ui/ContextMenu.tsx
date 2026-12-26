@@ -1,8 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { Check } from "lucide-react";
+import { useMotionRules } from "../lib/motion";
 import { placeMenu, useContextMenu, type Menu, type MenuItem } from "./menuStore";
+import menuStyles from "./Menu.module.css";
 import styles from "./ContextMenu.module.css";
 
 /** Açık menünün klavye dinleyicisi; hiçbiri açık değilse null. */
@@ -19,12 +21,17 @@ export function ContextMenuHost() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
-  if (!menu) return null;
-  return createPortal(<MenuView key={`${menu.owner ?? ""}:${menu.x}:${menu.y}`} menu={menu} />, document.body);
+  return createPortal(
+    <AnimatePresence>{menu && <MenuView key={`${menu.owner ?? ""}:${menu.x}:${menu.y}`} menu={menu} />}</AnimatePresence>,
+    document.body,
+  );
 }
 
 function MenuView({ menu }: { menu: Menu }) {
   const close = useContextMenu((s) => s.close);
+  const m = useMotionRules();
+  // Kapanırken artık dinlemez, odağı hemen geri verir.
+  const present = useIsPresent();
   const uid = useId();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -34,6 +41,7 @@ function MenuView({ menu }: { menu: Menu }) {
   const items = groups.flat();
 
   useLayoutEffect(() => {
+    if (!present) return;
     const el = ref.current!;
     setPos(
       placeMenu(menu, { w: el.offsetWidth, h: el.offsetHeight }, { w: window.innerWidth, h: window.innerHeight }),
@@ -46,7 +54,7 @@ function MenuView({ menu }: { menu: Menu }) {
       const now = document.activeElement;
       if (before?.isConnected && (now === document.body || el.contains(now))) before.focus({ preventScroll: true });
     };
-  }, [menu]);
+  }, [menu, present]);
 
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -70,6 +78,7 @@ function MenuView({ menu }: { menu: Menu }) {
   };
 
   useEffect(() => {
+    if (!present) return;
     const step = (from: number, delta: number) => {
       for (let i = 1; i <= items.length; i++) {
         const next = (from + delta * i + items.length * 2) % items.length;
@@ -95,6 +104,7 @@ function MenuView({ menu }: { menu: Menu }) {
   });
 
   useEffect(() => {
+    if (!present) return;
     const outside = (e: Event) => {
       if (!ref.current?.contains(e.target as Node)) close();
     };
@@ -108,22 +118,26 @@ function MenuView({ menu }: { menu: Menu }) {
       window.removeEventListener("blur", close);
       window.removeEventListener("resize", close);
     };
-  }, [close]);
+  }, [close, present]);
 
   let index = -1;
   return (
     <motion.div
       ref={ref}
-      className={styles.menu}
+      className={[menuStyles.surface, styles.menu].join(" ")}
       role="menu"
       aria-label={menu.label}
       aria-activedescendant={active >= 0 ? `${uid}-${active}` : undefined}
       tabIndex={-1}
       data-context-menu
-      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? "visible" : "hidden" }}
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.11, ease: "easeOut" }}
+      style={{
+        left: pos?.left ?? 0,
+        top: pos?.top ?? 0,
+        visibility: pos ? "visible" : "hidden",
+        pointerEvents: present ? undefined : "none",
+        transformOrigin: pos ? `${menu.x - pos.left}px ${menu.y - pos.top}px` : undefined,
+      }}
+      {...m.menu()}
       // Tıklama odağı yazı alanından almasın.
       onMouseDown={(e) => e.preventDefault()}
       onPointerLeave={() => setActive(-1)}
@@ -149,7 +163,7 @@ function MenuView({ menu }: { menu: Menu }) {
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
-                className={styles.item}
+                className={[menuStyles.option, styles.item].join(" ")}
                 disabled={item.disabled}
                 data-active={active === i || undefined}
                 data-primary={item.primary || undefined}

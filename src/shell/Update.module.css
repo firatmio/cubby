@@ -15,7 +15,6 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 140ms;
 }
 
 .pill:hover {
@@ -55,7 +54,7 @@
 .ringValue {
   stroke: var(--accent);
   stroke-linecap: round;
-  transition: stroke-dashoffset 300ms ease;
+  transition: stroke-dashoffset var(--t-slow) ease;
 }
 
 /* Boyut bilinmiyorsa yay döner. */

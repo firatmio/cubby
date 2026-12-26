@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Coins, X } from "lucide-react";
 import { useLang, useT } from "../i18n";
 import { creditLabel } from "../lib/credits";
-import { spring } from "../lib/motion";
+import { useMotionRules } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
 import { useCredits } from "../store/creditsStore";
 import { useEmblems } from "../store/emblemsStore";
@@ -18,6 +18,7 @@ import toast from "./Update.module.css";
  * arkadaş bildirimi, sonra kupalar, sonra CC.
  */
 export function AchievementToast() {
+  const m = useMotionRules();
   const t = useT().achievements;
   const tc = useT().credits;
   const lang = useLang((s) => s.lang);
@@ -74,10 +75,7 @@ export function AchievementToast() {
           key={key}
           className={toast.toast}
           role="status"
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={spring}
+          {...m.toast}
         >
           {body}
           <button type="button" className={toast.toastLink} onClick={see}>

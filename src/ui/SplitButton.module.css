@@ -2,6 +2,24 @@
   position: relative;
   display: inline-flex;
   height: var(--h-lg);
+  transition: var(--t-press);
+}
+
+/* Ana düğmeye basınca iki parça birlikte çöker, aralarından zemin görünmez. */
+.split:has(> .main:active:not(:disabled)) {
+  scale: var(--press-small);
+  translate: 0 var(--press-drop);
+  transition-duration: 80ms;
+}
+
+.main:active:not(:disabled),
+.more:active:not(:disabled) {
+  scale: none;
+  translate: none;
+}
+
+.more:active:not(:disabled) {
+  background: #dcdcdc;
 }
 
 .main,
@@ -16,9 +34,7 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background 160ms,
-    opacity 160ms;
+  transition: var(--t-tone);
 }
 
 .main:hover:not(:disabled),
@@ -30,6 +46,10 @@
 .more:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.split[data-loading] > button:disabled {
+  opacity: 0.8;
 }
 
 .main {
@@ -60,30 +80,7 @@
   display: flex;
   flex-direction: column;
   min-width: 100%;
-  padding: var(--sp-1);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  box-shadow: var(--shadow-tile);
   transform-origin: bottom right;
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
-  border: none;
-  border-radius: calc(var(--radius) - 4px);
-  background: transparent;
-  color: var(--text);
-  font-size: var(--fs-sm);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.item:hover {
-  background: var(--hover);
 }
 
 .check {

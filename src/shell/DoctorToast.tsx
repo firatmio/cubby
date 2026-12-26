@@ -4,12 +4,13 @@ import { Wrench, X } from "lucide-react";
 import { useT } from "../i18n";
 import { api, canUndo, errorMessage, type DoctorNotice } from "../lib/api";
 import { listen } from "../lib/events";
-import { spring } from "../lib/motion";
+import { useMotionRules } from "../lib/motion";
 import styles from "./FriendsToast.module.css";
 import toast from "./Update.module.css";
 
 /** Kontrolcü bir şeyi düzeltince üstte kısa bildirim; düzeltme geri alınabilir. */
 export function DoctorToast() {
+  const m = useMotionRules();
   const t = useT().settings.doctor;
   const [notice, setNotice] = useState<DoctorNotice | null>(null);
 
@@ -37,13 +38,10 @@ export function DoctorToast() {
         <motion.div
           className={toast.toast}
           role="status"
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={spring}
+          {...m.toast}
         >
           <Wrench size={16} aria-hidden className={toast.toastIcon} />
-          <span className={styles.text} title={notice.text}>
+          <span className={styles.text} data-tip-cut>
             {notice.text}
           </span>
           {fix && canUndo(fix) && (

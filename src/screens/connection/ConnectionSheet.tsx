@@ -4,7 +4,7 @@ import { AlertTriangle, Check, ChevronDown, Copy, Link2, Loader2, RotateCcw, Sen
 import { api, errorMessage, type AccessView, type Instance, type InviteLinks, type Route } from "../../lib/api";
 import { EVENT_INVITE_SHORT, listen } from "../../lib/events";
 import { useT } from "../../i18n";
-import { rise, spring } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useSelected, useServerStatus } from "../../store/appStore";
 import { useProfile } from "../../store/profileStore";
 import { useFriends } from "../../store/friendsStore";
@@ -43,6 +43,7 @@ function Address({ address }: { address: string }) {
         size="sm"
         variant="ghost"
         label={copied ? tt.common.copied : tt.connection.copy}
+        tipLive
         onClick={() => copy("address", address)}
       />
     </div>
@@ -147,24 +148,26 @@ function Invite({ id }: { id: string }) {
         </button>
       )}
       {error && <p className={styles.error}>{error}</p>}
-      {confirmReset && (
-        <Dialog
-          title={t.resetInvite}
-          onClose={() => setConfirmReset(false)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setConfirmReset(false)}>
-                {tt.common.cancel}
-              </Button>
-              <Button variant="danger" onClick={reset}>
-                {t.reset}
-              </Button>
-            </>
-          }
-        >
-          <p>{t.resetText}</p>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {confirmReset && (
+          <Dialog
+            title={t.resetInvite}
+            onClose={() => setConfirmReset(false)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setConfirmReset(false)}>
+                  {tt.common.cancel}
+                </Button>
+                <Button variant="danger" onClick={reset}>
+                  {t.reset}
+                </Button>
+              </>
+            }
+          >
+            <p>{t.resetText}</p>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
@@ -377,6 +380,7 @@ function RouterAddress({ id, route }: { id: string; route: Route }) {
  * üzerinden internet). Kapalı başlar; internete açıksa açık gelir.
  */
 function WithoutCubby({ id }: { id: string }) {
+  const m = useMotionRules();
   const openSheet = useAppStore((s) => s.openSheet);
   const setConnection = useAppStore((s) => s.setConnection);
   const status = useServerStatus(id);
@@ -418,7 +422,7 @@ function WithoutCubby({ id }: { id: string }) {
           <b>{t.withoutCubby}</b>
           <span className={styles.hint}>{t.withoutCubbyText}</span>
         </span>
-        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring}>
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={m.turn}>
           <ChevronDown size={18} aria-hidden />
         </motion.span>
       </button>
@@ -429,7 +433,7 @@ function WithoutCubby({ id }: { id: string }) {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={spring}
+            transition={m.fold}
           >
             <div className={styles.moreInner}>
               <div className={styles.group}>
@@ -450,7 +454,7 @@ function WithoutCubby({ id }: { id: string }) {
                 {error && <p className={styles.error}>{error}</p>}
                 <AnimatePresence initial={false}>
                   {view.internet && (
-                    <motion.div className={styles.group} variants={rise} initial="hidden" animate="show" exit="exit">
+                    <motion.div className={styles.group} variants={m.item} initial="hidden" animate="show" exit="exit">
                       {status === "running" ? (
                         <RouterAddress id={id} route={view.direct} />
                       ) : (

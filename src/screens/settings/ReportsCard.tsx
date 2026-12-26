@@ -37,7 +37,7 @@ export function ReportsCard({ settings, save }: { settings: AppSettings; save: (
         {code && (
           <SettingBlock>
             <SettingRow label={t.code} help={t.codeHelp} detail={code}>
-              <IconButton icon={copied ? Check : Copy} label={copied ? t.copied : t.copy} size="sm" variant="ghost" onClick={copy} />
+              <IconButton icon={copied ? Check : Copy} label={copied ? t.copied : t.copy} tipLive size="sm" variant="ghost" onClick={copy} />
             </SettingRow>
           </SettingBlock>
         )}

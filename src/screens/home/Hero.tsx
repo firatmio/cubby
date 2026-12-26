@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { AlertTriangle, Sparkles, Zap } from "lucide-react";
 import { api, type Instance } from "../../lib/api";
 import { kindCaption, relativeTime } from "../../lib/format";
-import { rise, stagger } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useServerLive } from "../../store/appStore";
 import { statusLabel } from "../../ui/Badge";
 import { Tooltip } from "../../ui/Tooltip";
@@ -24,6 +24,7 @@ export function Hero({ instance, compact }: { instance: Instance; compact?: bool
   const boost = useAppStore((s) => s.boost[instance.id]);
   const setBoost = useAppStore((s) => s.setBoost);
   const t = useT().home;
+  const m = useMotionRules();
   const live = status === "running";
   const preparing = live && (pregen?.state === "running" || pregen?.state === "paused");
   const overloaded = live && !!health?.overloaded && !(pregen && busyWithPregen(pregen));
@@ -52,16 +53,16 @@ export function Hero({ instance, compact }: { instance: Instance; compact?: bool
   return (
     <motion.div
       className={[styles.hero, compact && styles.compact].filter(Boolean).join(" ")}
-      variants={stagger} initial="hidden" animate="show" exit="exit">
+      variants={m.group} initial="hidden" animate="show" exit="exit">
       {!compact && (
-        <motion.p className={styles.caption} variants={rise}>
+        <motion.p className={styles.caption} variants={m.item}>
           {kindCaption(instance)}
         </motion.p>
       )}
-      <motion.h1 className={styles.name} variants={rise}>
+      <motion.h1 className={styles.name} variants={m.item}>
         {instance.name}
       </motion.h1>
-      <motion.p className={[styles.status, styles[status]].join(" ")} variants={rise}>
+      <motion.p className={[styles.status, styles[status]].join(" ")} variants={m.item}>
         {statusLabel(status)}
         {detail && <span className={styles.detail}>{detail}</span>}
         {preparing && (

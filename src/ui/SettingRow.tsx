@@ -30,7 +30,7 @@ export function SettingRow({
           {help && <HelpTip text={help} label={`${label}: ${help}`} />}
         </span>
         {detail && (
-          <span className={styles.detail} title={detail}>
+          <span className={styles.detail} data-tip-cut>
             {detail}
           </span>
         )}

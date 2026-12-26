@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { ArrowRight, Check, ExternalLink, ImageIcon, Lock, Palette, Pencil, Sparkles, UserRound } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { api, errorMessage, mediaUrl, openExternal, type Instance, type ProfileView } from "../../lib/api";
@@ -190,7 +191,7 @@ export function ProfilePage() {
                   const a = key ? artOf(key) : null;
                   if (!a) return <span key={`e${i}`} className={styles.slot} data-empty />;
                   return (
-                    <button key={key} type="button" className={styles.slot} title={a.name} onClick={() => setPage("achievements")}>
+                    <button key={key} type="button" className={styles.slot} data-tip={a.name} onClick={() => setPage("achievements")}>
                       <Art html={a.html} size={52} />
                       <span className={styles.slotName}>{a.name}</span>
                       {a.sub && <span className={styles.slotSub}>{a.sub}</span>}
@@ -229,9 +230,9 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {editing && <EditDialog onClose={() => setEditing(false)} />}
-      {dressing && <CosmeticsDialog onClose={() => setDressing(false)} />}
-      {picking && <CoverDialog worlds={coverable(listed)} current={chosen ? codeOf(chosen) : null} onClose={() => setPicking(false)} />}
+      <AnimatePresence>{editing && <EditDialog onClose={() => setEditing(false)} />}</AnimatePresence>
+      <AnimatePresence>{dressing && <CosmeticsDialog onClose={() => setDressing(false)} />}</AnimatePresence>
+      <AnimatePresence>{picking && <CoverDialog worlds={coverable(listed)} current={chosen ? codeOf(chosen) : null} onClose={() => setPicking(false)} />}</AnimatePresence>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { Check, Coins, Lock, Sparkles } from "lucide-react";
 import { useLang, useT } from "../../i18n";
 import { useAppStore } from "../../store/appStore";
@@ -179,7 +180,7 @@ export function StorePage() {
       title={t.title}
       subtitle={t.subtitle}
       actions={
-        <span className={styles.balance} title={tc.balanceHint}>
+        <span className={styles.balance} data-tip={tc.balanceHint} data-tip-side="bottom">
           <Coins size={14} aria-hidden />
           {tc.cc(nf.format(balance))}
         </span>
@@ -333,24 +334,26 @@ export function StorePage() {
         </div>
       </div>
 
-      {asking && (
-        <Dialog
-          title={tc.confirmTitle(asking.name[lang])}
-          onClose={() => setAsking(null)}
-          actions={
-            <>
-              <Button variant="ghost" onClick={() => setAsking(null)} disabled={busy}>
-                {tc.cancel}
-              </Button>
-              <Button variant="primary" loading={busy} onClick={confirmBuy}>
-                {tc.confirm}
-              </Button>
-            </>
-          }
-        >
-          <p>{tc.confirmText(asking.price, balance - asking.price)}</p>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {asking && (
+          <Dialog
+            title={tc.confirmTitle(asking.name[lang])}
+            onClose={() => setAsking(null)}
+            actions={
+              <>
+                <Button variant="ghost" onClick={() => setAsking(null)} disabled={busy}>
+                  {tc.cancel}
+                </Button>
+                <Button variant="primary" loading={busy} onClick={confirmBuy}>
+                  {tc.confirm}
+                </Button>
+              </>
+            }
+          >
+            <p>{tc.confirmText(asking.price, balance - asking.price)}</p>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </PageLayout>
   );
 }

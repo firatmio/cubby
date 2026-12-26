@@ -1,5 +1,7 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { motion, useIsPresent } from "motion/react";
+import { useMotionRules } from "../lib/motion";
 import styles from "./Dialog.module.css";
 import { useScrollFade } from "./useScrollFade";
 
@@ -20,8 +22,15 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 /**
  * Sayfa düzeninden etkilenmesin diye `body`'ye portal ile çizilir. Açılınca odak pencereye gelir,
  * Tab içeride döner, kapanınca odak eski yerine döner. Üst üste pencerede yalnız en üstteki dinler.
+ *
+ * Kapanışının oynaması için çağıran yer `<AnimatePresence>` içinde çizer. Kapanan pencere artık
+ * tıklama ve tuş almaz, odağı hareketin bitmesini beklemeden geri verir.
  */
 export function Dialog({ title, children, actions, onClose, wide, cover }: Props) {
+  const m = useMotionRules();
+  const present = useIsPresent();
+  // İlk çizimde alınır: etki çalışana dek içerideki alan kendini odaklamış olabilir.
+  const [before] = useState(() => document.activeElement as HTMLElement | null);
   const fade = useScrollFade();
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -29,7 +38,7 @@ export function Dialog({ title, children, actions, onClose, wide, cover }: Props
   close.current = onClose;
 
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
+    if (!present) return;
     // İçerideki bir alan kendini odaklamadıysa pencerenin kendisi odak alır (Esc ve Tab çalışsın).
     if (!box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true });
     const topmost = () => {
@@ -61,21 +70,23 @@ export function Dialog({ title, children, actions, onClose, wide, cover }: Props
       window.removeEventListener("keydown", onKey, true);
       if (before?.isConnected) before.focus({ preventScroll: true });
     };
-  }, []);
+  }, [present, before]);
 
   return createPortal(
-    <div
+    <motion.div
       ref={root}
       className={styles.backdrop}
+      style={{ pointerEvents: present ? undefined : "none" }}
+      {...m.backdrop}
       role="dialog"
-      aria-modal="true"
+      aria-modal={present || undefined}
       aria-label={title}
       // Yalnız karartmanın kendisine basılınca: pencerenin içinden dışarı sürüklenen seçim kapatmasın.
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close.current?.();
       }}
     >
-      <div ref={box} className={styles.dialog} data-wide={wide || undefined} tabIndex={-1}>
+      <motion.div ref={box} className={styles.dialog} data-wide={wide || undefined} tabIndex={-1} {...m.window}>
         {cover && <div className={styles.cover}>{cover}</div>}
         <h2 className={styles.title}>{title}</h2>
         {/* Başlık ve düğmeler sabit; uzun içerik (mod listesi, notlar) aradaki gövdede kayar. */}
@@ -83,8 +94,8 @@ export function Dialog({ title, children, actions, onClose, wide, cover }: Props
           {children}
         </div>
         {actions && <div className={styles.actions}>{actions}</div>}
-      </div>
-    </div>,
+      </motion.div>
+    </motion.div>,
     document.body,
   );
 }

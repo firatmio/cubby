@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Ban, Crown, LogOut, Plus, Unlink, UserPlus, X } from "lucide-react";
 import { api, errorMessage, type AccessView } from "../../lib/api";
 import { locale, useT } from "../../i18n";
-import { rise } from "../../lib/motion";
+import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useSelected, useServerLive } from "../../store/appStore";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
@@ -20,6 +20,7 @@ function Avatar({ name }: { name: string }) {
 
 /** Kim oyunda, kim girebilir, kim yetkili. Teknik terimsiz. */
 export function PlayersSheet() {
+  const m = useMotionRules();
   const fade = useScrollFade();
   const open = useAppStore((s) => s.sheet === "players");
   const openWorld = useAppStore((s) => s.openWorld);
@@ -116,7 +117,7 @@ export function PlayersSheet() {
 
         <AnimatePresence>
           {rejected.length > 0 && (
-            <motion.section className={styles.section} variants={rise} initial="hidden" animate="show" exit="exit">
+            <motion.section className={styles.section} variants={m.item} initial="hidden" animate="show" exit="exit">
               <h3>{t.triedTitle}</h3>
               <p className={styles.hint}>{t.triedHint}</p>
               {rejected.map((n) => (

@@ -11,15 +11,17 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background 160ms,
-    color 160ms,
-    opacity 160ms;
+  transition: var(--t-tone), var(--t-press);
 }
 
 .button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* Çalışırken basılamaz ama sönük değil: iş sürüyor. */
+.button[data-loading]:disabled {
+  opacity: 0.8;
 }
 
 .primary {

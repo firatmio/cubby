@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { BIRD_BADGE, BIRD_TEXT } from "../../../web/lib/bird";
 import { SHELF_MAX, SPECIALS } from "../../../web/lib/emblems-data";
 import { specialArt } from "../../../web/lib/emblems";
@@ -77,56 +78,58 @@ export function BirdLetter({ onClose }: { onClose: () => void }) {
   };
 
   // Hesap ekranı açıkken kart onun önünde durmasın; kapanınca geri gelir.
-  if (welcome) return null;
+  if (welcome) return <AnimatePresence propagate />;
 
   const shelf = view?.shelf ?? [];
   const canShelve = has && !shelf.includes(BIRD_BADGE) && shelf.length < SHELF_MAX;
 
   return (
-    <Dialog
-      title={has ? (fresh ? t.gotTitle : t.hadTitle) : t.title}
-      onClose={onClose}
-      cover={
-        <div className={styles.cover}>
-          <div className={styles.image}>
-            <img src={cover} alt={t.alt} draggable={false} />
+    <AnimatePresence propagate>
+      <Dialog
+        title={has ? (fresh ? t.gotTitle : t.hadTitle) : t.title}
+        onClose={onClose}
+        cover={
+          <div className={styles.cover}>
+            <div className={styles.image}>
+              <img src={cover} alt={t.alt} draggable={false} />
+            </div>
+            <div className={styles.badge}>
+              <Art html={badge} size={92} />
+            </div>
           </div>
-          <div className={styles.badge}>
-            <Art html={badge} size={92} />
-          </div>
-        </div>
-      }
-      actions={
-        has ? (
-          <>
-            {canShelve && (
-              <Button variant="ghost" onClick={() => void setShelf([...shelf, BIRD_BADGE])}>
-                {t.toShelf}
+        }
+        actions={
+          has ? (
+            <>
+              {canShelve && (
+                <Button variant="ghost" onClick={() => void setShelf([...shelf, BIRD_BADGE])}>
+                  {t.toShelf}
+                </Button>
+              )}
+              <Button variant="primary" onClick={ownWorld}>
+                {t.ownWorld}
               </Button>
-            )}
-            <Button variant="primary" onClick={ownWorld}>
-              {t.ownWorld}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={ownWorld}>
-              {t.ownWorld}
-            </Button>
-            <Button variant="primary" loading={busy} onClick={press}>
-              {t.take}
-            </Button>
-          </>
-        )
-      }
-    >
-      <p>{has ? (fresh ? t.gotText : t.hadText) : t.text}</p>
-      {!account && <p>{t.needAccount}</p>}
-      {failed && (
-        <p className={styles.failed} role="alert">
-          {t.failed}
-        </p>
-      )}
-    </Dialog>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={ownWorld}>
+                {t.ownWorld}
+              </Button>
+              <Button variant="primary" loading={busy} onClick={press}>
+                {t.take}
+              </Button>
+            </>
+          )
+        }
+      >
+        <p>{has ? (fresh ? t.gotText : t.hadText) : t.text}</p>
+        {!account && <p>{t.needAccount}</p>}
+        {failed && (
+          <p className={styles.failed} role="alert">
+            {t.failed}
+          </p>
+        )}
+      </Dialog>
+    </AnimatePresence>
   );
 }

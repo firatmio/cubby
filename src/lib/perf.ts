@@ -9,12 +9,16 @@ import { create } from "zustand";
 export type MotionLevel = "full" | "simple" | "off";
 /** Kullanıcı ayarı: otomatik ya da elle. */
 export type MotionSetting = "auto" | "full" | "simple";
+/** Yaylanma: parçalar yerine otururken ne kadar sallanır. Yalnız `full`de etkili (`lib/motion.ts`). */
+export type Bounce = "calm" | "balanced" | "lively";
 
 interface MotionStore {
   setting: MotionSetting;
   /** Bilgisayardan ve ölçülen karelerden çıkan seviye. */
   detected: MotionLevel;
   level: MotionLevel;
+  bounce: Bounce;
+  setBounce: (b: Bounce) => void;
   setSetting: (s: MotionSetting) => void;
   /** Çalışırken kare düşerse (yalnız otomatikte etkili). */
   downgrade: () => void;
@@ -63,12 +67,36 @@ function apply(level: MotionLevel) {
   document.documentElement.dataset.motion = level;
 }
 
+const BOUNCE_KEY = "cubby.bounce";
+
+/** Kayıtlı yaylanma; yoksa ya da bozuksa dengeli. */
+export function bounceFrom(v: string | null | undefined): Bounce {
+  return v === "calm" || v === "lively" ? v : "balanced";
+}
+
+function readBounce(): Bounce {
+  try {
+    return bounceFrom(localStorage.getItem(BOUNCE_KEY));
+  } catch {
+    return "balanced";
+  }
+}
+
 const initial = typeof window !== "undefined" ? detect() : "full";
 
 export const useMotion = create<MotionStore>((set, get) => ({
   setting: "auto",
   detected: initial,
   level: initial,
+  bounce: readBounce(),
+  setBounce: (bounce) => {
+    try {
+      localStorage.setItem(BOUNCE_KEY, bounce);
+    } catch {
+      // Kaydedilemezse yalnız bu oturum için geçerli.
+    }
+    set({ bounce });
+  },
   setSetting: (setting) => {
     const level = resolve(setting, get().detected);
     apply(level);
