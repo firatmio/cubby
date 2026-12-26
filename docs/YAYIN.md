@@ -246,7 +246,8 @@ rolünü Bağlantılı Roller'den alır.
 - Vercel: `DISCORD_BOT_CLIENT_SECRET` (gizli). Yoksa sayfa "Bağlama şu an kapalı" der, gerisi çalışır.
 - Rol koşulu komutlarla birlikte kaydedilir (`bun scripts/discord-commands.ts`).
 - `/profil`, `/dünyalarım`, `/görev`, `/kredi` yalnız role görünür: Sunucu Ayarları › Entegrasyonlar › Cubby.
-- `#hoş-geldin` kartı: `bun scripts/discord-link-card.ts` (webhook adresi `%USERPROFILE%\.cubby\discord-welcome-webhook`, gizli).
+- `#welcome` kartı: `bun scripts/discord-link-card.ts`; metni değişince sonuna mesajın bağlantısı eklenir, kart
+  yerinde güncellenir (webhook adresi `%USERPROFILE%\.cubby\discord-welcome-webhook`, gizli).
 
 ## YouTube duyurusu
 
