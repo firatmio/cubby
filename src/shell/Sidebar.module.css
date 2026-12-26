@@ -18,7 +18,8 @@
   bottom: 0;
   left: 0;
   z-index: 30;
-  width: var(--sidebar-w);
+  --side: var(--sidebar-w);
+  width: var(--side);
   display: flex;
   flex-direction: column;
   padding: 0 var(--sp-3) var(--sp-3);
@@ -26,12 +27,13 @@
   backdrop-filter: var(--blur);
   border-right: 1px solid var(--line);
   overflow: hidden;
-  transition: --mini var(--spring-t) var(--spring);
+  transition:
+    --side var(--side-move),
+    --mini var(--side-move);
 }
 
 .side[data-mini] {
   --mini: 1;
-  transition: --mini var(--spring-t) var(--spring) 60ms;
 }
 
 .side[data-style="nook"] {
@@ -238,6 +240,8 @@
 .trayMark {
   transition:
     opacity var(--t-fast) ease,
+    background-color var(--t-accent) ease,
+    box-shadow var(--t-accent) ease,
     scale var(--press-t) var(--press-ease);
 }
 

@@ -33,7 +33,7 @@ function write(key: string, value: string) {
   }
 }
 
-/** Genişlik `:root[data-sidebar]` üzerinden (`--sidebar-w`); ana alan ve başlık çubuğu da onu izler. */
+/** Genişlik `:root[data-sidebar]` üzerinden (`--sidebar-w`); ana alan, başlık çubuğu ve bildirimler de onu izler. */
 function apply(mini: boolean) {
   if (typeof document !== "undefined") document.documentElement.dataset.sidebar = mini ? "mini" : "full";
 }

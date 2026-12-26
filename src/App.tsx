@@ -109,7 +109,7 @@ export default function App() {
         ? mediaUrl(`joinedcover/${joined.world.id}`, joined.world.cover.version)
         : null;
 
-  // Vurgu rengi (@property ile kayıtlı) dünya değişince yumuşakça geçer.
+  // Vurgu rengi hemen değişir; onu gösteren işaretler kendi geçişini yapar (`--t-accent`).
   useEffect(() => {
     document.documentElement.style.setProperty("--accent", accent);
   }, [accent]);

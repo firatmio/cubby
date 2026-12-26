@@ -8,10 +8,12 @@
 
 .main {
   position: absolute;
+  --side: var(--sidebar-w);
   inset: var(--titlebar-h) 0 0 0;
+  transition: --side var(--side-move);
 }
 
 /* Ana görünümde içerik kenar çubuğunun sağında. */
 .main[data-sidebar] {
-  left: var(--sidebar-w);
+  left: var(--side);
 }

@@ -9,7 +9,7 @@ export function CubbyLogo({ size = 22 }: { size?: number }) {
         strokeWidth={15}
         strokeLinecap="round"
       />
-      <rect x="66" y="43" width="14" height="14" rx="5" fill="var(--accent)" />
+      <rect x="66" y="43" width="14" height="14" rx="5" fill="var(--accent)" style={{ transition: "fill var(--t-accent) ease" }} />
     </svg>
   );
 }

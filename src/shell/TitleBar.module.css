@@ -1,4 +1,5 @@
 .bar {
+  --side: var(--sidebar-w);
   position: absolute;
   top: 0;
   left: 0;
@@ -8,11 +9,12 @@
   align-items: center;
   height: var(--titlebar-h);
   padding: 0 var(--sp-2) 0 var(--sp-5);
+  transition: --side var(--side-move);
 }
 
 /* Ana görünümde kenar çubuğu solda kendi üst alanını taşır; başlık çubuğu onun sağında başlar. */
 .bar[data-home] {
-  left: var(--sidebar-w);
+  left: var(--side);
 }
 
 /* Tanıtım açıkken bütün pencereyi kaplar; başlık çubuğu onun üstünde, baştan sona sürüklenir. */

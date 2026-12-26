@@ -1,9 +1,10 @@
 /* İçerik alanının ortasında, Oyna'nın dünya araçları kapsülünün (üstten --sp-4, 30px yüksek;
    TitleBar.module.css .slot) hemen altında. */
 .host {
+  --side: var(--sidebar-w);
   position: fixed;
   top: calc(var(--sp-4) + 30px + var(--sp-2));
-  left: var(--sidebar-w);
+  left: var(--side);
   right: 0;
   z-index: 60;
   display: flex;
@@ -11,6 +12,7 @@
   align-items: center;
   gap: var(--sp-2);
   pointer-events: none;
+  transition: --side var(--side-move);
 }
 
 .toast {

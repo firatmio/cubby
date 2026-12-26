@@ -3,10 +3,12 @@
  * ve durumlar için. Tasarım 1200×720 için; pencere büyütülebilir ama bundan küçülmez.
  */
 
-/* Kenar çubuğu daralınca ana alan ve başlık çubuğu aynı eğriyle kaysın diye kayıtlı genişlik. */
-@property --sidebar-w {
+/* Kenar çubuğunun o anki genişliği. Hedef `--sidebar-w`; çubuk, ana alan, başlık çubuğu ve bildirimler
+   ona aynı eğriyle (`--side-move`) kayar. Çocuklara geçmez: geçse her karede açık bütün sayfalar
+   yeniden hesaplanır. */
+@property --side {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 240px;
 }
 
@@ -16,13 +18,6 @@
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
-}
-
-/* Vurgu rengi dünya değişince yumuşakça geçsin diye kayıtlı özellik. */
-@property --accent {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #6cc04a;
 }
 
 :root {
@@ -133,6 +128,9 @@
   --t-fast: 120ms;
   --t: 180ms;
   --t-slow: 300ms;
+  /* Vurgu rengi (dünyanın rengi) değişince onu gösteren işaretin geçişi. Köke yazılmaz: kökte
+     geçen renk her karede bütün ekranı yeniden hesaplatır. */
+  --t-accent: 700ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --spring: var(--ease-out);
@@ -154,22 +152,18 @@
   /* Basılan parça hafif çöker, bırakınca yayla yerine gelir (`global.css` > button:active). */
   --t-press: scale var(--press-t) var(--press-ease), translate var(--press-t) var(--press-ease);
 
-  transition:
-    --accent 700ms ease,
-    --sidebar-w var(--spring-t) var(--spring);
+  --side-move: var(--spring-t) var(--spring);
 }
 
 /* Dar kenar çubuğu. Daralırken önce yazılar söner, genişlik ardından iner; açılırken tersi. */
 :root[data-sidebar="mini"] {
   --sidebar-w: 64px;
-  transition:
-    --accent 700ms ease,
-    --sidebar-w var(--spring-t) var(--spring) 60ms;
+  --side-move: var(--spring-t) var(--spring) 60ms;
 }
 
 :root[data-motion="off"] {
   --spin: var(--pulse);
-  transition: --accent 700ms ease;
+  --side-move: 0s;
 }
 
 /* Sade/kapalı animasyon (güçsüz ekran kartı, oyun açıkken kare düşmesi, Windows ayarı):

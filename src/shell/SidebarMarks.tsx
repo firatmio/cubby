@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, type MotionStyle } from "motion/react";
+import { AnimatePresence, animate, cancelFrame, frame, motion, useMotionValue, type MotionStyle } from "motion/react";
 import { useMotionRules } from "../lib/motion";
 import styles from "./Sidebar.module.css";
 
@@ -54,6 +54,8 @@ export function useSidebarMark(side: RefObject<HTMLElement | null>, target: stri
   const moving = useRef(false);
   /** Katmandayken satır koordinatına eklenen kaydırma payı. */
   const scroll = useRef(0);
+  /** Listenin çubuktaki yeri; `sync` ölçer. `paint` her karede çalışır, ölçü sorarsa sayfa baştan yerleşir. */
+  const listTop = useRef(0);
 
   const top = useMotionValue(0);
   const bottom = useMotionValue(0);
@@ -61,7 +63,6 @@ export function useSidebarMark(side: RefObject<HTMLElement | null>, target: stri
   const blockBottom = useMotionValue(0);
 
   const paint = useCallback(() => {
-    const list = inside.current?.parentElement;
     const put = (layer: HTMLElement | null, shift: number) => {
       const [ground, block] = Array.from(layer?.children ?? []) as HTMLElement[];
       if (!ground || !block) return;
@@ -71,7 +72,7 @@ export function useSidebarMark(side: RefObject<HTMLElement | null>, target: stri
       block.style.height = `${Math.max(0, blockBottom.get() - blockTop.get())}px`;
     };
     // Listenin içindeki kopya listenin kendi koordinatındadır.
-    if (list) put(inside.current, -list.offsetTop - list.clientTop);
+    put(inside.current, -listTop.current);
     put(over.current, scroll.current);
   }, [top, bottom, blockTop, blockBottom]);
 
@@ -85,6 +86,7 @@ export function useSidebarMark(side: RefObject<HTMLElement | null>, target: stri
     const el = side.current;
     const list = inside.current?.parentElement;
     if (!el || !list) return;
+    listTop.current = list.offsetTop + list.clientTop;
     const edges = [top, bottom, blockTop, blockBottom];
     const before = last.current;
     const to = target === null ? null : placeOf(el, target);
@@ -146,8 +148,12 @@ export function useSidebarMark(side: RefObject<HTMLElement | null>, target: stri
   }, [side, target, line, m, top, bottom, blockTop, blockBottom, paint, show]);
 
   useEffect(() => {
-    const off = [top, bottom, blockTop, blockBottom].map((v) => v.on("change", paint));
-    return () => off.forEach((f) => f());
+    // Dört kenar aynı karede değişir; bir kez çizilir.
+    const off = [top, bottom, blockTop, blockBottom].map((v) => v.on("change", () => frame.render(paint)));
+    return () => {
+      off.forEach((f) => f());
+      cancelFrame(paint);
+    };
   }, [top, bottom, blockTop, blockBottom, paint]);
 
   // Seçilen dünya listenin görünen yerinde olsun.
