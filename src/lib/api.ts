@@ -317,10 +317,18 @@ export interface FriendsView {
   invites: FriendInvite[];
 }
 
-/** Yeni gelen istekler ve davetler (uygulama içi bildirim). */
+/** Arkadaşının açtığı dünya. */
+export interface FriendOpened {
+  from: FriendPerson;
+  world: string;
+  code: string;
+}
+
+/** Yeni gelen istekler, davetler ve açılan dünyalar (uygulama içi bildirim). */
 export interface FriendsFresh {
   requests: FriendPerson[];
   invites: FriendInvite[];
+  opened: FriendOpened[];
 }
 
 export interface AppSettings {

@@ -1749,8 +1749,16 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
           const p = fp("r-selin", "selin", "Selin", 0, Math.floor(Date.now() / 1000));
           mockFriends.incoming.unshift(p);
           pushFriends();
-          emit("friends://new", { requests: [p], invites: [] });
+          emit("friends://new", { requests: [p], invites: [], opened: [] });
         }, 6000);
+        // Sonra çevrimiçi bir arkadaş dünyasını açar.
+        setTimeout(() => {
+          const f = mockFriends.friends.find((x) => x.id === "f-mert");
+          if (!f) return;
+          f.presence = { state: "hosting", world: { name: "Ada", code: "Q4R8TW", players: 0, max: 10 }, at: Math.floor(Date.now() / 1000) };
+          pushFriends();
+          emit("friends://new", { requests: [], invites: [], opened: [{ from: { ...f, presence: undefined }, world: "Ada", code: "Q4R8TW" }] });
+        }, 20000);
       }
       return friendsView();
     }

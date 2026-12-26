@@ -21,7 +21,7 @@ interface FriendsStore {
   seenInvites: string[];
   /** Panel açıkken: şu anki davetler görüldü. */
   markInvitesSeen: () => void;
-  /** Uygulama içi kısa bildirim (yeni istek ya da davet). */
+  /** Uygulama içi kısa bildirim (yeni istek, davet ya da açılan dünya). */
   toast: FriendsFresh | null;
   showToast: (f: FriendsFresh | null) => void;
 }

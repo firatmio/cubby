@@ -8,12 +8,15 @@
 //!   `friends://changed` gider.
 //! - Yeni gelen istek ve davetler (görülenler `app_data/friends_seen.json`'da) uygulama içinde
 //!   kısa bir bildirimle, pencere önde değilse Windows bildirimiyle de duyurulur.
+//! - Arkadaşının açtığı dünya da öyle duyurulur (`opened`): kapanıp hemen açılan dünya yeniden
+//!   duyurulmaz, oyundayken oyun kapanana kadar bekler.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Listener, Manager};
@@ -36,6 +39,7 @@ pub const EVENT_NEW: &str = "friends://new";
 pub const EVENT_OPEN: &str = "friends://open";
 
 const SEEN_FILE: &str = "friends_seen.json";
+const OPEN_FILE: &str = "friends_open.json";
 /// Döngünün adımı; durum değişikliği en geç bu kadar sonra gider (olaylar döngüyü hemen uyandırır).
 const TICK: Duration = Duration::from_secs(15);
 const BEAT_EVERY: Duration = Duration::from_secs(60);
@@ -45,6 +49,8 @@ const POLL_HIDDEN: Duration = Duration::from_secs(90);
 const OPEN_AFTER_NOTICE: Duration = Duration::from_secs(5 * 60);
 /// Bundan çok yeni şey varsa tek tek değil, tek bildirimle söylenir.
 const MAX_NOTICES: usize = 3;
+/// Dünya en az bu kadar (sn) kapalı kaldıysa açılışı yeniden duyurulur.
+const REOPEN_AFTER: u64 = 30 * 60;
 
 // ---- Sunucunun biçimi ----
 
@@ -162,17 +168,31 @@ pub struct FriendsView {
     pub list: FriendsList,
 }
 
+/// Arkadaşının açtığı dünya.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Opened {
+    pub from: Person,
+    pub world: String,
+    pub code: String,
+}
+
 /// Yeni gelenler (uygulama içi bildirim için).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Fresh {
     pub requests: Vec<Person>,
     pub invites: Vec<FriendInvite>,
+    pub opened: Vec<Opened>,
 }
 
 impl Fresh {
+    fn len(&self) -> usize {
+        self.requests.len() + self.invites.len() + self.opened.len()
+    }
+
     fn is_empty(&self) -> bool {
-        self.requests.is_empty() && self.invites.is_empty()
+        self.len() == 0
     }
 }
 
@@ -299,14 +319,71 @@ pub fn diff(seen: &BTreeSet<String>, list: &FriendsList) -> (Fresh, BTreeSet<Str
     (fresh, now)
 }
 
-fn load_seen(file: &Path) -> BTreeSet<String> {
+/// Arkadaşların açık görülen dünyaları (`hesap:kod`) ve en son ne zaman açık oldukları (sn).
+type OpenSeen = BTreeMap<String, u64>;
+
+/// Duyurulacak yeni açık dünyalar ve yeni kayıt. Kayıtta süresi dolmamış dünya, içinde oynadığın
+/// dünya (`here`) ve az önce davet edildiğin dünya duyurulmaz. `hold`: oyundasın; yeniler
+/// kaydedilmez ki oyun kapanınca hâlâ açıklarsa duyurulsunlar.
+fn opened(
+    seen: &OpenSeen,
+    list: &FriendsList,
+    invites: &[FriendInvite],
+    here: Option<&str>,
+    hold: bool,
+    now: u64,
+) -> (Vec<Opened>, OpenSeen) {
+    let mut fresh = Vec::new();
+    let mut next: OpenSeen = seen
+        .iter()
+        .filter(|(_, at)| now.saturating_sub(**at) < REOPEN_AFTER)
+        .map(|(k, at)| (k.clone(), *at))
+        .collect();
+    for f in &list.friends {
+        let Some(p) = f.presence.as_ref().filter(|p| p.state == "hosting") else {
+            continue;
+        };
+        let Some((world, code)) = p
+            .world
+            .as_ref()
+            .and_then(|w| Some((&w.name, w.code.as_ref()?)))
+        else {
+            continue;
+        };
+        let key = format!("{}:{code}", f.id);
+        let known = next.contains_key(&key)
+            || here == Some(code.as_str())
+            || invites.iter().any(|i| i.from.id == f.id && i.code == *code);
+        if !known {
+            if hold {
+                continue;
+            }
+            fresh.push(Opened {
+                from: Person {
+                    id: f.id.clone(),
+                    handle: f.handle.clone(),
+                    name: f.name.clone(),
+                    avatar: f.avatar.clone(),
+                    at: None,
+                    equipped: f.equipped.clone(),
+                },
+                world: world.clone(),
+                code: code.clone(),
+            });
+        }
+        next.insert(key, now);
+    }
+    (fresh, next)
+}
+
+fn load_seen<T: DeserializeOwned + Default>(file: &Path) -> T {
     std::fs::read(file)
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default()
 }
 
-fn save_seen(file: &Path, seen: &BTreeSet<String>) {
+fn save_seen<T: Serialize>(file: &Path, seen: &T) {
     if let Ok(b) = serde_json::to_vec(seen) {
         let tmp = file.with_extension("json.tmp");
         if std::fs::write(&tmp, b).is_ok() {
@@ -319,6 +396,7 @@ fn save_seen(file: &Path, seen: &BTreeSet<String>) {
 
 pub struct Friends {
     seen_file: PathBuf,
+    open_file: PathBuf,
     view: Mutex<FriendsView>,
     sent: Mutex<Option<(Sent, Instant)>>,
     last_poll: Mutex<Option<Instant>>,
@@ -336,6 +414,7 @@ impl Friends {
     pub fn new(app_data: &Path) -> Self {
         Self {
             seen_file: app_data.join(SEEN_FILE),
+            open_file: app_data.join(OPEN_FILE),
             view: Mutex::new(FriendsView::default()),
             sent: Mutex::new(None),
             last_poll: Mutex::new(None),
@@ -379,6 +458,35 @@ fn set_view(app: &AppHandle, view: FriendsView) -> FriendsView {
     view
 }
 
+/// Listede yeni açılmış dünyalar. Arkadaş bildirimleri kapalıysa görüldü sayılır, duyurulmaz.
+async fn newly_opened(
+    app: &AppHandle,
+    list: &FriendsList,
+    invites: &[FriendInvite],
+) -> Vec<Opened> {
+    let file = app.state::<Friends>().open_file.clone();
+    let seen: OpenSeen = load_seen(&file);
+    let here = playing(app).await.and_then(|p| p.code);
+    let now = crate::signed::now_secs();
+    let find = |hold| opened(&seen, list, invites, here.as_deref(), hold, now);
+    let (mut fresh, mut next) = find(false);
+    // Süreçlere bakmak pahalı: yalnız duyurulacak bir şey varken.
+    if !fresh.is_empty()
+        && tokio::task::spawn_blocking(crate::join::client::minecraft_running)
+            .await
+            .unwrap_or(false)
+    {
+        (fresh, next) = find(true);
+    }
+    if next != seen {
+        save_seen(&file, &next);
+    }
+    if !app.state::<SettingsStore>().get().friend_notifications {
+        fresh.clear();
+    }
+    fresh
+}
+
 /// Listeyi sunucudan alır, saklar, değiştiyse arayüze bildirir; yenileri duyurur.
 pub async fn poll(app: &AppHandle) -> AppResult<FriendsView> {
     let fr = app.state::<Friends>();
@@ -402,8 +510,9 @@ pub async fn poll(app: &AppHandle) -> AppResult<FriendsView> {
                 crate::credits::on_friends_at(app, at);
             }
             let list: FriendsList = serde_json::from_value(v)?;
-            let (fresh, seen) = diff(&load_seen(&fr.seen_file), &list);
+            let (mut fresh, seen) = diff(&load_seen(&fr.seen_file), &list);
             save_seen(&fr.seen_file, &seen);
+            fresh.opened = newly_opened(app, &list, &fresh.invites).await;
             let view = set_view(
                 app,
                 FriendsView {
@@ -448,13 +557,13 @@ fn window_focused(app: &AppHandle) -> bool {
 
 /// Bildirim metinleri.
 fn notice_texts(fresh: &Fresh) -> Vec<(String, String)> {
-    let total = fresh.requests.len() + fresh.invites.len();
+    let total = fresh.len();
     if total > MAX_NOTICES {
         return vec![(
             "Cubby".to_string(),
             tx!(
-                "{total} yeni arkadaşlık isteği ve davet var.",
-                "You have {total} new friend requests and invites."
+                "Arkadaşlarından {total} yeni haber var.",
+                "You have {total} new updates from friends."
             ),
         )];
     }
@@ -463,6 +572,14 @@ fn notice_texts(fresh: &Fresh) -> Vec<(String, String)> {
             format!("@{}", p.handle)
         } else {
             format!("{} (@{})", p.name, p.handle)
+        }
+    };
+    // Zaten arkadaşın: kullanıcı adı gerekmez.
+    let known = |p: &Person| {
+        if p.name.is_empty() {
+            format!("@{}", p.handle)
+        } else {
+            p.name.clone()
         }
     };
     let mut out: Vec<(String, String)> = fresh
@@ -480,6 +597,14 @@ fn notice_texts(fresh: &Fresh) -> Vec<(String, String)> {
             )
         })
         .collect();
+    out.extend(fresh.opened.iter().map(|o| {
+        let who = known(&o.from);
+        let world = &o.world;
+        (
+            tx!("Dünya açıldı", "World open"),
+            tx!("{who}, {world} dünyasını açtı.", "{who} opened {world}."),
+        )
+    }));
     out.extend(fresh.requests.iter().map(|p| {
         let who = shown(p);
         (
@@ -525,6 +650,18 @@ pub fn on_focus(app: &AppHandle) {
     }
 }
 
+/// Şu an oynanan arkadaş dünyası.
+async fn playing(app: &AppHandle) -> Option<Playing> {
+    let joins = app.state::<Arc<JoinManager>>().inner().clone();
+    let w = joins.get(&joins.playing_world()?).await.ok()?;
+    Some(Playing {
+        name: w.name,
+        code: w
+            .code
+            .map(|c| crate::short_invite::normalize(&c).unwrap_or(c)),
+    })
+}
+
 /// Şu anki durum: açık dünyalar ve oynanan arkadaş dünyası.
 async fn current_beat(app: &AppHandle) -> Beat {
     let servers = app.state::<AppState>().servers.clone();
@@ -549,17 +686,7 @@ async fn current_beat(app: &AppHandle) -> Beat {
             })
         })
         .collect();
-    let joins = app.state::<Arc<JoinManager>>().inner().clone();
-    let playing = match joins.playing_world() {
-        Some(id) => joins.get(&id).await.ok().map(|w| Playing {
-            name: w.name,
-            code: w
-                .code
-                .map(|c| crate::short_invite::normalize(&c).unwrap_or(c)),
-        }),
-        None => None,
-    };
-    let mut beat = compute(&hosted, playing);
+    let mut beat = compute(&hosted, playing(app).await);
     beat.player = crate::companion::player(app);
     beat
 }
@@ -772,12 +899,108 @@ mod tests {
         assert_eq!(seen3.len(), 4);
     }
 
+    fn friend(id: &str, state: &str, code: Option<&str>) -> Friend {
+        Friend {
+            id: id.into(),
+            handle: format!("h{id}"),
+            name: format!("N{id}"),
+            avatar: String::new(),
+            presence: Some(Presence {
+                state: state.into(),
+                world: Some(PresenceWorld {
+                    name: "Köy".into(),
+                    code: code.map(Into::into),
+                    players: 0,
+                    max: 10,
+                }),
+                player: None,
+                at: 1,
+            }),
+            equipped: Default::default(),
+        }
+    }
+
+    fn friends(friends: Vec<Friend>) -> FriendsList {
+        FriendsList {
+            friends,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn an_opened_world_is_announced_once() {
+        let open = friends(vec![friend("a", "hosting", Some("K7M2QX"))]);
+        let closed = friends(vec![friend("a", "online", None)]);
+        let t = 1_000_000;
+        let (fresh, seen) = opened(&OpenSeen::new(), &open, &[], None, false, t);
+        assert_eq!(fresh.len(), 1);
+        assert_eq!(
+            (fresh[0].from.name.as_str(), fresh[0].world.as_str()),
+            ("Na", "Köy")
+        );
+        assert_eq!(fresh[0].code, "K7M2QX");
+
+        // Saatlerce açık kalır: her yoklama süreyi yeniler, yeniden duyurulmaz.
+        let mut seen = seen;
+        for i in 1..200 {
+            let (again, next) = opened(&seen, &open, &[], None, false, t + i * 90);
+            assert!(again.is_empty());
+            seen = next;
+        }
+        // Kapanıp kısa sürede açılır: duyurulmaz.
+        let end = t + 199 * 90;
+        let (_, seen) = opened(&seen, &closed, &[], None, false, end + 90);
+        let (again, _) = opened(&seen, &open, &[], None, false, end + REOPEN_AFTER - 1);
+        assert!(again.is_empty());
+        // Uzun süre kapalı kaldıktan sonra yeniden duyurulur; eski kayıt da düşmüştür.
+        let (_, gone) = opened(&seen, &closed, &[], None, false, end + REOPEN_AFTER);
+        assert!(gone.is_empty());
+        let (again, _) = opened(&seen, &open, &[], None, false, end + REOPEN_AFTER);
+        assert_eq!(again.len(), 1);
+    }
+
+    #[test]
+    fn a_world_opened_while_playing_waits_for_the_game() {
+        let open = friends(vec![friend("a", "hosting", Some("K7M2QX"))]);
+        let (fresh, seen) = opened(&OpenSeen::new(), &open, &[], None, true, 100);
+        assert!(fresh.is_empty() && seen.is_empty());
+        let (fresh, _) = opened(&seen, &open, &[], None, false, 200);
+        assert_eq!(fresh.len(), 1);
+
+        // İçinde oynadığın dünya çıkınca da duyurulmaz.
+        let (_, seen) = opened(&OpenSeen::new(), &open, &[], Some("K7M2QX"), true, 100);
+        let (fresh, _) = opened(&seen, &open, &[], None, false, 200);
+        assert!(fresh.is_empty());
+    }
+
+    #[test]
+    fn only_joinable_worlds_of_others_are_announced() {
+        // Kodu olmayan dünya, başkasının dünyasında oynayan ve çevrimdışı arkadaş duyurulmaz.
+        let mut offline = friend("c", "hosting", Some("CCCCCC"));
+        offline.presence = None;
+        let list = friends(vec![
+            friend("a", "hosting", None),
+            friend("b", "playing", Some("BBBBBB")),
+            offline,
+        ]);
+        assert!(
+            opened(&OpenSeen::new(), &list, &[], None, false, 1)
+                .0
+                .is_empty()
+        );
+        // Aynı anda davet de geldiyse yalnız davet görünür.
+        let list = friends(vec![friend("x", "hosting", Some("K7M2QX"))]);
+        let (fresh, seen) = opened(&OpenSeen::new(), &list, &[invite("i1")], None, false, 1);
+        assert!(fresh.is_empty());
+        assert_eq!(seen.len(), 1);
+    }
+
     #[test]
     fn seen_survives_a_restart() {
         let dir = std::env::temp_dir().join(format!("cubby-friends-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join(SEEN_FILE);
-        assert!(load_seen(&file).is_empty());
+        assert!(load_seen::<BTreeSet<String>>(&file).is_empty());
         let (_, seen) = diff(
             &BTreeSet::new(),
             &FriendsList {
@@ -786,7 +1009,7 @@ mod tests {
             },
         );
         save_seen(&file, &seen);
-        assert_eq!(load_seen(&file), seen);
+        assert_eq!(load_seen::<BTreeSet<String>>(&file), seen);
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -825,14 +1048,20 @@ mod tests {
         let fresh = Fresh {
             requests: vec![person("a", 1)],
             invites: vec![invite("i1")],
+            opened: vec![Opened {
+                from: person("b", 1),
+                world: "Köy".into(),
+                code: "K7M2QX".into(),
+            }],
         };
         let texts = notice_texts(&fresh);
-        assert_eq!(texts.len(), 2);
+        assert_eq!(texts.len(), 3);
         assert_eq!(texts[0].1, "Nx (@hx) is inviting you to Köy.");
-        assert_eq!(texts[1].1, "Na (@ha) wants to be your friend.");
+        assert_eq!(texts[1].1, "Nb opened Köy.");
+        assert_eq!(texts[2].1, "Na (@ha) wants to be your friend.");
         let many = Fresh {
             requests: (0..4).map(|i| person(&i.to_string(), 1)).collect(),
-            invites: vec![],
+            ..Default::default()
         };
         assert_eq!(notice_texts(&many).len(), 1);
     }
