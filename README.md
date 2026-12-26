@@ -236,7 +236,7 @@ Everything built so far is in [docs/MILESTONES.md](docs/MILESTONES.md). Next up:
 - Small fixes can go straight to a pull request. For anything larger, please open an issue first.
 - How to build, test and send a change: [contribution guide](.github/CONTRIBUTING.md).
 
-Cubby gets better with [everyone who has contributed](CONTRIBUTORS.md). 💚
+Cubby gets better with [everyone who has contributed](.github/CONTRIBUTING.md#contributors). 💚
 
 ## Support Cubby
 

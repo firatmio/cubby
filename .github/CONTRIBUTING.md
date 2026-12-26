@@ -1,27 +1,34 @@
 # Contributing
 
-Thanks for wanting to help! Cubby is open source under GPL-3.0 (see [LICENSE](../LICENSE)).
-The most useful contributions are:
+**Thanks for helping Cubby!** A bug report, an idea or a clearer sentence helps just as much as code.
 
-- **Bug reports** with steps to reproduce: [open one](https://github.com/firatmio/cubby/issues/new/choose).
-- **Ideas** about playing with friends: what you wanted to do and where it got in the way.
-- **Translations and wording fixes** for Turkish and English.
+## Ways to help
 
-Pull requests are welcome for small fixes. For anything larger, please open an issue first so we can
-agree on the approach. By opening a pull request you agree that your contribution is licensed under GPL-3.0.
+- **Found a bug or have an idea?** [Open an issue](https://github.com/firatmio/cubby/issues/new/choose) or tell us on [Discord](https://discord.gg/ghRw8YHwfH).
+- **Fixing something small, or a translation?** Send a pull request.
+- **Planning something bigger?** Open an issue first, so we can agree on it before you spend your time.
 
-## Before you send a change
+## Sending a change
+
+Run Cubby with `bun install` and `bun run tauri dev`. Before you open the pull request, run the
+checks, each line from the project's root:
 
 ```bash
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets && cargo test
 bun run build
-cd web && bun test && bun run typecheck   # if web/ changed
+cd web && bun test && bun run typecheck   # only if you changed web/
 ```
 
-Or all at once in Docker, exactly like CI: `bun run ci`.
+A few things to keep in mind:
 
-- Every new piece of UI text goes into both `src/i18n/tr.ts` and `src/i18n/en.ts`; Rust messages use
-  `tx!("Türkçe", "English")`.
-- Write UI text the way you'd talk to a friend: short, plain, no jargon.
-- Add yourself to [CONTRIBUTORS.md](../CONTRIBUTORS.md) in the same pull request; we'd like to thank you there.
+- Text in the app is always in both Turkish and English: `src/i18n/tr.ts` and `src/i18n/en.ts`. If you only speak one of them, write that one and we'll help with the other.
+- Write it the way you'd talk to a friend: short and plain.
 - Never commit invite codes, real player names or anything from your own `.minecraft`.
+
+Cubby is licensed under [GPL-3.0](../LICENSE), and so is everything you contribute to it.
+
+## Contributors
+
+Thank you to everyone who has helped build Cubby. 💚
+
+<a href="https://github.com/firatmio/cubby/graphs/contributors"><img src="https://contrib.rocks/image?repo=firatmio/cubby" alt="Everyone who has contributed to Cubby"></a>
