@@ -234,7 +234,7 @@ Kurulum sihirbazında başka bir klasör seçilebilir; hangi dünyanın nerede o
 - Küçük düzeltmeler için doğrudan pull request açabilirsin. Büyük değişikliklerden önce lütfen issue aç.
 - Derleme, test ve değişiklik gönderme: [katkı rehberi](.github/CONTRIBUTING.md).
 
-Cubby, [katkıda bulunan herkesle](https://github.com/firatmio/cubby/graphs/contributors) güzelleşiyor. 💚
+Cubby, [katkıda bulunan herkesle](CONTRIBUTORS.md) güzelleşiyor. 💚
 
 ## Destek ol
 

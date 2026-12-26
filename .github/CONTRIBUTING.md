@@ -23,6 +23,7 @@ Or all at once in Docker, exactly like CI: `bun run ci`.
 - Every new piece of UI text goes into both `src/i18n/tr.ts` and `src/i18n/en.ts`; Rust messages use
   `tx!("Türkçe", "English")`.
 - Write UI text the way you'd talk to a friend: short, plain, no jargon.
+- Add yourself to [CONTRIBUTORS.md](../CONTRIBUTORS.md) in the same pull request; we'd like to thank you there.
 - Never commit invite codes, real player names or anything from your own `.minecraft`.
 
 ---
@@ -32,4 +33,5 @@ En faydalı katkılar: tekrarlanma adımlarıyla **hata bildirimleri**, arkadaş
 ilgili **fikirler**, Türkçe ve İngilizce **metin düzeltmeleri**. Küçük düzeltmeler için pull request
 açabilirsin; büyük değişikliklerden önce lütfen issue aç. Pull request açarak katkının GPL-3.0
 altında lisanslanmasını kabul etmiş olursun. Yeni her metin iki dilde de olmalı; davet kodu, gerçek oyuncu adı ya da kendi
-`.minecraft` klasöründen bir şey commit'leme.
+`.minecraft` klasöründen bir şey commit'leme. Kendini aynı pull request'te
+[CONTRIBUTORS.md](../CONTRIBUTORS.md)'ye ekle; orada teşekkür etmek isteriz.
