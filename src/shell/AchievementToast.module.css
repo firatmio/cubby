@@ -10,14 +10,7 @@
   overflow: visible;
 }
 
-.text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.coin {
+.coin.coin {
   flex-shrink: 0;
   color: #f0c24b;
 }

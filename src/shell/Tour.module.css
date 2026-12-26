@@ -53,14 +53,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Eski ve yeni adım aynı hücrede. */
 .body {
   flex: 1;
-  display: flex;
+  display: grid;
   align-items: center;
   min-height: 0;
 }
 
 .slide {
+  grid-area: 1 / 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
@@ -116,8 +118,8 @@
   background: var(--line-strong);
   cursor: pointer;
   transition:
-    width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.2s ease;
+    width var(--spring-t) var(--spring),
+    background var(--t) ease;
 }
 
 .dot[data-on] {
@@ -132,18 +134,6 @@
 
 /* --- Sahneler --- */
 
-.rise {
-  animation: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
-:root[data-motion="off"] .rise,
 :root[data-motion="off"] .bar i {
   animation: none;
 }
@@ -355,7 +345,7 @@
   display: block;
   width: var(--fill, 60%);
   height: 100%;
-  animation: fill 0.7s ease 0.35s both;
+  animation: fill var(--spring-t) var(--spring) 0.35s both;
   border-radius: inherit;
   background: var(--busy);
 }

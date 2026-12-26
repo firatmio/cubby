@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react";
 import { api, mediaUrl } from "./lib/api";
 import { useLang, useT } from "./i18n";
 import { bindBackendEvents } from "./lib/events";
@@ -33,6 +33,7 @@ import { ContextMenuHost } from "./ui/ContextMenu";
 import { Dialog } from "./ui/Dialog";
 import { Progress } from "./ui/Progress";
 import { TipHost } from "./ui/Tip";
+import { ToastHost } from "./ui/Toast";
 import styles from "./App.module.css";
 
 // Açılışta gerekmeyen ekranlar ayrı parçalarda: açılıştan sonra boş zamanda yerel dosyadan gelirler.
@@ -150,16 +151,20 @@ export default function App() {
           </motion.main>
         </AnimatePresence>
 
+        <ToastHost />
         <PlayersSheet />
         <WorldSettingsSheet />
         <ConnectionSheet />
         <CoverSheet />
         <JoinDialog />
         <UpdateDialog />
-        <UpdatedToast />
-        <FriendsToast />
-        <DoctorToast />
-        <AchievementToast />
+        {/* Aynı anda birkaçı açıksa: üstteki gidince alttaki yerine kayar. */}
+        <LayoutGroup>
+          <UpdatedToast />
+          <FriendsToast />
+          <DoctorToast />
+          <AchievementToast />
+        </LayoutGroup>
         <AccountCelebration />
         <Welcome />
         <Tour />

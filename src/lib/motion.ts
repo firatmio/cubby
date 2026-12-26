@@ -155,13 +155,13 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
       animate: { opacity: 1, ...(still ? {} : { x: 0 }), transition: { ...spring(0.28, 0), opacity: fadeIn() } },
       exit: { opacity: 0, ...(still ? {} : { x }), transition: { ...leave(0.16) } },
     }),
-    /** Kurulum adımları: yenisi bir yandan girer, eskisi öbür yandan çıkar. `custom` = yön (1 ileri, -1 geri). */
+    /** Adımlar (kurulum, tur): yenisi gidilen yönden gelip oturur, eskisi geride söner. `custom` = yön (1 ileri, -1 geri). */
     slide: (still
       ? { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.15 } }, exit: { opacity: 0, transition: { duration: 0.1 } } }
       : {
-          enter: (dir: number) => ({ x: `${dir * 100}vw` }),
-          center: { x: "0vw", transition: spring(0.42, 0.12) },
-          exit: (dir: number) => ({ x: `${-dir * 100}vw`, transition: spring(0.42, 0.12) }),
+          enter: (dir: number) => ({ opacity: 0, x: dir * 56 }),
+          center: { opacity: 1, x: 0, transition: { ...spring(0.34, 0.2, SWAP_WAIT), opacity: fadeIn(0.16, SWAP_WAIT) } },
+          exit: (dir: number) => ({ opacity: 0, x: dir * -20, transition: vanish }),
         }) as Variants,
     /** Bandın içinde yan yana kayan resimler: arada boşluk açılmasın diye yaylanmaz. */
     strip: (still

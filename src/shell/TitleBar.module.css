@@ -21,8 +21,9 @@
   z-index: 130;
 }
 
-/* Tanıtımın kendi logosu var; ad iki kez görünmesin. */
-:global(:root[data-tour]) .name {
+/* Tanıtımın kendi logosu var, ad iki kez görünmesin; dünya araçları da altta kalan ekranındır. */
+:global(:root[data-tour]) .name,
+:global(:root[data-tour]) .slot {
   visibility: hidden;
 }
 

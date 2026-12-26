@@ -1,0 +1,5 @@
+/* `:where`: çağıran kendi taşma payını verebilir. */
+:where(.fold) {
+  flex-shrink: 0;
+  overflow: hidden;
+}

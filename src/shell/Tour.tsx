@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, Map, Play, Sparkles, Zap } from "lucide-react";
 import { useLang, useT } from "../i18n";
 import { artUrl } from "../lib/cosmeticArt";
+import { useMotionRules } from "../lib/motion";
 import { useProfile } from "../store/profileStore";
 import { Button } from "../ui/Button";
 import { Cells } from "../ui/CodeCells";
@@ -26,6 +27,7 @@ export function Tour() {
   const t = useT().tour;
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
+  const m = useMotionRules();
   const last = t.steps.length - 1;
 
   const go = useCallback(
@@ -73,10 +75,7 @@ export function Tour() {
           role="dialog"
           aria-modal="true"
           aria-label={t.label}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
+          {...m.backdrop}
         >
           <div className={styles.glow} aria-hidden />
           <div className={styles.frame}>
@@ -89,15 +88,15 @@ export function Tour() {
             </header>
 
             <div className={styles.body}>
-              <AnimatePresence mode="wait" custom={dir} initial={false}>
+              <AnimatePresence custom={dir}>
                 <motion.div
                   key={step}
                   className={styles.slide}
                   custom={dir}
-                  initial={{ opacity: 0, x: dir * 28 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: dir * -28 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  variants={m.slide}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
                 >
                   <div className={styles.text}>
                     <h2 className={styles.title}>{t.steps[step].title}</h2>
@@ -144,12 +143,14 @@ export function Tour() {
   );
 }
 
-/** Sahnelerdeki parçalar sırayla belirir (CSS animasyonu; animasyonlar kapalıysa hemen görünür). */
+/** Sahnenin parçaları metnin ardından sırayla yerine oturur. */
 function Rise({ i, children, className }: { i: number; children: ReactNode; className?: string }) {
+  const m = useMotionRules();
+  const { initial, animate } = m.seat(4 + i * 2, 1.3);
   return (
-    <div className={[styles.rise, className].filter(Boolean).join(" ")} style={{ animationDelay: `${120 + i * 90}ms` }}>
+    <motion.div className={className} initial={initial} animate={animate}>
       {children}
-    </div>
+    </motion.div>
   );
 }
 

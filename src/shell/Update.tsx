@@ -1,14 +1,15 @@
 import { useEffect, useState, Suspense, lazy } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ArrowDownToLine, CircleArrowUp, Download, RotateCcw, Sparkles, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { AlertTriangle, ArrowDownToLine, CircleArrowUp, Download, RotateCcw, Sparkles } from "lucide-react";
 import { api, errorMessage, type UpdateView, type WhatsNew } from "../lib/api";
 import { useT } from "../i18n";
-import { useMotionRules } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Progress } from "../ui/Progress";
+import { Fold } from "../ui/Fold";
 import { Swap } from "../ui/Swap";
+import { Toast } from "../ui/Toast";
 import styles from "./Update.module.css";
 
 // Notlar için marked + DOMPurify yalnız pencere açılınca yüklenir.
@@ -40,7 +41,6 @@ function Ring({ value }: { value: number | null }) {
  * Güncelleme yoksa yer kaplamaz. Tıklayınca ayrıntı açılır; kullanıcının Ayarlar'a girmesi gerekmez.
  */
 export function UpdateRow({ mini }: { mini: boolean }) {
-  const m = useMotionRules();
   const update = useAppStore((s) => s.update);
   const openUpdate = useAppStore((s) => s.openUpdate);
   const t = useT().update;
@@ -57,13 +57,7 @@ export function UpdateRow({ mini }: { mini: boolean }) {
   return (
     <AnimatePresence initial={false}>
       {shown && (
-        <motion.div
-          className={styles.rowBox}
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ ...m.base, opacity: { duration: 0.16 } }}
-        >
+        <Fold className={styles.rowBox}>
           <button
             type="button"
             className={styles.row}
@@ -85,7 +79,7 @@ export function UpdateRow({ mini }: { mini: boolean }) {
               {label}
             </Swap>
           </button>
-        </motion.div>
+        </Fold>
       )}
     </AnimatePresence>
   );
@@ -211,7 +205,6 @@ export function UpdateDialog() {
 
 /** Güncellemeden sonraki ilk açılışta bir kez: "Cubby x.y'ye güncellendi · Neler yeni". */
 export function UpdatedToast() {
-  const m = useMotionRules();
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null);
   const [shown, setShown] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -238,26 +231,15 @@ export function UpdatedToast() {
   if (!whatsNew) return null;
   return (
     <>
-      <AnimatePresence>
-        {shown && (
-          <motion.div
-            className={styles.toast}
-            role="status"
-            {...m.toast}
-          >
-            <Sparkles size={16} aria-hidden className={styles.toastIcon} />
-            <span>{t.updated(whatsNew.version)}</span>
-            {whatsNew.notes.trim() && (
-              <button type="button" className={styles.toastLink} onClick={() => setNotesOpen(true)}>
-                {t.whatsNew}
-              </button>
-            )}
-            <button type="button" className={styles.toastClose} aria-label={t.dismiss} onClick={() => setShown(false)}>
-              <X size={14} aria-hidden />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Toast
+        id={shown ? "updated" : null}
+        icon={<Sparkles size={16} aria-hidden />}
+        action={whatsNew.notes.trim() ? { label: t.whatsNew, run: () => setNotesOpen(true) } : null}
+        closeLabel={t.dismiss}
+        onClose={() => setShown(false)}
+      >
+        {t.updated(whatsNew.version)}
+      </Toast>
       <AnimatePresence>
         {notesOpen && (
           <Dialog

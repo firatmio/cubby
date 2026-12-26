@@ -668,7 +668,7 @@ export function SetupFlow() {
         ))}
       </div>
 
-      {/* Adım değişince sayfalar yatayda kayar; aynı adımda içerik değişirse (kurulum → hazır/hata) çapraz geçiş. */}
+      {/* Adım değişince yenisi gidilen yönden gelip oturur; aynı adımda içerik değişirse (kurulum → hazır/hata) çapraz geçiş. */}
       <AnimatePresence initial={false} custom={dir}>
         <motion.section
           key={step}
@@ -678,7 +678,7 @@ export function SetupFlow() {
           initial="enter"
           animate="center"
           exit="exit"
-          // Odak kayma bitince: kayarken odaklamak tarayıcıya ekran dışındaki kutuyu göstermek için kaydırtır.
+          // Odak yerine oturunca: gelirken odaklanırsa tarayıcı kutuyu göstermek için sayfayı kaydırır.
           onAnimationComplete={(def) => {
             if (def === "center") pageRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
           }}

@@ -1,18 +1,14 @@
 import { useEffect } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Users, X } from "lucide-react";
+import { Users } from "lucide-react";
 import { useT } from "../i18n";
 import { formatCode } from "../lib/inviteCode";
-import { useMotionRules } from "../lib/motion";
 import { useAppStore } from "../store/appStore";
 import { useFriends } from "../store/friendsStore";
 import { PersonAvatar } from "../ui/Avatar";
-import styles from "./FriendsToast.module.css";
-import toast from "./Update.module.css";
+import { Toast } from "../ui/Toast";
 
 /** Yeni istek ya da davet gelince üstte kısa bildirim. */
 export function FriendsToast() {
-  const m = useMotionRules();
   const t = useT().friends;
   const fresh = useFriends((s) => s.toast);
   const show = useFriends((s) => s.showToast);
@@ -33,44 +29,21 @@ export function FriendsToast() {
     total > 1 ? t.toastMany(total) : invite ? t.toastInvite(who(invite.from), invite.world) : request ? t.toastRequest(who(request)) : "";
   const avatar = total === 1 ? (invite?.from.avatar ?? request?.avatar) : undefined;
 
+  const act = () => {
+    show(null);
+    if (total === 1 && invite) openJoin(formatCode(invite.code));
+    else setPage("friends");
+  };
+
   return (
-    <AnimatePresence>
-      {fresh && total > 0 && (
-        <motion.div
-          className={toast.toast}
-          role="status"
-          {...m.toast}
-        >
-          {avatar ? <PersonAvatar avatar={avatar} size={20} /> : <Users size={16} aria-hidden className={toast.toastIcon} />}
-          <span className={styles.text}>{text}</span>
-          {total === 1 && invite ? (
-            <button
-              type="button"
-              className={toast.toastLink}
-              onClick={() => {
-                show(null);
-                openJoin(formatCode(invite.code));
-              }}
-            >
-              {t.join}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={toast.toastLink}
-              onClick={() => {
-                show(null);
-                setPage("friends");
-              }}
-            >
-              {t.see}
-            </button>
-          )}
-          <button type="button" className={toast.toastClose} aria-label={t.dismiss} onClick={() => show(null)}>
-            <X size={14} aria-hidden />
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Toast
+      id={fresh && total > 0 ? "friends" : null}
+      icon={avatar ? <PersonAvatar avatar={avatar} size={20} /> : <Users size={16} aria-hidden />}
+      action={{ label: total === 1 && invite ? t.join : t.see, run: act }}
+      closeLabel={t.dismiss}
+      onClose={() => show(null)}
+    >
+      {text}
+    </Toast>
   );
 }
