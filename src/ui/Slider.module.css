@@ -38,7 +38,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--primary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-knob);
   transition: scale var(--press-t) var(--press-ease);
 }
 

@@ -61,5 +61,5 @@
   left: 0;
   right: 0;
   border-radius: var(--radius-row);
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--fill-2);
 }

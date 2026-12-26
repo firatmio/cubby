@@ -24,7 +24,7 @@
   border-radius: var(--radius-full);
   background: var(--glass);
   backdrop-filter: var(--blur);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-float);
   font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;
@@ -47,7 +47,7 @@
   padding: 4px 12px;
   border: none;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--fill-2);
   color: var(--text);
   font: inherit;
   font-size: var(--fs-xs);
@@ -56,7 +56,7 @@
 }
 
 .link:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--fill-3);
 }
 
 .close {

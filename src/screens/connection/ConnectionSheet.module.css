@@ -126,7 +126,7 @@
   height: 44px;
   padding: 0 var(--sp-1) 0 var(--sp-4);
   border-radius: var(--radius-full);
-  background: #232323;
+  background: var(--field);
 }
 
 .addressText {
@@ -168,13 +168,7 @@
 }
 
 .spin {
-  animation: spin 0.9s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: var(--spin);
 }
 
 .error {

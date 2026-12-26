@@ -50,7 +50,7 @@
   padding: 0 var(--sp-3);
   border: none;
   border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--shade);
   backdrop-filter: var(--blur);
   color: var(--text);
   font: inherit;
@@ -63,7 +63,7 @@
 }
 
 .coverButton:hover {
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--shade-2);
 }
 
 .live i {
@@ -71,7 +71,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--ok);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 30%, transparent);
+  box-shadow: var(--halo-ok);
 }
 
 .inner {
@@ -92,7 +92,7 @@
 .head {
   display: grid;
   flex-shrink: 0;
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
+  filter: var(--lift-lg);
 }
 
 .names {
@@ -212,8 +212,8 @@
   min-height: 120px;
   padding: var(--sp-3) var(--sp-2);
   border: 1.5px solid transparent;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-sm);
+  background: var(--fill);
   color: inherit;
   font: inherit;
   text-align: center;
@@ -221,7 +221,7 @@
 }
 
 .slot:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-2);
 }
 
 .slot[data-empty] {
@@ -320,8 +320,8 @@
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
   border: none;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-sm);
+  background: var(--fill);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -332,7 +332,7 @@ button.stat {
 }
 
 button.stat:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-2);
 }
 
 .stat b {
@@ -412,7 +412,7 @@ button.stat:hover {
   overflow: hidden;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: inherit;
   font: inherit;

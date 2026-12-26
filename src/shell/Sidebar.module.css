@@ -209,10 +209,7 @@
 .side:is([data-style="shelf"], [data-style="nook"]) .ground,
 .trayMark {
   background: linear-gradient(#383838, #2e2e2e);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 3px 8px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--raised);
 }
 
 .side:is([data-style="shelf"], [data-style="nook"]) .block {
@@ -225,7 +222,7 @@
 
 /* Çizgi: açık zemin, kenarda vurgu renginde ince çizgi. */
 .side[data-style="line"] .ground {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--fill-2);
 }
 
 .side[data-style="line"] .block {
@@ -264,10 +261,8 @@
   height: calc(44px + 148px * var(--mini));
   margin: var(--sp-2) 0 var(--sp-3);
   border-radius: var(--radius);
-  background: rgba(0, 0, 0, 0.28);
-  box-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.45),
-    0 1px 0 rgba(255, 255, 255, 0.04);
+  background: var(--well);
+  box-shadow: var(--sunken);
 }
 
 .cell,
@@ -350,7 +345,7 @@
   width: var(--thumb);
   height: var(--thumb);
   border-radius: calc(var(--thumb) * 0.24);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
 }
 
 /* Yalnız kapak resmi kareyi doldurur; tür logosu kendi boyunda ortada kalır. */
@@ -500,7 +495,7 @@
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-item);
   background: transparent;
   color: var(--text-3);
   cursor: pointer;

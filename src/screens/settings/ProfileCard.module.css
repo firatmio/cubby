@@ -5,7 +5,7 @@
 }
 
 .head > span:first-child {
-  border-radius: 12px !important;
+  border-radius: var(--radius-sm) !important;
 }
 
 .who {
@@ -33,7 +33,7 @@
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-4);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--fill);
   border-radius: var(--radius);
 }
 
@@ -121,7 +121,7 @@
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-4);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--fill);
   border-radius: var(--radius);
 }
 

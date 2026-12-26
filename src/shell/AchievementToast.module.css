@@ -12,5 +12,5 @@
 
 .coin.coin {
   flex-shrink: 0;
-  color: #f0c24b;
+  color: var(--gold);
 }

@@ -140,7 +140,7 @@ function More({ open, disabled, label, onClick }: { open: boolean; disabled: boo
       aria-expanded={open}
       onClick={onClick}
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1, transition: { duration: 0.14 } }}
+      animate={{ opacity: 1, transition: m.blink }}
       exit={{ opacity: 0, transition: m.leave() }}
     >
       <motion.span animate={{ rotate: open ? 180 : 0 }} transition={m.turn} className={styles.chevron}>

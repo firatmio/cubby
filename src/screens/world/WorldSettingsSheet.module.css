@@ -120,7 +120,7 @@
   gap: var(--sp-3);
   padding: var(--sp-4);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill);
 }
 
 .pregenHead {

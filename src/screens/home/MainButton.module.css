@@ -17,7 +17,7 @@
 }
 
 .face[data-tone="secondary"] {
-  --over: rgba(255, 255, 255, 0.05);
+  --over: var(--hover);
   background: var(--surface-2);
   color: var(--text);
 }
@@ -143,11 +143,5 @@
 }
 
 .spin {
-  animation: spin 0.9s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: var(--spin);
 }

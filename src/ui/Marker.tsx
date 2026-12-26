@@ -26,7 +26,7 @@ export function Marker({ at, axis, className, appear }: { at: Span; axis: "x" | 
       initial={appear ? { ...place, opacity: 0 } : false}
       animate={{ ...place, opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ opacity: { duration: 0.12 }, [start]: forward ? trail : m.lead, [end]: forward ? m.lead : trail }}
+      transition={{ opacity: m.blink, [start]: forward ? trail : m.lead, [end]: forward ? m.lead : trail }}
       aria-hidden
     />
   );

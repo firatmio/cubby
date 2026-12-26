@@ -114,7 +114,7 @@
   height: 8px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--line-strong);
   cursor: pointer;
   transition:
@@ -181,8 +181,8 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(20, 20, 20, 0.72);
+  border-radius: var(--radius-full);
+  background: var(--shade-2);
   font-size: var(--fs-xs);
   font-weight: 600;
 }
@@ -226,7 +226,7 @@
   gap: var(--sp-2);
   height: var(--h-lg);
   padding: 0 var(--sp-5);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--on-primary);
   font-weight: 650;
@@ -272,7 +272,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-item);
   color: #fff;
   font-weight: 700;
 }
@@ -287,8 +287,8 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  color: #151515;
+  border-radius: var(--radius-row);
+  color: var(--on-primary);
 }
 
 .mod strong {
@@ -301,7 +301,7 @@
   gap: 4px;
   margin-left: auto;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--primary);
   color: var(--on-primary);
   font-size: var(--fs-sm);
@@ -336,14 +336,14 @@
 
 .bar {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--surface-3);
   overflow: hidden;
 }
 
 .bar i {
   display: block;
-  width: var(--fill, 60%);
+  width: var(--done, 60%);
   height: 100%;
   animation: fill var(--spring-t) var(--spring) 0.35s both;
   border-radius: inherit;
@@ -374,9 +374,9 @@
 .tier {
   margin-left: var(--sp-2);
   padding: 1px 8px;
-  border-radius: 99px;
-  background: rgba(240, 194, 75, 0.14);
-  color: #f0c24b;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold);
   font-size: var(--fs-xs);
   font-weight: 600;
 }

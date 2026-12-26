@@ -22,9 +22,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: linear-gradient(180deg, #181818, #1e1e1e);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.45),
-    0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: var(--sunken);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 28px;
@@ -43,7 +41,7 @@
 .active {
   border-color: var(--accent);
   box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.35),
+    var(--sunken),
     0 0 0 4px var(--accent-soft);
 }
 
@@ -69,13 +67,7 @@
 
 /* Kod beklenirken hücreler hafifçe nabız atar. */
 .waiting .cell {
-  animation: wait 1.2s ease-in-out infinite;
-}
-
-@keyframes wait {
-  50% {
-    opacity: 0.45;
-  }
+  animation: var(--pulse);
 }
 
 :global([data-motion="off"]) .waiting .cell {

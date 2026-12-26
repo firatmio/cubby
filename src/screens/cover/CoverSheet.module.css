@@ -62,7 +62,7 @@
   bottom: var(--sp-2);
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: rgba(20, 20, 20, 0.6);
+  background: var(--shade);
   font-size: var(--fs-xs);
   opacity: 0;
   transition: var(--t-tone);
@@ -78,17 +78,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(20, 20, 20, 0.55);
+  background: var(--shade);
 }
 
 .spin {
-  animation: spin 0.9s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: var(--spin);
 }
 
 .dim {

@@ -21,9 +21,9 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-item);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fill-2);
 }
 
 .thumb img {

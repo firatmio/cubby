@@ -15,7 +15,7 @@
 }
 
 .accent {
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--primary);
   color: var(--on-primary);
 }
 
@@ -43,21 +43,15 @@
 
 .running {
   background: var(--ok);
-  box-shadow: 0 0 0 4px rgba(108, 192, 74, 0.2);
+  box-shadow: var(--halo-ok);
 }
 
 .starting,
 .stopping {
   background: var(--busy);
-  animation: pulse 1.4s ease-in-out infinite;
+  animation: var(--pulse);
 }
 
 .crashed {
   background: var(--danger);
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
-  }
 }

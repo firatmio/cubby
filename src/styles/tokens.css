@@ -53,7 +53,10 @@
   --radius-card: 24px;
   --radius-tile: 28px;
   --radius-full: 999px;
-  /* Satır, ipucu ve menü gibi küçük yüzeyler. */
+  /* Küçük yüzeyler: etiket, satır içindeki resim, satır, menü. Dıştaki parça hep bir basamak
+     yuvarlak. 3 px'ten ince işaretler (çizgi, imleç) kendi köşesini taşır. */
+  --radius-xs: 6px;
+  --radius-item: 8px;
   --radius-row: 10px;
   --radius-menu: 14px;
 
@@ -67,17 +70,33 @@
   --surface: #2b2b2b;
   --surface-2: #333333;
   --surface-3: #3d3d3d;
+  --surface-4: #4a4a4a;
+  /* Pencere zemini, koyu kutu (seçim, değer) ve sayfanın dibi (dünya sayfası, konsol). */
+  --surface-pop: #262626;
+  --field: #232323;
+  --bg-deep: #1b1b1b;
   --glass: rgba(36, 36, 36, 0.62);
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
   --hover: rgba(255, 255, 255, 0.06);
   --overlay: rgba(10, 10, 10, 0.55);
 
+  /* Zeminin üstünde açılan ton: kutu, üzerine gelinen ya da seçili kutu, resim üstündeki düğmenin
+     üzerine gelince. Satırların üzerine gelişi `--hover`. */
+  --fill: rgba(255, 255, 255, 0.04);
+  --fill-2: rgba(255, 255, 255, 0.08);
+  --fill-3: rgba(255, 255, 255, 0.16);
+  /* Koyulaşan ton: çukur, resmin üstündeki düğme ve onun üzerine gelince. */
+  --well: rgba(0, 0, 0, 0.28);
+  --shade: rgba(0, 0, 0, 0.5);
+  --shade-2: rgba(0, 0, 0, 0.7);
+
   --text: #f2f2f2;
   --text-2: #a0a0a0;
   --text-3: #6b6b6b;
 
   --primary: #ffffff;
+  --primary-hover: #e8e8e8;
   --on-primary: #151515;
 
   --accent: #6cc04a;
@@ -87,13 +106,26 @@
   --busy: #f0b44c;
   --danger: #ff6b6b;
   --danger-fill: #e5484d;
+  --danger-hover: #ef5a5f;
   --danger-soft: rgba(255, 107, 107, 0.14);
   --warning: #f0b44c;
   --warning-soft: rgba(240, 180, 76, 0.14);
+  --gold: #f0c24b;
+  /* Açık olan şeyin noktası (dünya, arkadaş). */
+  --halo-ok: 0 0 0 3px color-mix(in srgb, var(--ok) 30%, transparent);
 
   --shadow-tile: 0 10px 30px rgba(0, 0, 0, 0.45);
   --shadow-pop: 0 24px 64px rgba(0, 0, 0, 0.5);
   --shadow-tip: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --shadow-knob: 0 2px 8px rgba(0, 0, 0, 0.4);
+  /* Cubby'nin kabartması: yerine oturan parça ve oturduğu çukur. */
+  --raised:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.32);
+  --sunken: inset 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04);
+  /* Kenarı düz olmayan resimlerin gölgesi (`filter`). */
+  --lift: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  --lift-lg: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
   --blur: blur(18px) saturate(1.2);
 
   /* Hareket. Kurallar `lib/motion.ts`'te; oradaki yay seviye ve yaylanma ayarına göre buraya
@@ -116,6 +148,9 @@
   --t-tone:
     background-color var(--t-fast) ease, color var(--t-fast) ease, border-color var(--t-fast) ease,
     opacity var(--t-fast) ease;
+  /* Sürüyor işaretleri: dönen halka ve sönüp parlayan nokta. Kareleri `global.css`'te. */
+  --spin: spin 900ms linear infinite;
+  --pulse: pulse 1.4s ease-in-out infinite;
   /* Basılan parça hafif çöker, bırakınca yayla yerine gelir (`global.css` > button:active). */
   --t-press: scale var(--press-t) var(--press-ease), translate var(--press-t) var(--press-ease);
 
@@ -133,6 +168,7 @@
 }
 
 :root[data-motion="off"] {
+  --spin: var(--pulse);
   transition: --accent 700ms ease;
 }
 
@@ -142,4 +178,5 @@
 :root[data-motion="off"] {
   --blur: none;
   --glass: rgba(34, 34, 34, 0.92);
+  --overlay: rgba(10, 10, 10, 0.78);
 }

@@ -50,7 +50,7 @@
   height: 26px;
   padding: 0 var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--glass);
   backdrop-filter: var(--blur);
   color: var(--text-2);

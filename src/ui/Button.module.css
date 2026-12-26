@@ -29,7 +29,7 @@
   color: var(--on-primary);
 }
 .primary:hover:not(:disabled) {
-  background: #e8e8e8;
+  background: var(--primary-hover);
 }
 
 .secondary {
@@ -54,7 +54,7 @@
   color: #fff;
 }
 .danger:hover:not(:disabled) {
-  background: #ef5a5f;
+  background: var(--danger-hover);
 }
 
 .sm {
@@ -72,11 +72,5 @@
 }
 
 .spin {
-  animation: spin 0.9s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: var(--spin);
 }

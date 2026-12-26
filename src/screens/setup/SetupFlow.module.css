@@ -99,7 +99,7 @@
   overflow: hidden;
   border: none;
   border-radius: var(--radius-tile);
-  background: #262626;
+  background: var(--surface-pop);
   text-align: left;
   cursor: pointer;
   transition: var(--t-tone), var(--t-press), box-shadow var(--t) ease;
@@ -126,7 +126,7 @@
 
 .kindLogo {
   display: flex;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+  filter: var(--lift);
 }
 
 .kind:hover {

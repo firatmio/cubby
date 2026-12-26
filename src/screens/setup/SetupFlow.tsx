@@ -319,7 +319,7 @@ export function SetupFlow() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
+                  transition={m.fade}
                   aria-hidden
                 />
               </AnimatePresence>
@@ -661,7 +661,7 @@ export function SetupFlow() {
             className={styles.dash}
             animate={{
               width: step === s ? 28 : 10,
-              backgroundColor: i <= qIndex || step === "install" ? "#ffffff" : "#4a4a4a",
+              backgroundColor: i <= qIndex || step === "install" ? "var(--primary)" : "var(--surface-4)",
             }}
             transition={m.base}
           />

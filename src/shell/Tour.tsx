@@ -262,7 +262,7 @@ function TrophyScene() {
             {trophy.name[lang]}
             <span className={styles.tier}>{TIERS[SHOW_TROPHY.tier].name[lang]}</span>
           </strong>
-          <span className={styles.bar} style={{ ["--fill" as string]: `${(SHOW_TROPHY.progress / next) * 100}%` }}>
+          <span className={styles.bar} style={{ ["--done" as string]: `${(SHOW_TROPHY.progress / next) * 100}%` }}>
             <i />
           </span>
           <span className={styles.small}>

@@ -79,7 +79,7 @@ a {
 }
 
 ::selection {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--fill-3);
 }
 
 :focus-visible {
@@ -122,4 +122,17 @@ a {
   border: 3px solid transparent;
   border-radius: var(--radius-full);
   background-clip: padding-box;
+}
+
+/* `--spin` ve `--pulse` (tokens.css). */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
 }

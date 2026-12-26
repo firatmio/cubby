@@ -1,4 +1,7 @@
 .stack {
+  /* Etkinliğin rengi (kış). */
+  --event: #7cc8ef;
+  --event-text: #bfe6fb;
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
@@ -32,9 +35,9 @@
   padding: var(--sp-4) var(--sp-5) var(--sp-5);
   border-radius: var(--radius-card);
   background:
-    linear-gradient(120deg, color-mix(in srgb, #7cc8ef 16%, transparent), transparent 60%),
+    linear-gradient(120deg, color-mix(in srgb, var(--event) 16%, transparent), transparent 60%),
     var(--surface);
-  border: 1px solid color-mix(in srgb, #7cc8ef 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--event) 28%, transparent);
 }
 
 .eventHead {
@@ -55,8 +58,8 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, #7cc8ef 22%, transparent);
-  color: #bfe6fb;
+  background: color-mix(in srgb, var(--event) 22%, transparent);
+  color: var(--event-text);
   font-size: var(--fs-xs);
   font-weight: 650;
 }
@@ -168,7 +171,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #7cc8ef;
+  background: var(--event);
 }
 
 .questCount {
@@ -294,8 +297,8 @@
   right: 8px;
   padding: 2px 7px;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, #7cc8ef 22%, transparent);
-  color: #bfe6fb;
+  background: color-mix(in srgb, var(--event) 22%, transparent);
+  color: var(--event-text);
   font-size: 10px;
   font-weight: 650;
 }

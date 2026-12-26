@@ -19,7 +19,7 @@
   max-height: 100%;
   overflow-y: auto;
   padding: clamp(20px, 4.5vh, var(--sp-8)) var(--sp-8);
-  background: #262626;
+  background: var(--surface-pop);
   border: 1px solid var(--line);
   border-radius: var(--radius-tile);
   box-shadow: var(--shadow-pop);
@@ -44,8 +44,8 @@
 }
 
 .hero > span {
-  border-radius: 14px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-menu) !important;
+  box-shadow: var(--shadow-tip);
 }
 
 .title {
@@ -158,7 +158,7 @@
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   cursor: pointer;
 }
 
@@ -182,5 +182,4 @@
 :global([data-motion="simple"]) .backdrop,
 :global([data-motion="off"]) .backdrop {
   backdrop-filter: none;
-  background: rgba(10, 10, 10, 0.78);
 }

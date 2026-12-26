@@ -80,8 +80,8 @@
   width: 100%;
   padding: var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.025);
+  border-radius: var(--radius-menu);
+  background: var(--fill);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -94,7 +94,7 @@
 }
 
 .linkBox:active {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--fill-2);
 }
 
 .linkIcon {
@@ -103,7 +103,7 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   background: var(--surface-3);
   color: var(--text-2);
 }
@@ -247,7 +247,7 @@
 
 .hosting {
   background: var(--ok);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 30%, transparent);
+  box-shadow: var(--halo-ok);
 }
 
 .playing {

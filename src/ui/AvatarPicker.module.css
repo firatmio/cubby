@@ -37,7 +37,7 @@
 }
 
 .tile > span {
-  border-radius: 6px !important;
+  border-radius: var(--radius-xs) !important;
 }
 
 .note {

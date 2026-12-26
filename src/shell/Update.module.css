@@ -83,13 +83,7 @@
 
 /* Boyut bilinmiyorsa yay döner. */
 .spin {
-  animation: ring-spin 0.9s linear infinite;
-}
-
-@keyframes ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: var(--spin);
 }
 
 .current {
@@ -110,7 +104,7 @@
   overflow-y: auto;
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--fill);
 }
 
 .notes h3 {

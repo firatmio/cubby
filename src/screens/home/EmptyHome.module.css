@@ -31,8 +31,9 @@
   width: 140px;
   height: 140px;
   border: none;
+  /* 140 px'lik tek düğme: öteki köşeler bu boyda sivri kalıyor. */
   border-radius: 36px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--fill);
   outline: 2px dashed var(--line-strong);
   outline-offset: -2px;
   color: var(--text);
@@ -46,8 +47,12 @@
 
 @keyframes breathe {
   50% {
-    box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.04);
+    box-shadow: 0 0 0 10px var(--fill);
   }
+}
+
+:root[data-motion="off"] .plus {
+  animation: none;
 }
 
 .action {

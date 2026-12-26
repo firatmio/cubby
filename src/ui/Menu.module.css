@@ -37,7 +37,7 @@
 
 .option:hover:not(:disabled),
 .option[data-active] {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--fill-2);
 }
 
 .option:disabled {

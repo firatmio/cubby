@@ -15,15 +15,15 @@
   height: 100%;
   object-fit: cover;
   object-position: 60% 100%;
-  animation: fly 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fly 1.4s var(--ease-out) both;
 }
 
 .badge {
   position: absolute;
   left: var(--sp-8);
   bottom: -50px;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
-  animation: drop 600ms 350ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+  filter: var(--lift);
+  animation: drop var(--spring-t) 350ms var(--spring) both;
 }
 
 .failed {

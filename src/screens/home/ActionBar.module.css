@@ -87,16 +87,20 @@
 }
 
 .error button:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--fill-2);
 }
 
 .error button.noticeAction {
   padding: 4px 10px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-2);
   font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
+}
+
+.error button.noticeAction:hover {
+  background: var(--fill-3);
 }
 
 .error span {

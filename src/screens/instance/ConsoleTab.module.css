@@ -4,7 +4,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #1a1a1a;
+  background: var(--bg-deep);
   border-radius: var(--radius-card);
 }
 

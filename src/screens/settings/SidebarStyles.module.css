@@ -12,7 +12,7 @@
   justify-items: center;
   padding: 4px 4px 8px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-menu);
   background: transparent;
   color: var(--text-2);
   font: inherit;

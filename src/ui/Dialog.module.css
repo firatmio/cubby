@@ -16,7 +16,7 @@
   width: min(460px, 100%);
   max-height: 100%;
   padding: clamp(20px, 4.5vh, var(--sp-8)) var(--sp-8);
-  background: #262626;
+  background: var(--surface-pop);
   border: 1px solid var(--line);
   border-radius: var(--radius-tile);
   box-shadow: var(--shadow-pop);
@@ -62,5 +62,4 @@
 :global([data-motion="simple"]) .backdrop,
 :global([data-motion="off"]) .backdrop {
   backdrop-filter: none;
-  background: rgba(10, 10, 10, 0.78);
 }

@@ -7,10 +7,10 @@
   gap: var(--sp-2) var(--sp-4);
   padding: var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   background:
     radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tone) 10%, transparent), transparent 60%),
-    rgba(255, 255, 255, 0.02);
+    var(--fill);
 }
 
 .hero[data-tone="ok"] {
@@ -31,8 +31,8 @@
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  background: #1c1c1c;
+  border-radius: var(--radius);
+  background: var(--bg-deep);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
@@ -83,17 +83,7 @@
 }
 
 .spin {
-  animation: spin 900ms linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-:global([data-motion="off"]) .spin {
-  animation: none;
+  animation: var(--spin);
 }
 
 .action {
@@ -109,8 +99,8 @@
   flex-direction: column;
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-menu);
+  background: var(--fill);
 }
 
 .notesTitle {

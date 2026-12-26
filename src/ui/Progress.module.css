@@ -3,7 +3,7 @@
   height: 4px;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill-2);
 }
 
 .fill,

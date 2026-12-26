@@ -123,6 +123,8 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
           : spring(0.22, 0),
     /** Yükseklikle açılıp kapanan alan: altındaki içerik sallanmasın diye yaylanmaz. */
     fold: { ...spring(0.28, 0), opacity: { duration: 0.16 } } as Transition,
+    /** Yeri değişmeyen işaretin belirip sönmesi. */
+    blink: fadeIn(),
     /** Zemin ve resimlerin çapraz geçişi. */
     fade: { duration: still ? 0.2 : 0.45, ease: [...EASE_OUT] } as Transition,
     window: preset(from(-26, 0.95), spring(0.34, 0.3), from(10, 0.98), 0.14),

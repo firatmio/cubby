@@ -1,5 +1,5 @@
 .flat {
   display: block;
   image-rendering: pixelated;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+  filter: var(--lift);
 }

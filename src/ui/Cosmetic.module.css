@@ -32,11 +32,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .frame :global(.cubby-frame-glow) {
-    animation: none;
-    opacity: 0.6;
-  }
+:global([data-motion="off"]) .frame :global(.cubby-frame-glow) {
+  animation: none;
+  opacity: 0.6;
 }
 
 .title {
