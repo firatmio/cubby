@@ -9,9 +9,11 @@ export function useScrollFade<T extends HTMLElement = HTMLDivElement>() {
   const cleanup = useRef<(() => void) | null>(null);
 
   return useCallback((el: T | null) => {
-    cleanup.current?.();
-    cleanup.current = null;
-    if (!el) return;
+    if (!el) {
+      cleanup.current?.();
+      cleanup.current = null;
+      return;
+    }
 
     const update = () => {
       const top = el.scrollTop > 2;
@@ -30,10 +32,14 @@ export function useScrollFade<T extends HTMLElement = HTMLDivElement>() {
     el.addEventListener("scroll", update, { passive: true });
     watch();
 
-    cleanup.current = () => {
+    const stop = () => {
       el.removeEventListener("scroll", update);
       resize.disconnect();
       mutations.disconnect();
+      if (cleanup.current === stop) cleanup.current = null;
     };
+    cleanup.current = stop;
+    // Bölüm değişirken eskisi sönene kadar iki alan birden durur; her biri kendi izini siler.
+    return stop;
   }, []);
 }

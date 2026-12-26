@@ -110,7 +110,7 @@ export function PlayersSheet() {
   const suggestions = (view?.known ?? []).filter((n) => !inWhitelist(n));
 
   return (
-    <WorldSection open={open && !!instance}>
+    <WorldSection open={open && !!instance} ready={!!view || !!error}>
       <div ref={fade} className={styles.scroll}>
         {error && <p className={styles.error}>{error}</p>}
         {view?.notice && <p className={styles.notice}>{view.notice}</p>}

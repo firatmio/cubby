@@ -1,0 +1,65 @@
+.menu {
+  position: relative;
+  flex: 0 0 188px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow-y: auto;
+  padding-bottom: var(--sp-6);
+  scrollbar-width: none;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.item {
+  --press-scale: var(--press-large);
+  position: relative; /* işaretin üstünde çizilsin */
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border: none;
+  border-radius: var(--radius-row);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  color: var(--text);
+}
+
+.item:hover:not([aria-current]) {
+  background: var(--hover);
+}
+
+.item[aria-current="page"] {
+  color: var(--text);
+}
+
+/* Seçili bölümün zemini (`Marker`). */
+.mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: var(--radius-row);
+  background: rgba(255, 255, 255, 0.09);
+}

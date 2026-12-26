@@ -12,6 +12,7 @@ import { Card } from "../../ui/Card";
 import { Dialog } from "../../ui/Dialog";
 import { Field, Input } from "../../ui/Input";
 import { PillTabs } from "../../ui/PillTabs";
+import { Section } from "../../ui/Section";
 import { WorldSection } from "./WorldSection";
 import { Slider } from "../../ui/Slider";
 import { Toggle } from "../../ui/Toggle";
@@ -358,67 +359,69 @@ export function WorldSettingsSheet() {
     <WorldSection open={open && !!instance}>
       {instance && (
         <>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={tab}
-              className={styles.body}
-              {...m.seat(0, 0.6)}
-            >
-              {formTab ? (
-                <div ref={fade} className={styles.scroll}>
-                  {error && <p className={styles.error}>{error}</p>}
-                  <AnimatePresence>
-                    {savedWhileRunning && (
-                      <motion.div
-                        className={styles.restart}
-                        {...m.seat(0, 0.5)}
-                      >
-                        <span>{t.savedRestart}</span>
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          icon={RotateCcw}
-                          loading={busy === "restart"}
-                          onClick={restart}
-                        >
-                          {t.restartNow}
-                        </Button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  {tab === "general" && general}
-                  {tab === "performance" && performance}
-                  {tab === "access" && accessTab}
-                </div>
-              ) : (
-                <>
-                  {tab === "properties" && <PropertiesTab key={instance.id} instance={instance} status={status} />}
-                  {tab === "java" && (
-                    <div className={styles.scroll}>
-                      <JavaSection instance={instance} />
+          <div className={styles.tabBox}>
+            <AnimatePresence initial={false}>
+              {(!formTab || form || error) && (
+                <Section key={tab} className={styles.body}>
+                  {formTab ? (
+                    <div ref={fade} className={styles.scroll}>
+                      {error && <p className={styles.error}>{error}</p>}
+                      <AnimatePresence>
+                        {savedWhileRunning && (
+                          <motion.div
+                            className={styles.restart}
+                            {...m.seat(0, 0.5)}
+                          >
+                            <span>{t.savedRestart}</span>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              icon={RotateCcw}
+                              loading={busy === "restart"}
+                              onClick={restart}
+                            >
+                              {t.restartNow}
+                            </Button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                      {tab === "general" && general}
+                      {tab === "performance" && performance}
+                      {tab === "access" && accessTab}
                     </div>
+                  ) : (
+                    <>
+                      {tab === "properties" && <PropertiesTab key={instance.id} instance={instance} status={status} />}
+                      {tab === "java" && (
+                        <div className={styles.scroll}>
+                          <JavaSection instance={instance} />
+                        </div>
+                      )}
+                      {tab === "console" && <ConsoleTab id={instance.id} status={status} />}
+                      {tab === "files" && <FilesTab instance={instance} />}
+                    </>
                   )}
-                  {tab === "console" && <ConsoleTab id={instance.id} status={status} />}
-                  {tab === "files" && <FilesTab instance={instance} />}
-                </>
+                </Section>
               )}
-            </motion.div>
-          </AnimatePresence>
+            </AnimatePresence>
+          </div>
 
           {/* Kaydet yalnız bekleyen değişiklik varken: görünen düğme her zaman "kaydedilmedi" demek. */}
-          {formTab && form && (dirty || busy === "save") && (
-            <footer className={styles.footer}>
-              <span className={styles.hint}>{active ? t.appliesOnRestart : tt.props.unsaved}</span>
-              <Button
-                variant="primary"
-                disabled={!nameValid}
-                loading={busy === "save"}
-                onClick={save}
-              >
-                {tt.common.save}
-              </Button>
-            </footer>
-          )}
+          <AnimatePresence>
+            {formTab && form && (dirty || busy === "save") && (
+              <motion.footer className={styles.footer} {...m.seat(0, 0.5)}>
+                <span className={styles.hint}>{active ? t.appliesOnRestart : tt.props.unsaved}</span>
+                <Button
+                  variant="primary"
+                  disabled={!nameValid}
+                  loading={busy === "save"}
+                  onClick={save}
+                >
+                  {tt.common.save}
+                </Button>
+              </motion.footer>
+            )}
+          </AnimatePresence>
 
           <AnimatePresence>
             {confirmDelete && (

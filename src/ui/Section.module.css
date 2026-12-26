@@ -1,0 +1,23 @@
+.cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Kabın kalan yüksekliğini doldurur; içerik kendi alanında kayar. */
+.cell[data-fill] {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* Eski ve yeni bölüm aynı hücrede: değişirken alt alta gelmezler. */
+.section {
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.section[data-out] {
+  pointer-events: none;
+}

@@ -1,30 +1,45 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { useMotionLevel, watchFrames } from "../lib/perf";
+import { useMotionRules } from "../lib/motion";
+import { watchFrames } from "../lib/perf";
 import { useAppStore, type Page } from "../store/appStore";
 import { useSidebar } from "../store/sidebarStore";
 import styles from "./Pages.module.css";
 
 export const PAGES: Page[] = ["play", "discover", "friends", "achievements", "store", "settings", "profile"];
 
-/** Yeni sayfa hafifçe yükselerek belirir. */
-const ENTER = { type: "spring", stiffness: 380, damping: 34 } as const;
+/** Sayfanın kodu gelip ilk kez çizilince haber verir (`Suspense` beklerken çalışmaz). */
+function Ready({ tell }: { tell: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(tell, []);
+  return null;
+}
 
 /**
  * Kenar çubuğunun sayfaları. Hepsi bir kez açıldıktan sonra monte kalır: geçişte yeniden yükleme
- * olmaz, kaydırma ve arama yerinde kalır. Görünmeyen sayfa çizilmez (visibility).
+ * olmaz, kaydırma ve arama yerinde kalır. Görünmeyen sayfa çizilmez (visibility). İçeriği daha
+ * hazır olmayan sayfanın yerinde eskisi durur: arada boş ekran görünmez.
  */
 export function Pages(props: Record<Page, ReactNode>) {
   const page = useAppStore((s) => s.page);
   const setPage = useAppStore((s) => s.setPage);
-  const level = useMotionLevel();
+  const m = useMotionRules();
   // Hiç açılmamış sayfa monte edilmez (Ayarlar ve Arkadaşlar açılışı yavaşlatmasın).
-  const [seen, setSeen] = useState<Set<Page>>(() => new Set([page]));
+  const [seen, setSeen] = useState<ReadonlySet<Page>>(() => new Set([page]));
+  const [ready, setReady] = useState<ReadonlySet<Page>>(() => new Set());
+  const [shown, setShown] = useState(page);
+  // İlk kez açılan sayfa parça parça kurulur: kenar çubuğunun işareti bu sırada takılmaz.
+  const next = useDeferredValue(page);
+  if (!seen.has(next)) setSeen(new Set(seen).add(next));
+  if (shown !== page && ready.has(page)) setShown(page);
 
+  // Kare ölçümü yalnız daha önce açılmış sayfada: ilk açılışta kod ve veri de yüklenir, o kareler
+  // ekran kartını göstermez ve oturumu boş yere sadeye düşürür.
+  const measured = useRef(new Set<Page>());
   useEffect(() => {
-    setSeen((s) => (s.has(page) ? s : new Set(s).add(page)));
-    if (level !== "off") watchFrames(400);
-  }, [page, level]);
+    if (measured.current.has(shown)) watchFrames(400);
+    else measured.current.add(shown);
+  }, [shown]);
 
   // Ctrl+1..7 ve farenin geri tuşu.
   useEffect(() => {
@@ -52,7 +67,6 @@ export function Pages(props: Record<Page, ReactNode>) {
     };
   }, [setPage]);
 
-  const still = level === "off";
   return (
     <div className={styles.root}>
       {PAGES.filter((p) => seen.has(p)).map((p) => {
@@ -63,12 +77,14 @@ export function Pages(props: Record<Page, ReactNode>) {
             className={styles.page}
             inert={!active}
             aria-hidden={!active}
-            data-hidden={!active || undefined}
+            variants={m.page}
             initial={false}
-            animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: still ? 0 : 10 }}
-            transition={active ? (still ? { duration: 0.15 } : ENTER) : { duration: 0 }}
+            animate={p === shown ? "show" : "hidden"}
           >
-            {props[p]}
+            <Suspense fallback={null}>
+              {props[p]}
+              <Ready tell={() => setReady((s) => new Set(s).add(p))} />
+            </Suspense>
           </motion.section>
         );
       })}

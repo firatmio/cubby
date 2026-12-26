@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check, Plug, Puzzle, RotateCcw } from "lucide-react";
-import { api, mediaUrl, type ClientNeed } from "../../lib/api";
+import { api, mediaUrl, type ClientNeed, type ClientStatus } from "../../lib/api";
 import { useT } from "../../i18n";
 import { formatBytesMb } from "../../lib/format";
 import { useAppStore } from "../../store/appStore";
 import { Badge } from "../../ui/Badge";
 import { Button } from "../../ui/Button";
 import { Progress } from "../../ui/Progress";
+import { Swap } from "../../ui/Swap";
 import styles from "./Discover.module.css";
 
 /** Oyuncunun da kurması gerekip gerekmediğini gösteren kısa rozet. */
@@ -46,22 +47,28 @@ export function InstallToast() {
   );
 }
 
-/** Kendi Minecraft'ına mod eşitlemesinin durumu (yalnız modlu dünyalar). */
-export function ClientLine({ id }: { id: string }) {
+/**
+ * Kendi Minecraft'ına mod eşitlemesinin durumu. `null`: gösterilecek bir şey yok. `undefined`: henüz
+ * bilinmiyor; yeri ayrılır ki gelince altındakiler kaymasın.
+ */
+export function useClientLine(id: string, wanted: boolean): ClientStatus | null | undefined {
   const status = useAppStore((s) => s.clientStatus[id]);
   const setClientStatus = useAppStore((s) => s.setClientStatus);
-  const [busy, setBusy] = useState(false);
-  const tt = useT();
-  const t = tt.mods;
-
   useEffect(() => {
+    if (!wanted) return;
     api
       .clientStatus(id)
       .then((st) => setClientStatus(id, st))
       .catch(console.error);
-  }, [id, setClientStatus]);
+  }, [id, wanted, setClientStatus]);
+  return !wanted || status?.state === "off" || status?.state === "" ? null : status;
+}
 
-  if (!status || status.state === "off" || status.state === "") return null;
+/** Eşitlemenin durum satırı (yalnız modlu dünyalar). */
+export function ClientLine({ id, status }: { id: string; status: ClientStatus | undefined }) {
+  const [busy, setBusy] = useState(false);
+  const tt = useT();
+  const t = tt.mods;
   const retry = async () => {
     setBusy(true);
     try {
@@ -70,33 +77,36 @@ export function ClientLine({ id }: { id: string }) {
       setBusy(false);
     }
   };
+  const ok = (st: ClientStatus) =>
+    (st.launcher === "prism"
+      ? t.clientOkPrism
+      : st.launcher === "curseForge"
+        ? t.clientOkCurseForge
+        : st.launcher === "modrinthApp"
+          ? t.clientOkModrinth
+          : st.launcher === "tLauncher"
+            ? t.clientOkTL(st.pick ?? "")
+            : t.clientOk(st.pick ?? "")) + (st.blocked.length > 0 ? t.clientBlocked(st.blocked.join(", ")) : "");
   return (
-    <div className={[styles.clientLine, status.state === "error" && styles.clientError].filter(Boolean).join(" ")}>
-      {status.state === "working" && <span>{t.clientWorking}</span>}
-      {status.state === "ok" && (
-        <span>
-          <Check size={15} aria-hidden />{" "}
-          {status.launcher === "prism"
-            ? t.clientOkPrism
-            : status.launcher === "curseForge"
-              ? t.clientOkCurseForge
-              : status.launcher === "modrinthApp"
-                ? t.clientOkModrinth
-            : status.launcher === "tLauncher"
-              ? t.clientOkTL(status.pick ?? "")
-              : t.clientOk(status.pick ?? "")}
-          {status.blocked.length > 0 && t.clientBlocked(status.blocked.join(", "))}
-        </span>
-      )}
-      {status.state === "error" && (
-        <>
-          <span>
+    <div className={[styles.clientLine, status?.state === "error" && styles.clientError].filter(Boolean).join(" ")}>
+      <Swap id={status?.state ?? "wait"}>
+        {!status && "\u00a0"}
+        {status?.state === "working" && t.clientWorking}
+        {status?.state === "ok" && (
+          <>
+            <Check size={15} aria-hidden /> {ok(status)}
+          </>
+        )}
+        {status?.state === "error" && (
+          <>
             <AlertTriangle size={15} aria-hidden /> {t.clientError(status.message ?? "")}
-          </span>
-          <Button size="sm" icon={RotateCcw} loading={busy} onClick={retry}>
-            {tt.common.retry}
-          </Button>
-        </>
+          </>
+        )}
+      </Swap>
+      {status?.state === "error" && (
+        <Button size="sm" icon={RotateCcw} loading={busy} onClick={retry}>
+          {tt.common.retry}
+        </Button>
       )}
     </div>
   );

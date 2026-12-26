@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { AnimatePresence, motion, type Variants } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronLeft, ChevronRight, Download, Info } from "lucide-react";
 import { mediaUrl, type ModHit } from "../../lib/api";
 import { useT } from "../../i18n";
 import { compactCount } from "../../lib/format";
-import { useMotionLevel } from "../../lib/perf";
+import { useMotionRules } from "../../lib/motion";
 import { Button } from "../../ui/Button";
 import { ModIcon, NeedBadge } from "./parts";
 import styles from "./Discover.module.css";
@@ -22,13 +22,6 @@ type Props = {
   onOpen: (hit: ModHit) => void;
 };
 
-/** Bant içinde yatay kayma: ileri basınca yenisi sağdan gelir, eskisi sola çıkar (geri basınca tersi). */
-const slide: Variants = {
-  enter: (dir: number) => ({ x: `${dir * 100}%` }),
-  center: { x: "0%" },
-  exit: (dir: number) => ({ x: `${-dir * 100}%` }),
-};
-
 /**
  * Vitrinin başındaki geniş bant: popüler ve görselli ilk birkaç proje, elle geçilir (kendiliğinden dönmez).
  * Arkada aynı görselin bulanık kopyası bandı doldurur; geniş pencerede sağda "Sıradakiler" sütunu çıkar.
@@ -36,18 +29,13 @@ const slide: Variants = {
 export function Featured({ hits, plugin, showNeed = true, isInstalled, installing, busy, onInstall, onOpen }: Props) {
   const tt = useT();
   const t = tt.mods;
-  const level = useMotionLevel();
+  const m = useMotionRules();
   const [[index, dir], setPos] = useState<[number, number]>([0, 1]);
   if (hits.length === 0) return null;
   const i = Math.min(index, hits.length - 1);
   const hit = hits[i];
   const step = (d: number) => setPos([(i + d + hits.length) % hits.length, d]);
   const go = (n: number) => n !== i && setPos([n, n > i ? 1 : -1]);
-  const transition =
-    level === "full"
-      ? ({ type: "spring", stiffness: 300, damping: 34 } as const)
-      : ({ duration: level === "simple" ? 0.24 : 0, ease: [0.25, 1, 0.5, 1] } as const);
-
   return (
     <section
       className={styles.featured}
@@ -60,11 +48,10 @@ export function Featured({ hits, plugin, showNeed = true, isInstalled, installin
             key={hit.projectId}
             className={styles.featuredSlide}
             custom={dir}
-            variants={slide}
+            variants={m.strip}
             initial="enter"
             animate="center"
             exit="exit"
-            transition={transition}
           >
             <img className={styles.featuredBlur} src={mediaUrl(hit.image!)} alt="" draggable={false} aria-hidden />
             <div className={styles.featuredArt}>

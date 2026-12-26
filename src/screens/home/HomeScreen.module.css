@@ -6,6 +6,11 @@
   flex-direction: column;
 }
 
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
 /* Dünya değişirken eski ve yeni ad aynı yerdedir: biri sönerken öteki oturur, arada boşluk kalmaz. */
 .hero {
   flex: 1;

@@ -44,7 +44,7 @@ export function AchievementsPage() {
   const owned = useMemo(() => new Set(ownedKeys(state)), [state]);
 
   // Profil henüz yüklenmedi: boş çerçeve (bir anlık "hesap yok" görünmesin).
-  if (!profileLoaded) return <PageLayout title={t.title}>{null}</PageLayout>;
+  if (!profileLoaded) return <PageLayout title={t.title} loading>{null}</PageLayout>;
 
   if (!account || view === null) {
     return (
@@ -77,7 +77,7 @@ export function AchievementsPage() {
   }
 
   // İlk yükleme: sıfırlı kupalar bir anlığına görünmesin.
-  if (view === undefined) return <PageLayout title={t.title} subtitle={t.subtitle}>{null}</PageLayout>;
+  if (view === undefined) return <PageLayout title={t.title} subtitle={t.subtitle} loading>{null}</PageLayout>;
 
   const shelf = state.shelf;
   const toggle = async (key: string) => {

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { motion } from "motion/react";
 import {
   Compass,
   Gamepad2,
@@ -15,7 +16,7 @@ import {
 import { mediaUrl, type Instance, type JoinedView } from "../lib/api";
 import { kindLabel } from "../lib/format";
 import { useT } from "../i18n";
-import { seatNow } from "../lib/motion";
+import { seatNow, useMotionRules } from "../lib/motion";
 import { joinKey, useAppStore, type Page, useServerLive } from "../store/appStore";
 import { useFriends, useFriendsBadge } from "../store/friendsStore";
 import { useProfile } from "../store/profileStore";
@@ -286,6 +287,7 @@ export function Sidebar() {
   const hasAccount = useProfile((s) => !!s.state?.account);
   const load = useFriends((s) => s.load);
   const fade = useScrollFade<HTMLDivElement>();
+  const m = useMotionRules();
   const mini = useSidebar((s) => s.mini);
   const toggle = useSidebar((s) => s.toggle);
   const style = useSidebar((s) => s.style);
@@ -329,13 +331,14 @@ export function Sidebar() {
   const pageOn = (p: Page) => page === p && !(style === "nook" && p === "play" && worldOn);
 
   return (
-    <aside
+    <motion.aside
       ref={side}
       className={styles.side}
       aria-label={t.sidebar.label}
       data-style={style}
       data-mini={mini || undefined}
       data-tip-side="right"
+      {...m.panel("-100%")}
     >
       <MarkLayer at={main.over} />
       <MarkLayer at={second.over} />
@@ -406,6 +409,6 @@ export function Sidebar() {
         <NavItem page="settings" icon={Settings} label={t.sidebar.settings} on={pageOn("settings")} />
         <Profile />
       </div>
-    </aside>
+    </motion.aside>
   );
 }

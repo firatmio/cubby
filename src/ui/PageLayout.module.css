@@ -40,13 +40,6 @@
   gap: var(--sp-6);
 }
 
-.aside {
-  flex: 0 0 188px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .scroll {
   flex: 1;
   min-width: 0;

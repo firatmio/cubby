@@ -1,10 +1,11 @@
-import { Suspense, lazy, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { api, mediaUrl } from "./lib/api";
 import { useLang, useT } from "./i18n";
 import { bindBackendEvents } from "./lib/events";
 import { KIND_COLORS, accentOf } from "./lib/format";
 import { useMotionRules } from "./lib/motion";
+import { part, preloadParts } from "./lib/part";
 import { settingFrom, useMotion, useMotionLevel } from "./lib/perf";
 import { CoverSheet } from "./screens/cover/CoverSheet";
 import { PlayersSheet } from "./screens/players/PlayersSheet";
@@ -34,18 +35,17 @@ import { Progress } from "./ui/Progress";
 import { TipHost } from "./ui/Tip";
 import styles from "./App.module.css";
 
-// Açılışta gerekmeyen ekranlar ayrı parçalarda: ilk açıldıklarında yerel dosyadan yüklenir.
-const DiscoverPage = lazy(() => import("./screens/discover/DiscoverPage").then((m) => ({ default: m.DiscoverPage })));
-const FriendsPage = lazy(() => import("./screens/friends/FriendsPage").then((m) => ({ default: m.FriendsPage })));
-const AchievementsPage = lazy(() =>
-  import("./screens/achievements/AchievementsPage").then((m) => ({ default: m.AchievementsPage })),
-);
-const StorePage = lazy(() => import("./screens/store/StorePage").then((m) => ({ default: m.StorePage })));
-const SettingsPage = lazy(() => import("./screens/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
-const ProfilePage = lazy(() => import("./screens/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })));
-const SetupFlow = lazy(() => import("./screens/setup/SetupFlow").then((m) => ({ default: m.SetupFlow })));
+// Açılışta gerekmeyen ekranlar ayrı parçalarda: açılıştan sonra boş zamanda yerel dosyadan gelirler.
+const DiscoverPage = part(() => import("./screens/discover/DiscoverPage").then((m) => m.DiscoverPage));
+const FriendsPage = part(() => import("./screens/friends/FriendsPage").then((m) => m.FriendsPage));
+const AchievementsPage = part(() => import("./screens/achievements/AchievementsPage").then((m) => m.AchievementsPage));
+const StorePage = part(() => import("./screens/store/StorePage").then((m) => m.StorePage));
+const SettingsPage = part(() => import("./screens/settings/SettingsPage").then((m) => m.SettingsPage));
+const ProfilePage = part(() => import("./screens/profile/ProfilePage").then((m) => m.ProfilePage));
+const SetupFlow = part(() => import("./screens/setup/SetupFlow").then((m) => m.SetupFlow));
 
-const Later = ({ children }: { children: ReactNode }) => <Suspense fallback={null}>{children}</Suspense>;
+/** Açılış ekranı kalktıktan sonra (ms): önden yükleme onun karelerini yemesin. */
+const PRELOAD_AFTER = 1500;
 
 export default function App() {
   const view = useAppStore((s) => s.view);
@@ -85,7 +85,9 @@ export default function App() {
       .takePendingInvite()
       .then((code) => code && useAppStore.getState().openJoin(code))
       .catch(console.error);
+    const preload = setTimeout(preloadParts, PRELOAD_AFTER);
     return () => {
+      clearTimeout(preload);
       cancelled = true;
       unbind?.();
     };
@@ -118,9 +120,9 @@ export default function App() {
       <TipHost />
       <div className={styles.app}>
         <Backdrops image={image} color={accent} cover={inSetup || page === "play"} />
-        {!inSetup && <Sidebar />}
+        <AnimatePresence initial={false}>{!inSetup && <Sidebar key="sidebar" />}</AnimatePresence>
         <TitleBar />
-        <AnimatePresence mode="wait">
+        <AnimatePresence>
           <motion.main
             key={view}
             className={styles.main}
@@ -131,42 +133,18 @@ export default function App() {
             exit="exit"
           >
             {inSetup ? (
-              <Later>
+              <Suspense fallback={null}>
                 <SetupFlow />
-              </Later>
+              </Suspense>
             ) : (
               <Pages
                 play={<HomeScreen />}
-                discover={
-                  <Later>
-                    <DiscoverPage />
-                  </Later>
-                }
-                friends={
-                  <Later>
-                    <FriendsPage />
-                  </Later>
-                }
-                achievements={
-                  <Later>
-                    <AchievementsPage />
-                  </Later>
-                }
-                store={
-                  <Later>
-                    <StorePage />
-                  </Later>
-                }
-                settings={
-                  <Later>
-                    <SettingsPage />
-                  </Later>
-                }
-                profile={
-                  <Later>
-                    <ProfilePage />
-                  </Later>
-                }
+                discover={<DiscoverPage />}
+                friends={<FriendsPage />}
+                achievements={<AchievementsPage />}
+                store={<StorePage />}
+                settings={<SettingsPage />}
+                profile={<ProfilePage />}
               />
             )}
           </motion.main>

@@ -1,10 +1,12 @@
-import { useCallback, useEffect } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useRef } from "react";
+import { motion } from "motion/react";
 import { ChevronLeft } from "lucide-react";
 import type { Instance } from "../../lib/api";
 import { useT } from "../../i18n";
 import { useMotionRules } from "../../lib/motion";
 import { useAppStore, type SheetName, type WorldTab } from "../../store/appStore";
+import { SideMenu } from "../../ui/SideMenu";
+import { Swap } from "../../ui/Swap";
 import { useScrollFade } from "../../ui/useScrollFade";
 import { Hero } from "../home/Hero";
 import { useWorldSlot } from "./WorldSection";
@@ -30,12 +32,21 @@ export function WorldPage({ instance }: { instance: Instance }) {
   const fade = useScrollFade<HTMLDivElement>();
   const slotRef = useCallback(
     (el: HTMLDivElement | null) => {
-      fade(el);
+      const stop = fade(el);
       setSlot(el);
+      return () => {
+        stop?.();
+        setSlot(null);
+      };
     },
     [fade, setSlot],
   );
-  const active: Section = sheet === "world" ? worldTab : (sheet as Section);
+  // Kapanırken `sheet` boşalır; sönen sayfa son bölümünü göstermeyi sürdürür.
+  const last = useRef<Section>("general");
+  const active: Section = sheet === null ? last.current : sheet === "world" ? worldTab : sheet;
+  useEffect(() => {
+    last.current = active;
+  }, [active]);
 
   const label: Record<Section, string> = {
     general: tt.world.tabGeneral,
@@ -73,10 +84,7 @@ export function WorldPage({ instance }: { instance: Instance }) {
           menü ve içerik aşağıdan kayarak gelir. Kapanışta tersi (Oyna geri gelir). */}
       <motion.header
         className={styles.band}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25 }}
+        {...m.backdrop}
       >
         <button type="button" className={styles.back} onClick={() => openSheet(null)}>
           <ChevronLeft size={16} aria-hidden />
@@ -87,45 +95,29 @@ export function WorldPage({ instance }: { instance: Instance }) {
 
       <motion.div
         className={styles.body}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25 }}
+        {...m.backdrop}
       >
         <motion.div
           className={styles.inner}
           {...m.seat(1, 1.4)}
         >
-          <nav className={styles.menu} aria-label={t.menu}>
-            {groups.map(([name, items]) => (
-              <div key={name} className={styles.group}>
-                <p className={styles.groupName}>{name}</p>
-                {items.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={styles.item}
-                    aria-current={s === active ? "page" : undefined}
-                    onClick={() => go(s)}
-                  >
-                    {label[s]}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </nav>
-
+          <SideMenu
+            label={t.menu}
+            groups={groups.map(([name, items]) => ({ name, items: items.map((id) => ({ id, label: label[id] })) }))}
+            active={active}
+            onChange={go}
+          />
           <div className={styles.main}>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={active}
-                className={styles.head}
-                {...m.seat(0, 0.5)}
-              >
-                <h2>{label[active]}</h2>
-                <p>{t.lede[active]}</p>
-              </motion.div>
-            </AnimatePresence>
+            <div className={styles.head}>
+              <h2>
+                <Swap id={active}>{label[active]}</Swap>
+              </h2>
+              <p>
+                <Swap id={active} order={1}>
+                  {t.lede[active]}
+                </Swap>
+              </p>
+            </div>
             {/* Bölümler (Oyuncular, Dünya ayarları…) kendi bileşenlerinden buraya çizilir. */}
             <div ref={slotRef} className={styles.slot} />
           </div>

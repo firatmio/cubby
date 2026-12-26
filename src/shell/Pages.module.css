@@ -6,15 +6,9 @@
   overflow-clip-margin: var(--titlebar-h);
 }
 
-/* Sayfalar üst üste; yalnız seçili olan görünür. */
+/* Sayfalar üst üste; yalnız seçili olan görünür (`m.page`). Görünmeyen sayfa çizilmez, durumu
+   (kaydırma, arama) yerinde kalır; sonsuz animasyonları da ana iş parçacığını uyandırmaz. */
 .page {
   position: absolute;
   inset: 0;
-}
-
-/* Görünmeyen sayfa çizilmez; durumu (kaydırma, arama) yerinde kalır. Sonsuz CSS animasyonları
-   gizliyken de her karede ana iş parçacığını uyandırır: sayfalarda yalnız görünen (yüklenen) yer
-   tutucular yanıp söner. */
-.page[data-hidden] {
-  visibility: hidden;
 }

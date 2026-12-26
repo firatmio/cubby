@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useSelected, useSelectedJoined } from "../../store/appStore";
 import { WorldPage } from "../world/WorldPage";
 import { JoinedCards, JoinedHero } from "../join/JoinedHome";
@@ -17,6 +18,7 @@ export function HomeScreen() {
   const selected = useSelected();
   const joined = useSelectedJoined();
   const sheet = useAppStore((s) => s.sheet);
+  const m = useMotionRules();
   // Dünya araçları (Oyuncular, Dünya ayarları…) başlık satırında; düğmeleri eylem çubuğu oraya taşır.
   const toolbar = useToolbarSlot((s) => s.el);
 
@@ -33,21 +35,25 @@ export function HomeScreen() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if ((instances.length === 0 && joinedCount === 0) || (!selected && !joined)) return <EmptyHome />;
+  const empty = (instances.length === 0 && joinedCount === 0) || (!selected && !joined);
 
   // Dünya araçlarından biri açıksa Oyna'nın yerinde dünyanın kendi sayfası; aralarında geçiş var.
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {sheet && selected ? (
+    <AnimatePresence initial={false}>
+      {empty ? (
+        <motion.div key="empty" className={styles.layer} variants={m.screen} initial="hidden" animate="show" exit="exit">
+          <EmptyHome />
+        </motion.div>
+      ) : sheet && selected ? (
         <WorldPage key={`page-${selected.id}`} instance={selected} />
       ) : (
         <motion.div
           key="home"
           className={styles.home}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.12 } }}
-          transition={{ duration: 0.2 }}
+          variants={m.screen}
+          initial="hidden"
+          animate="show"
+          exit="exit"
         >
           <div className={styles.hero}>
             <AnimatePresence>

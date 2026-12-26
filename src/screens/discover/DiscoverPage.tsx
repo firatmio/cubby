@@ -16,9 +16,11 @@ import { useMotionRules } from "../../lib/motion";
 import { useMotionLevel } from "../../lib/perf";
 import { useAppStore, useSelected, useSelectedJoined, useServerStatus } from "../../store/appStore";
 import { Button } from "../../ui/Button";
+import { Fold } from "../../ui/Fold";
 import { IconButton } from "../../ui/IconButton";
 import { Input } from "../../ui/Input";
 import { PillTabs } from "../../ui/PillTabs";
+import { Sections } from "../../ui/Section";
 import { InstalledView } from "./InstalledView";
 import { Preview } from "./Preview";
 import { ResultGrid } from "./ResultGrid";
@@ -26,12 +28,15 @@ import { Showcase } from "./Showcase";
 import type { ShelfDef } from "./Shelf";
 import { SkeletonTile } from "./ProjectTile";
 import { discoverVisible, useContentActions, usePreview } from "./useBrowse";
-import { ClientLine, InstallToast } from "./parts";
+import { ClientLine, InstallToast, useClientLine } from "./parts";
 import { WorldPicker } from "./WorldPicker";
 import styles from "./Discover.module.css";
 
 /** Keşfet görünmüyorken (Oyna açıkken) içerik bu kadar bekleyip boşta yüklenir; dünyalar arasında gezinirken istek yağmasın. */
 const PREFETCH_DELAY = 900;
+
+/** `.content`in satır arası (`--sp-4`). */
+const LINE_GAP = 16;
 
 /**
  * Dünyanın türüne ve sahibine göre gösterilen sekmeler. Arkadaşının dünyasında değiştiremediklerin
@@ -146,6 +151,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
   const t = tt.mods;
   const d = tt.discover;
   const active = status === "running" || status === "starting";
+  const client = useClientLine(world, kind === "mod" && own && !plugin);
 
   // Görünmüyorken hemen değil, kısa bir bekleme ve boşta kalınca yükle.
   const [armed, setArmed] = useState(() => discoverVisible());
@@ -304,6 +310,8 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
   // Yazılan arama rafın kategorisine takılmaz; sorgu silinince raf yine süzülür.
   const category = query.trim() ? null : (grid?.category ?? null);
   const needsSync = own && kind === "shader" && !clientSync;
+  // Aşağıdaki alanda ne var: değişince yenisi yerine oturur.
+  const place = needsSync ? "sync" : view === "installed" ? "installed" : !armed ? "wait" : showGrid ? "grid" : "showcase";
   const searchPlaceholder = kind === "mod" ? (plugin ? t.searchPlugins : t.searchMods) : `${d.searchPacks}: ${kindLabel(kind).toLocaleLowerCase()}`;
 
   return (
@@ -314,7 +322,13 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
               kurar, seçili dünya orada önemsiz. */}
           <div className={styles.titleRow}>
             <h1 className={styles.pageTitle}>{tt.pages.discover}</h1>
-            {!modpack && <WorldPicker />}
+            <AnimatePresence initial={false}>
+              {!modpack && (
+                <motion.div key="world" {...m.seat(0, 0.5)}>
+                  <WorldPicker />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
           <div className={styles.search}>
             <Search size={17} aria-hidden />
@@ -340,17 +354,28 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
           ) : (
             <span className={styles.kindSingle}>{kindLabel(kind)}</span>
           )}
-          {!needsSync && !modpack && (
-            <PillTabs tabs={views} active={view} onChange={setView} />
-          )}
+          <AnimatePresence initial={false}>
+            {!needsSync && !modpack && (
+              <motion.div key="views" {...m.seat(0, 0.5)}>
+                <PillTabs tabs={views} active={view} onChange={setView} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-        {!own && !modpack && (
-          <p className={styles.friendLine}>
-            <Info size={15} aria-hidden /> {d.friendLine}
-          </p>
-        )}
-
-        {kind === "mod" && own && !plugin && <ClientLine id={world} />}
+        <AnimatePresence initial={false}>
+          {!own && !modpack && (
+            <Fold key="friend" gap={LINE_GAP} className={styles.friendFold}>
+              <p className={styles.friendLine}>
+                <Info size={15} aria-hidden /> {d.friendLine}
+              </p>
+            </Fold>
+          )}
+          {client !== null && (
+            <Fold key="client" gap={LINE_GAP}>
+              <ClientLine id={world} status={client} />
+            </Fold>
+          )}
+        </AnimatePresence>
         <AnimatePresence>
           {actions.changed && active && (
             <motion.div
@@ -378,7 +403,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
         {actions.error && <p className={styles.error}>{actions.error}</p>}
 
         {view === "browse" && showGrid && !needsSync && (
-          <div className={styles.toolbar}>
+          <motion.div className={styles.toolbar} initial={m.seat().initial} animate={m.seat(0, 0.5).animate}>
             <Button variant="ghost" size="sm" icon={ChevronLeft} onClick={backToShowcase}>
               {d.backToShowcase}
             </Button>
@@ -408,69 +433,71 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
               ))}
             </div>
             <PillTabs tabs={sorts} active={sort} onChange={setSort} />
-          </div>
+          </motion.div>
         )}
 
-        <div ref={scroller} className={styles.scroll}>
-          {needsSync ? (
-            <div className={styles.note}>
-              <Settings size={28} aria-hidden />
-              <p className={styles.noteTitle}>{d.shaderNeedsSync}</p>
-              <p className={styles.noteText}>{d.shaderNeedsSyncText}</p>
-              <Button icon={Settings} onClick={() => openSettings("minecraft")}>
-                {d.openSettings}
-              </Button>
-            </div>
-          ) : view === "installed" ? (
-            <InstalledView
-              kind={kind}
-              installed={actions.installed}
-              plugin={plugin}
-              busy={actions.busy}
-              onUpdate={actions.update}
-              onUpdateAll={actions.updateAll}
-              onRemove={actions.remove}
-              onActivate={actions.activateShader}
-              onOpen={(m) => open(hits.current.get(m.projectId!) ?? hitOf(m))}
-              selectedId={selectedId}
-            />
-          ) : !armed ? (
-            <div className={styles.grid}>
-              {Array.from({ length: 8 }, (_, i) => (
-                <SkeletonTile key={i} />
-              ))}
-            </div>
-          ) : showGrid ? (
-            <ResultGrid
-              key={kind}
-              world={world}
-              kind={kind}
-              plugin={plugin}
-              query={query}
-              category={category}
-              sort={sort}
-              scrollRoot={scroller}
-              selectedId={selectedId}
-              actions={actions}
-              onOpen={open}
-              onPrefetch={preview.prefetch}
-              onLoaded={onLoaded}
-            />
-          ) : (
-            <Showcase
-              key={kind}
-              world={world}
-              kind={kind}
-              plugin={plugin}
-              scrollRoot={scroller}
-              selectedId={selectedId}
-              actions={actions}
-              onOpen={open}
-              onPrefetch={preview.prefetch}
-              onSeeAll={seeAll}
-              onLoaded={onLoaded}
-            />
-          )}
+        <div ref={scroller} className={styles.scroll} data-scroll>
+          <Sections id={`${kind}:${place}`}>
+            {needsSync ? (
+              <div className={styles.note}>
+                <Settings size={28} aria-hidden />
+                <p className={styles.noteTitle}>{d.shaderNeedsSync}</p>
+                <p className={styles.noteText}>{d.shaderNeedsSyncText}</p>
+                <Button icon={Settings} onClick={() => openSettings("minecraft")}>
+                  {d.openSettings}
+                </Button>
+              </div>
+            ) : view === "installed" ? (
+              <InstalledView
+                kind={kind}
+                installed={actions.installed}
+                plugin={plugin}
+                busy={actions.busy}
+                onUpdate={actions.update}
+                onUpdateAll={actions.updateAll}
+                onRemove={actions.remove}
+                onActivate={actions.activateShader}
+                onOpen={(m) => open(hits.current.get(m.projectId!) ?? hitOf(m))}
+                selectedId={selectedId}
+              />
+            ) : !armed ? (
+              <div className={styles.grid}>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <SkeletonTile key={i} />
+                ))}
+              </div>
+            ) : showGrid ? (
+              <ResultGrid
+                key={kind}
+                world={world}
+                kind={kind}
+                plugin={plugin}
+                query={query}
+                category={category}
+                sort={sort}
+                scrollRoot={scroller}
+                selectedId={selectedId}
+                actions={actions}
+                onOpen={open}
+                onPrefetch={preview.prefetch}
+                onLoaded={onLoaded}
+              />
+            ) : (
+              <Showcase
+                key={kind}
+                world={world}
+                kind={kind}
+                plugin={plugin}
+                scrollRoot={scroller}
+                selectedId={selectedId}
+                actions={actions}
+                onOpen={open}
+                onPrefetch={preview.prefetch}
+                onSeeAll={seeAll}
+                onLoaded={onLoaded}
+              />
+            )}
+          </Sections>
         </div>
 
         <AnimatePresence>
@@ -489,10 +516,7 @@ function ContentBrowser({ world, loader, own, kinds }: BrowserProps) {
         {preview.shown && (
           <motion.div
             className={styles.previewWrap}
-            initial={{ x: level === "off" ? 0 : 48, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: level === "off" ? 0 : 48, opacity: 0 }}
-            transition={{ ...m.base, opacity: { duration: 0.16 } }}
+            {...m.panel(48)}
           >
             <Preview preview={preview} kind={kind} plugin={plugin} own={own} actions={actions} />
           </motion.div>

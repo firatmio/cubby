@@ -4,11 +4,17 @@
   scrollbar-width: none;
 }
 
-.body {
+/* Sekmeler aynı hücrede: değişirken eskisi yerinde söner. */
+.tabBox {
   flex: 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
+.body {
   display: flex;
   flex-direction: column;
-  min-height: 0;
 }
 
 .scroll {

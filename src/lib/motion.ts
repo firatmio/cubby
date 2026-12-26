@@ -7,6 +7,8 @@ import { useMotion, type Bounce, type MotionLevel } from "./perf";
  *
  * - Gelen parça hafif yukarıdan iner, yayla yuvasına oturur (`seat`, `item`, `window`, `toast`).
  * - Giden kısa sürede, hafif aşağı sönerek çekilir; yaylanmaz (`leave`).
+ * - Aynı yerde değişen içerik (sayfa, bölüm, yazı): eskisi hemen söner, yenisi bir an sonra oturur;
+ *   arada boş ekran kalmaz (`page`, `screen`, `swap`).
  * - Menü ve ipucu açıldığı yerden çıkar, 200 ms'yi geçmez (`menu`, `tip`).
  * - Seçimi gösteren işaret kayar: önündeki kenar hızlı, arkadaki yayla yetişir (`lead`, `trail`).
  *   Yol uzadıkça yay sıkılaşır: varınca birkaç pikselden fazla taşmaz, ezilmez.
@@ -129,12 +131,30 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
     menu: (up = false) => preset(from(up ? 8 : -8, 0.93), spring(0.21, 0.3), from(0, 0.97), 0.09, 0.08),
     tip: preset(from(0, 0.94), spring(0.16, 0.25), from(0, 0.97), 0.08, 0.08),
     toast: preset(from(-22, 0.97), spring(0.36, 0.32), from(5), 0.12),
-    /** Ekranlar arası (ana ekran ↔ kurulum). */
+    /** Ekranlar arası (ana ekran ↔ kurulum, Oyna ↔ dünya sayfası). */
     screen: {
       hidden: from(-14),
-      show: { ...(still ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }), transition: { ...spring(0.32, 0.2), opacity: fadeIn(0.18) } },
-      exit: { ...from(5), transition: leave(0.1) },
+      show: {
+        ...(still ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }),
+        transition: { ...spring(0.32, 0.2, SWAP_WAIT), opacity: fadeIn(0.16, SWAP_WAIT) },
+      },
+      exit: { ...from(5), transition: vanish },
     } satisfies Variants,
+    /** Kenar çubuğunun sayfaları: hep monte dururlar, görünmeyen çizilmez. */
+    page: {
+      show: {
+        visibility: "visible",
+        ...(still ? { opacity: 1 } : { opacity: 1, y: 0 }),
+        transition: { ...spring(0.3, 0.2, SWAP_WAIT), opacity: fadeIn(0.14, SWAP_WAIT), visibility: { duration: 0 } },
+      },
+      hidden: { ...(still ? { opacity: 0 } : { opacity: 0, y: 5 }), transition: vanish, transitionEnd: { visibility: "hidden", ...(still ? {} : { y: -12 }) } },
+    } satisfies Variants,
+    /** Yandan gelen bölme (kenar çubuğu, Keşfet önizlemesi). Kenarı açılmasın diye yaylanmaz. */
+    panel: (x: number | string): Preset => ({
+      initial: still ? { opacity: 0 } : { opacity: 0, x },
+      animate: { opacity: 1, ...(still ? {} : { x: 0 }), transition: { ...spring(0.28, 0), opacity: fadeIn() } },
+      exit: { opacity: 0, ...(still ? {} : { x }), transition: { ...leave(0.16) } },
+    }),
     /** Kurulum adımları: yenisi bir yandan girer, eskisi öbür yandan çıkar. `custom` = yön (1 ileri, -1 geri). */
     slide: (still
       ? { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.15 } }, exit: { opacity: 0, transition: { duration: 0.1 } } }
@@ -142,6 +162,14 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
           enter: (dir: number) => ({ x: `${dir * 100}vw` }),
           center: { x: "0vw", transition: spring(0.42, 0.12) },
           exit: (dir: number) => ({ x: `${-dir * 100}vw`, transition: spring(0.42, 0.12) }),
+        }) as Variants,
+    /** Bandın içinde yan yana kayan resimler: arada boşluk açılmasın diye yaylanmaz. */
+    strip: (still
+      ? { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.15 } }, exit: { opacity: 0, transition: { duration: 0.15 } } }
+      : {
+          enter: (dir: number) => ({ x: `${dir * 100}%` }),
+          center: { x: "0%", transition: spring(0.36, 0) },
+          exit: (dir: number) => ({ x: `${-dir * 100}%`, transition: spring(0.36, 0) }),
         }) as Variants,
   };
 }

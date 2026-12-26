@@ -9,6 +9,7 @@ import { Card } from "../../ui/Card";
 import { Input } from "../../ui/Input";
 import { PillTabs } from "../../ui/PillTabs";
 import { Select } from "../../ui/Select";
+import { SideMenu } from "../../ui/SideMenu";
 import { PageLayout } from "../../ui/PageLayout";
 import { Switch } from "../../ui/Switch";
 import { IconButton } from "../../ui/IconButton";
@@ -344,26 +345,19 @@ export function SettingsPage() {
   // Hesap silinince (ya da çıkış yapılınca) Cihazlar ve Arkadaşlar bölümleri kalkar.
   const current = sections.includes(section) ? section : "account";
 
-  const aside = sections.map((id) => {
-    const Icon = ICONS[id];
-    return (
-      <button
-        key={id}
-        type="button"
-        className={own.navItem}
-        aria-current={id === current ? "page" : undefined}
-        onClick={() => openSettings(id)}
-      >
-        <Icon size={16} aria-hidden />
-        {t.settings.sections[id]}
-      </button>
-    );
-  });
+  const aside = (
+    <SideMenu
+      label={t.settings.title}
+      groups={[{ items: sections.map((id) => ({ id, label: t.settings.sections[id], icon: ICONS[id] })) }]}
+      active={current}
+      onChange={openSettings}
+    />
+  );
 
   return (
-    <PageLayout title={t.settings.title} aside={aside}>
+    <PageLayout title={t.settings.title} aside={aside} section={current} loading={!view && !error}>
       {view && (
-        <div className={styles.stack} key={current}>
+        <div className={styles.stack}>
           {current === "account" && <ProfileCard />}
           {current === "devices" && <DevicesCard />}
 

@@ -44,7 +44,7 @@ export function ActionBar({ own, joined, toolbar }: { own: Instance | null; join
   const [view, setView] = useState<WorldActions | null>(null);
   const bar = useAutoWidth<HTMLDivElement>();
   // Oyna öteki sayfalarda da kurulu durur; araçları yalnız kendi sayfasında görünür.
-  const play = useAppStore((s) => s.page === "play");
+  const play = useAppStore((s) => s.page === "play" && !s.sheet);
   return (
     <div ref={bar} className={styles.bar}>
       {view && (
