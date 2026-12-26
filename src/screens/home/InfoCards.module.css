@@ -1,7 +1,6 @@
 /* Sol alt: tek bir cam şerit; öğeler arasında ince ayraç. Sağ alttaki eylem çubuğuyla aynı yükseklikte. */
 .dock {
-  display: flex;
-  align-items: stretch;
+  position: relative;
   min-width: 0;
   padding: var(--sp-2);
   border: 1px solid var(--line);
@@ -9,6 +8,23 @@
   background: var(--glass);
   backdrop-filter: var(--blur);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+}
+
+.group {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* Çıkan öğeler yer kaplamaz; şerit yenilerin genişliğine geçerken yerinde söner. */
+.dock:has(.group[data-out]) {
+  overflow: hidden;
+}
+
+.group[data-out] {
+  position: absolute;
+  inset: var(--sp-2) auto var(--sp-2) var(--sp-2);
+  pointer-events: none;
 }
 
 .item {
@@ -81,11 +97,11 @@
   white-space: nowrap;
 }
 
+/* Boşken de (henüz okunmadı) satırın yeri durur. */
 .value {
-  overflow: hidden;
+  min-height: 1lh;
   font-size: var(--fs-md);
   font-weight: 600;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -95,16 +111,12 @@
   letter-spacing: 0.12em;
 }
 
-.hint {
+.alert {
   overflow: hidden;
-  color: var(--text-3);
+  color: var(--warning);
   font-size: var(--fs-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.alert {
-  color: var(--warning);
 }
 
 /* Kopyalama düğmesi öğenin içinde sağda; ana tıklama alanıyla çakışmaz. */

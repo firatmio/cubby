@@ -12,3 +12,18 @@
   text-overflow: ellipsis;
   transform-origin: left center;
 }
+
+.stack[data-fit] {
+  justify-items: center;
+}
+
+.stack[data-fit] > .layer {
+  width: max-content;
+  transform-origin: center;
+}
+
+.stack[data-fit] > .layer[data-out] {
+  position: absolute;
+  align-self: center;
+  justify-self: center;
+}

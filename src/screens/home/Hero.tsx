@@ -1,11 +1,11 @@
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, Sparkles, Zap } from "lucide-react";
 import { api, type Instance } from "../../lib/api";
 import { kindCaption, relativeTime } from "../../lib/format";
 import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useServerLive } from "../../store/appStore";
 import { statusLabel } from "../../ui/Badge";
-import { Tooltip } from "../../ui/Tooltip";
+import { Swap } from "../../ui/Swap";
 import { busyWithPregen } from "../world/PerformanceSection";
 import { useT } from "../../i18n";
 import { usePlayStats } from "./usePlayStats";
@@ -53,38 +53,53 @@ export function Hero({ instance, compact }: { instance: Instance; compact?: bool
   return (
     <motion.div
       className={[styles.hero, compact && styles.compact].filter(Boolean).join(" ")}
-      variants={m.group} initial="hidden" animate="show" exit="exit">
+      variants={m.swapGroup} initial="hidden" animate="show" exit="exit">
       {!compact && (
-        <motion.p className={styles.caption} variants={m.item}>
+        <motion.p className={styles.caption} variants={m.swapItem}>
           {kindCaption(instance)}
         </motion.p>
       )}
-      <motion.h1 className={styles.name} variants={m.item}>
+      <motion.h1 className={styles.name} variants={m.swapItem}>
         {instance.name}
       </motion.h1>
-      <motion.p className={[styles.status, styles[status]].join(" ")} variants={m.item}>
-        {statusLabel(status)}
-        {detail && <span className={styles.detail}>{detail}</span>}
-        {preparing && (
-          <button type="button" className={styles.chip} onClick={openPerformance}>
-            <Sparkles size={13} aria-hidden />
-            {(pregen.state === "paused" ? t.pregenPausedChip : t.pregenChip)(Math.floor(pregen.percent))}
-          </button>
-        )}
-        {suspect && (
-          <button type="button" className={[styles.chip, styles.warn].join(" ")} onClick={retryWithoutBoost}>
-            <Zap size={13} aria-hidden />
-            {t.boostSuspect}
-          </button>
-        )}
-        {overloaded && (
-          <Tooltip text={t.overloadedTip(health.behindMs)}>
-            <button type="button" className={[styles.chip, styles.warn].join(" ")} onClick={openPerformance}>
+      <motion.p className={[styles.status, styles[status]].join(" ")} variants={m.swapItem}>
+        <Swap id={status}>{statusLabel(status)}</Swap>
+        <Swap id={detail ?? ""} className={styles.detail}>
+          {detail}
+        </Swap>
+        <AnimatePresence initial={false}>
+          {preparing && (
+            <motion.button key="pregen" type="button" className={styles.chip} onClick={openPerformance} {...m.seat(0, 0.5)}>
+              <Sparkles size={13} aria-hidden />
+              {(pregen.state === "paused" ? t.pregenPausedChip : t.pregenChip)(Math.floor(pregen.percent))}
+            </motion.button>
+          )}
+          {suspect && (
+            <motion.button
+              key="boost"
+              type="button"
+              className={[styles.chip, styles.warn].join(" ")}
+              onClick={retryWithoutBoost}
+              {...m.seat(0, 0.5)}
+            >
+              <Zap size={13} aria-hidden />
+              {t.boostSuspect}
+            </motion.button>
+          )}
+          {overloaded && (
+            <motion.button
+              key="slow"
+              type="button"
+              className={[styles.chip, styles.warn].join(" ")}
+              data-tip={t.overloadedTip(health.behindMs)}
+              onClick={openPerformance}
+              {...m.seat(0, 0.5)}
+            >
               <AlertTriangle size={13} aria-hidden />
               {t.overloadedChip}
-            </button>
-          </Tooltip>
-        )}
+            </motion.button>
+          )}
+        </AnimatePresence>
       </motion.p>
     </motion.div>
   );

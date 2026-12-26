@@ -1,0 +1,153 @@
+.power {
+  position: relative;
+  min-width: 148px;
+  height: var(--h-lg);
+}
+
+/* İki parçanın ortak zemini: beyaz (başlat, katıl) ve gri (durdur, bekle) arasında renk değiştirir. */
+.face {
+  --over: rgba(0, 0, 0, 0.09);
+  position: relative;
+  display: flex;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  transition: var(--t-tone), var(--t-press);
+}
+
+.face[data-tone="secondary"] {
+  --over: rgba(255, 255, 255, 0.05);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.face[data-dim="busy"] {
+  opacity: 0.8;
+}
+
+.face[data-dim="off"] {
+  opacity: 0.45;
+}
+
+/* Ana düğmeye basınca iki parça birlikte çöker, aralarından zemin görünmez. */
+.face:has(> .main:active:not(:disabled)) {
+  scale: var(--press-small);
+  translate: 0 var(--press-drop);
+  transition-duration: 80ms;
+}
+
+.main:active:not(:disabled),
+.more:active:not(:disabled) {
+  scale: none;
+  translate: none;
+}
+
+.main,
+.more {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--t-tone);
+}
+
+.main:hover:not(:disabled),
+.more:hover:not(:disabled) {
+  background: var(--over);
+}
+
+.more:active:not(:disabled) {
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.main:disabled,
+.more:disabled {
+  cursor: default;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+
+/* Genişlik uyarken yazı düğmenin dışına taşmaz. */
+.content {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 var(--sp-8);
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.face[data-menu] > .main {
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+}
+
+.face[data-menu] .content {
+  padding: 0 var(--sp-5) 0 var(--sp-6);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ana butondan ince bir çizgiyle ayrılan ▾. Sağ ucu yuvarlak olduğu için ok gözle ortalansın
+   diye biraz sola alınır. */
+.more {
+  flex: none;
+  width: 48px;
+  padding: 0 6px 0 0;
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+
+.more[data-out] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.chevron {
+  display: flex;
+  justify-content: center;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--sp-2));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  transform-origin: bottom right;
+}
+
+.check {
+  margin-left: auto;
+  padding-left: var(--sp-2);
+  box-sizing: content-box;
+  color: var(--text-2);
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

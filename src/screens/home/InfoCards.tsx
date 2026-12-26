@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { Check, Clock, Copy, Send, Users, type LucideIcon } from "lucide-react";
 import type { Instance } from "../../lib/api";
 import { formatDuration, relativeTime } from "../../lib/format";
@@ -7,14 +7,16 @@ import { formatCode } from "../../lib/inviteCode";
 import { useT } from "../../i18n";
 import { useMotionRules } from "../../lib/motion";
 import { useAppStore, useServerLive } from "../../store/appStore";
-import { Tooltip } from "../../ui/Tooltip";
+import { Swap } from "../../ui/Swap";
+import { useAutoWidth } from "../../ui/useAutoWidth";
 import { usePlayStats } from "./usePlayStats";
 import styles from "./InfoCards.module.css";
 
 type ItemProps = {
   icon: LucideIcon;
   label: string;
-  value: ReactNode;
+  /** Değişince yalnız bu yazı yer değiştirir; simge ve başlık durur. */
+  value: string;
   /** Açıklama: üzerine gelince ipucu olarak görünür. */
   hint: string;
   /** Yapılacak bir iş varsa (ör. girmeye çalışan oyuncu) ipucu yerine değerin altında görünür. */
@@ -36,40 +38,64 @@ export function InfoItem({ icon: Icon, label, value, hint, alert, mono, onClick,
       </span>
       <span className={styles.text}>
         <span className={styles.label}>{label}</span>
-        <span className={[styles.value, mono && styles.mono].filter(Boolean).join(" ")} data-tip-cut>
+        <Swap id={value} className={styles.value} layer={mono ? styles.mono : undefined} cut>
           {value}
-        </span>
-        {alert && (
-          <span className={[styles.hint, styles.alert].join(" ")} data-tip-cut>
-            {hint}
-          </span>
-        )}
+        </Swap>
+        <AnimatePresence initial={false}>
+          {alert && (
+            <motion.span
+              key="alert"
+              className={styles.alert}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={m.fold}
+              data-tip-cut
+            >
+              {hint}
+            </motion.span>
+          )}
+        </AnimatePresence>
       </span>
     </>
   );
   return (
-    <motion.div className={styles.item} variants={m.item}>
-      <Tooltip text={alert ? null : hint}>
-        {onClick ? (
-          <button type="button" className={[styles.main, styles.action].join(" ")} onClick={onClick}>
-            {body}
-          </button>
-        ) : (
-          <div className={styles.main} tabIndex={0}>
-            {body}
-          </div>
-        )}
-      </Tooltip>
+    <motion.div className={styles.item} variants={m.swapItem}>
+      {onClick ? (
+        <button type="button" className={[styles.main, styles.action].join(" ")} data-tip={alert ? undefined : hint} onClick={onClick}>
+          {body}
+        </button>
+      ) : (
+        <div className={styles.main} data-tip={alert ? undefined : hint} tabIndex={0}>
+          {body}
+        </div>
+      )}
       {extra}
     </motion.div>
   );
 }
 
-/** Sol alttaki cam şerit: öğeler arasında ince ayraç. */
-export function InfoDock({ children }: { children: ReactNode }) {
+/**
+ * Sol alttaki cam şerit: öğeler arasında ince ayraç. Dünya değişince yerinde kalır; `kind` değişince
+ * (kendi dünyan ↔ arkadaşının dünyası) öğeleri değişir, genişliği uyar.
+ */
+export function InfoDock({ kind, children }: { kind: string; children: ReactNode }) {
   const m = useMotionRules();
+  const ref = useAutoWidth<HTMLDivElement>();
   return (
-    <motion.div className={styles.dock} variants={m.group} initial="hidden" animate="show" exit="exit">
+    <motion.div ref={ref} className={styles.dock} {...m.seat()}>
+      <AnimatePresence>
+        <DockGroup key={kind}>{children}</DockGroup>
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+function DockGroup({ children }: { children: ReactNode }) {
+  const m = useMotionRules();
+  const here = useIsPresent();
+  return (
+    <motion.div className={styles.group} data-out={!here || undefined} variants={m.swapGroup} initial="hidden" animate="show" exit="exit">
       {children}
     </motion.div>
   );
@@ -102,7 +128,7 @@ export function InfoCards({ instance }: { instance: Instance }) {
   const code = instance.shortInvite?.code ? formatCode(instance.shortInvite.code) : null;
 
   return (
-    <InfoDock>
+    <>
       <InfoItem
         icon={Users}
         label={t.players}
@@ -123,9 +149,9 @@ export function InfoCards({ instance }: { instance: Instance }) {
       <InfoItem
         icon={Clock}
         label={t.lastPlayedLabel}
-        value={running ? t.now : stats?.lastPlayedAt ? relativeTime(stats.lastPlayedAt) : t.neverPlayed}
+        value={running ? t.now : !stats ? "" : stats.lastPlayedAt ? relativeTime(stats.lastPlayedAt) : t.neverPlayed}
         hint={running ? t.sessionOn : stats && stats.totalMs > 0 ? t.total(formatDuration(stats.totalMs)) : t.firstAdventure}
       />
-    </InfoDock>
+    </>
   );
 }

@@ -2,11 +2,11 @@ import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAppStore, useSelected, useSelectedJoined } from "../../store/appStore";
 import { WorldPage } from "../world/WorldPage";
-import { JoinedActions, JoinedCards, JoinedHero } from "../join/JoinedHome";
+import { JoinedCards, JoinedHero } from "../join/JoinedHome";
 import { ActionBar } from "./ActionBar";
 import { EmptyHome } from "./EmptyHome";
 import { Hero } from "./Hero";
-import { InfoCards } from "./InfoCards";
+import { InfoCards, InfoDock } from "./InfoCards";
 import { useToolbarSlot } from "../../shell/toolbarSlot";
 import styles from "./HomeScreen.module.css";
 
@@ -50,7 +50,7 @@ export function HomeScreen() {
           transition={{ duration: 0.2 }}
         >
           <div className={styles.hero}>
-            <AnimatePresence mode="wait">
+            <AnimatePresence>
               {selected ? (
                 <Hero key={selected.id} instance={selected} />
               ) : (
@@ -58,19 +58,12 @@ export function HomeScreen() {
               )}
             </AnimatePresence>
           </div>
+          {/* Şerit ve düğme dünya değişince yerinde kalır; yalnız içleri değişir. */}
           <div className={styles.bottom}>
-            <AnimatePresence mode="wait">
-              {selected ? (
-                <InfoCards key={selected.id} instance={selected} />
-              ) : (
-                joined && <JoinedCards key={joined.world.id} view={joined} />
-              )}
-            </AnimatePresence>
-            {selected ? (
-              <ActionBar key={`a-${selected.id}`} instance={selected} toolbar={toolbar} />
-            ) : (
-              joined && <JoinedActions key={`a-${joined.world.id}`} view={joined} toolbar={toolbar} />
-            )}
+            <InfoDock kind={selected ? "own" : "joined"}>
+              {selected ? <InfoCards instance={selected} /> : joined && <JoinedCards view={joined} />}
+            </InfoDock>
+            <ActionBar own={selected ?? null} joined={selected ? null : joined ?? null} toolbar={toolbar} />
           </div>
         </motion.div>
       )}

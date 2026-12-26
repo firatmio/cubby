@@ -6,12 +6,17 @@
   flex-direction: column;
 }
 
+/* Dünya değişirken eski ve yeni ad aynı yerdedir: biri sönerken öteki oturur, arada boşluk kalmaz. */
 .hero {
   flex: 1;
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  align-items: end;
   padding-bottom: var(--sp-8);
   min-height: 0;
+}
+
+.hero > * {
+  grid-area: 1 / 1;
 }
 
 .bottom {

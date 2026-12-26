@@ -10,7 +10,7 @@ export function NoticeBar({ notice }: { notice: GameNotice | null }) {
   const t = useT();
   const m = useMotionRules();
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence>
       {notice && (
         <motion.div
           key={notice.tone + notice.text.slice(0, 24)}

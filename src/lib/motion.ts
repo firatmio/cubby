@@ -31,6 +31,9 @@ export function bounceWithin(distance: number, over: number): number {
   return 1 - l / Math.sqrt(Math.PI ** 2 + l ** 2);
 }
 
+/** Yer değiştiren içerikte yenisinin bekleyişi. */
+const SWAP_WAIT = 0.05;
+
 const EASE_IN = [0.4, 0, 1, 1] as const;
 const EASE_OUT = [0.2, 0.8, 0.2, 1] as const;
 
@@ -50,6 +53,9 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
   const fadeIn = (seconds = 0.14, delay = 0): Transition => ({ duration: seconds, delay });
   const leave = (seconds = 0.12): Transition => ({ duration: seconds, ease: [...EASE_IN] });
 
+  /** Yerini başkasına bırakan içerik: ilk anda söner. */
+  const vanish: Transition = { duration: 0.1, ease: [...EASE_OUT] };
+
   /** Yol ve boy "kapalı"da kalkar: yalnız belirme. */
   const from = (y: number, scale = 1): Target => (still ? { opacity: 0 } : { opacity: 0, y, scale });
   const preset = (enter: Target, move: Transition, exit: Target, out = 0.12, inn = 0.14, delay = 0): Preset => ({
@@ -62,6 +68,16 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
   const seat = (order = 0, travel = 1): Preset => {
     const delay = still ? 0 : order * 0.04;
     return preset(from(-14 * travel, 0.97), spring(0.3, 0.34, delay), from(5 * travel), 0.12, 0.14, delay);
+  };
+
+  /**
+   * Aynı yerde değişen içerik: eskisi hemen söner, yenisi bir an sonra oturur. Yalnız `seat` olsaydı
+   * iki yazı üst üste okunurdu.
+   */
+  const swap = (order = 0, travel = 0.5): Preset => {
+    const delay = still ? 0 : SWAP_WAIT + order * 0.04;
+    const { initial, animate } = preset(from(-14 * travel, 0.97), spring(0.3, 0.34, delay), {}, 0, 0.14, delay);
+    return { initial, animate, exit: { ...from(5 * travel), transition: vanish } };
   };
 
   const item: Variants = {
@@ -78,9 +94,17 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
     spring,
     leave,
     seat,
+    swap,
     /** Sırayla oturan grup ve parçaları (`variants`). */
     group: { hidden: {}, show: { transition: { staggerChildren: still ? 0 : 0.04 } }, exit: {} } satisfies Variants,
     item,
+    /** Grubun bütünü aynı yerdeki başka bir grupla değişiyorsa (`swap`ın grup hâli). */
+    swapGroup: {
+      hidden: {},
+      show: { transition: { staggerChildren: still ? 0 : 0.04, delayChildren: still ? 0 : SWAP_WAIT } },
+      exit: {},
+    } satisfies Variants,
+    swapItem: { ...item, exit: { ...from(5), transition: vanish } } satisfies Variants,
     /** Yer ya da boy değişimi (genişlik, konum). */
     base: spring(0.3, 0.2),
     /** Anahtar topuzu, onay işareti gibi küçük parça. */
@@ -144,6 +168,14 @@ export function seatNow(elements: Iterable<Element>) {
         { duration: curve.ms, delay: i++ * step, easing: curve.css, fill: "backwards" },
       );
   }
+}
+
+/** Genişliği değişen kabı yeni boyuna geçirir (`useAutoWidth`). Bitince iz bırakmaz; "kapalı"da oynamaz. */
+export function growNow(el: HTMLElement, from: number, to: number): Animation | null {
+  const { level, bounce } = useMotion.getState();
+  if (level === "off") return null;
+  const curve = springCurve(0.22, Math.min(0.2 * (level === "full" ? AMOUNT[bounce] : 0), bounceWithin(Math.abs(to - from), MAX_OVER)));
+  return el.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: curve.ms, easing: curve.css });
 }
 
 const cache = new Map<string, MotionRules>();

@@ -1,23 +1,61 @@
-/* Üstte ana buton, altında yuvarlak butonlar; ikisi aynı genişlikte. */
+/* Ana düğme ve varsa üstünde/altında ek düğme; hepsi aynı genişlikte. İçerik değişince genişlik
+   yumuşakça uyar (`useAutoWidth`). */
 .bar {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--sp-3);
   flex-shrink: 0;
 }
 
-.buttons {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
+/* Yüksekliğiyle açılıp kapanır; odak çizgisi kesilmesin diye biraz pay var. */
+.extra {
+  overflow: clip;
+  overflow-clip-margin: 4px;
 }
 
-.power {
+.extra[data-at="above"] > div {
+  padding-bottom: var(--sp-3);
+}
+
+.extra[data-at="below"] > div {
+  padding-top: var(--sp-3);
+}
+
+/* Çıkarken çubuğun genişliğini tutmaz. */
+.extra[data-out] {
+  width: 0;
+  min-width: 100%;
+  pointer-events: none;
+}
+
+.extraButton {
   width: 100%;
   min-width: 0;
+}
+
+/* Dünya araçları: tek cam kapsül, aralarında ince ayraç. */
+.tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  overflow: hidden;
+}
+
+.toolGroup {
+  display: flex;
+  align-items: center;
+}
+
+.toolGroup[data-out] {
+  position: absolute;
+  left: 2px;
 }
 
 .error {

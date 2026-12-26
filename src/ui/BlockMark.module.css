@@ -1,0 +1,12 @@
+/* Bekleyen blok C'nin sağına taşar; yazıya değmesin diye yeri ayrılır. */
+.mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  overflow: visible;
+}
+
+.block {
+  fill: var(--ok);
+}

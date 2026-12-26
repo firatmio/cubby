@@ -24,7 +24,6 @@ export function dragWindow(e: MouseEvent) {
  */
 export function TitleBar() {
   const home = useAppStore((s) => s.view === "home");
-  const play = useAppStore((s) => s.page === "play");
   const t = useT().titleBar;
   const [maximized, setMaximized] = useState(false);
   const setSlot = useToolbarSlot((s) => s.set);
@@ -43,8 +42,8 @@ export function TitleBar() {
   return (
     <header className={styles.bar} data-home={home || undefined} onMouseDown={dragWindow}>
       {!home && <span className={styles.name}>Cubby</span>}
-      {/* Oyna'daki dünya araçları buraya gelir; boşken görünmez. */}
-      {home && play && <div ref={setSlot} className={styles.slot} />}
+      {/* Oyna'daki dünya araçları buraya gelir; öteki sayfalarda boştur. */}
+      {home && <div ref={setSlot} className={styles.slot} />}
       <div className={styles.actions}>
         <IconButton icon={Minus} label={t.minimize} size="sm" variant="ghost" tipBelow onClick={() => win()?.minimize()} />
         <IconButton

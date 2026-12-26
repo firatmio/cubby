@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { createPortal } from "react-dom";
 import { Download, Hourglass, ListPlus, Network, Play, Power, RefreshCw, Send, Square, Trash2 } from "lucide-react";
 import { api, errorMessage, type HostMod, type JoinedView, type JoinStatus, type LaunchResult, type SharedProgress } from "../../lib/api";
 import { listen } from "../../lib/events";
@@ -13,12 +12,12 @@ import { useMotionRules } from "../../lib/motion";
 import { joinKey, useAppStore } from "../../store/appStore";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
-import { ToolButton } from "../../ui/ToolButton";
+import { Swap } from "../../ui/Swap";
 import { HostMods } from "./HostMods";
 import hero from "../home/Hero.module.css";
-import { CopyButton, InfoDock, InfoItem } from "../home/InfoCards";
-import bar from "../home/ActionBar.module.css";
-import { NoticeBar } from "../home/NoticeBar";
+import type { Publish } from "../home/ActionBar";
+import { CopyButton, InfoItem } from "../home/InfoCards";
+import type { MainAction } from "../home/MainButton";
 import { useGameNotice, type GameNotice } from "../home/useGameNotice";
 
 type State = "running" | "stopped" | "starting" | "crashed";
@@ -49,19 +48,21 @@ export function JoinedHero({ view }: { view: JoinedView }) {
   const d = describe(view.status);
   const t = useT().joined;
   return (
-    <motion.div className={hero.hero} variants={m.group} initial="hidden" animate="show" exit="exit">
-      <motion.p className={hero.caption} variants={m.item}>
+    <motion.div className={hero.hero} variants={m.swapGroup} initial="hidden" animate="show" exit="exit">
+      <motion.p className={hero.caption} variants={m.swapItem}>
         {t.caption(kindLabel(view.world.loader), view.world.mcVersion)}
       </motion.p>
-      <motion.h1 className={hero.name} variants={m.item}>
+      <motion.h1 className={hero.name} variants={m.swapItem}>
         {view.world.name}
       </motion.h1>
-      <motion.p className={[hero.status, hero[d.state]].join(" ")} variants={m.item}>
-        {d.label}
-        {d.detail && <span className={hero.detail}>{d.detail}</span>}
+      <motion.p className={[hero.status, hero[d.state]].join(" ")} variants={m.swapItem}>
+        <Swap id={d.label}>{d.label}</Swap>
+        <Swap id={d.detail ?? ""} className={hero.detail}>
+          {d.detail}
+        </Swap>
       </motion.p>
       {view.status.shared?.member && !view.status.shared.local && (
-        <motion.p className={hero.detail} variants={m.item}>
+        <motion.p className={hero.detail} variants={m.swapItem}>
           <b>{getT().shared.invitedTitle}</b> · {getT().shared.invited}
         </motion.p>
       )}
@@ -70,12 +71,16 @@ export function JoinedHero({ view }: { view: JoinedView }) {
 }
 
 function useEntryExists(id: string) {
-  const [exists, setExists] = useState<boolean | null>(null);
+  // Şerit dünya değişince baştan kurulmaz: sonuç hangi dünyanınsa onda geçerlidir.
+  const [found, setFound] = useState<{ id: string; exists: boolean } | null>(null);
   const refresh = useCallback(() => {
-    api.serverEntryExists(id).then(setExists).catch(() => setExists(null));
+    api
+      .serverEntryExists(id)
+      .then((exists) => setFound({ id, exists }))
+      .catch(() => setFound(null));
   }, [id]);
   useEffect(refresh, [refresh]);
-  return [exists, refresh] as const;
+  return [found?.id === id ? found.exists : null, refresh] as const;
 }
 
 export function JoinedCards({ view }: { view: JoinedView }) {
@@ -83,7 +88,7 @@ export function JoinedCards({ view }: { view: JoinedView }) {
   const t = useT();
   const code = view.world.code;
   return (
-    <InfoDock>
+    <>
       <InfoItem
         icon={ListPlus}
         label={t.joined.serverList}
@@ -110,12 +115,15 @@ export function JoinedCards({ view }: { view: JoinedView }) {
           extra={<CopyButton text={view.address} label={t.connection.copy} />}
         />
       )}
-    </InfoDock>
+    </>
   );
 }
 
-/** Sağ alt: yenile, listeye yeniden ekle, kaldır; ana buton "Oyna". */
-export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HTMLElement | null }) {
+/**
+ * Arkadaşının dünyasındaki eylemler: Oyna (ortak dünyada indir, bekle, "Sen aç"); araçlarda yenile,
+ * listeye yeniden ekle, kaldır. Yalnız kendi pencerelerini çizer; düğmeleri `ActionBar` çizer.
+ */
+export const JoinedActions = memo(function JoinedActions({ view, publish }: { view: JoinedView; publish: Publish }) {
   const upsertJoined = useAppStore((s) => s.upsertJoined);
   const removeJoinedLocal = useAppStore((s) => s.removeJoinedLocal);
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
@@ -178,7 +186,7 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
       setMessage({ tone: "info", text: st.opening });
     });
   const closeMine = () => sh?.local && run("close", () => api.stopServer(sh.local!));
-  const main = joinedMain(view, local.status);
+  const kind = joinedMain(view, local.status);
   const refresh = () => run("refresh", async () => upsertJoined(await api.refreshJoined(id)));
   const readd = () =>
     run("readd", async () => {
@@ -194,9 +202,9 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
     if (action === "refresh") void refresh();
     else if (action === "readd") void readd();
     else if (action === "remove") setConfirmRemove(true);
-    else if (main === "download") setAskDownload(true);
-    else if (main === "open") void openMine();
-    else if (main === "play") void play();
+    else if (kind === "download") setAskDownload(true);
+    else if (kind === "open") void openMine();
+    else if (kind === "play") void play();
   }, [request, id]);
 
   const game = useGameNotice();
@@ -212,93 +220,72 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
     !!view.world.modsRev &&
     view.status.modsRev !== view.world.modsRev;
 
+  const updateMods = () =>
+    run("mods", async () => {
+      // Arkadaşın bilgisayarından gelecek yeni modlar varsa önce onay.
+      const pending = await api.joinedHostMods(id);
+      if (pending.length) {
+        setTrustHost(false);
+        setHostMods(pending);
+        return;
+      }
+      upsertJoined(await api.updateJoinedMods(id, []));
+      setMessage({ tone: "info", text: t.joined.modsSynced });
+    });
+
+  const copying = progress !== null ? st.progress(progress) : null;
+  const main: MainAction =
+    kind === "download"
+      ? {
+          id: copying ? "copying" : "download",
+          tone: "primary",
+          icon: Download,
+          label: copying ?? st.download,
+          busy: busy === "accept" || !!sh?.syncing,
+          run: () => setAskDownload(true),
+        }
+      : kind === "wait"
+        ? { id: "wait", tone: "secondary", icon: Hourglass, label: st.waitShort(sh?.waitingFor ?? ""), disabled: true, run: () => {} }
+        : kind === "open"
+          ? {
+              id: copying ? "copying" : "open",
+              tone: "primary",
+              icon: Power,
+              label: copying ?? st.youOpen,
+              busy: busy === "open" || !!sh?.syncing,
+              run: openMine,
+            }
+          : { id: "play", tone: "primary", icon: Play, label: t.joined.play, busy: busy === "play", run: play };
+
+  useLayoutEffect(() =>
+    publish({
+      world: id,
+      kind: "joined",
+      notice: shown,
+      main,
+      above: modsChanged && {
+        icon: Download,
+        label: t.joined.modsChanged,
+        loading: busy === "mods",
+        disabled: busy !== null,
+        run: updateMods,
+      },
+      below: !!sh?.local && localActive && {
+        icon: Square,
+        label: st.closeMine,
+        loading: local.status === "stopping" || busy === "close",
+        run: () => void closeMine(),
+      },
+      tools: [
+        { id: "refresh", icon: RefreshCw, label: t.joined.refresh, disabled: busy !== null, run: refresh },
+        { id: "readd", icon: ListPlus, label: t.joined.readd, disabled: busy !== null, run: readd },
+        { id: "remove", icon: Trash2, label: t.joined.removeFromList, disabled: busy !== null, run: () => setConfirmRemove(true) },
+      ],
+    }),
+  );
+
   return (
-    <div className={bar.bar}>
-      <NoticeBar notice={shown} />
-
-      {modsChanged && (
-        <Button
-          icon={Download}
-          loading={busy === "mods"}
-          disabled={busy !== null}
-          className={bar.power}
-          onClick={() =>
-            run("mods", async () => {
-              // Arkadaşın bilgisayarından gelecek yeni modlar varsa önce onay.
-              const pending = await api.joinedHostMods(id);
-              if (pending.length) {
-                setTrustHost(false);
-                setHostMods(pending);
-                return;
-              }
-              upsertJoined(await api.updateJoinedMods(id, []));
-              setMessage({ tone: "info", text: t.joined.modsSynced });
-            })
-          }
-        >
-          {t.joined.modsChanged}
-        </Button>
-      )}
-      {main === "download" ? (
-        <Button
-          variant="primary"
-          size="lg"
-          icon={Download}
-          loading={busy === "accept" || sh?.syncing}
-          onClick={() => setAskDownload(true)}
-          className={bar.power}
-        >
-          {progress !== null ? st.progress(progress) : st.download}
-        </Button>
-      ) : main === "wait" ? (
-        <Button variant="secondary" size="lg" icon={Hourglass} disabled className={bar.power}>
-          {st.waitShort(sh?.waitingFor ?? "")}
-        </Button>
-      ) : main === "open" ? (
-        <Button
-          variant="primary"
-          size="lg"
-          icon={Power}
-          loading={busy === "open" || sh?.syncing}
-          onClick={openMine}
-          className={bar.power}
-        >
-          {progress !== null ? st.progress(progress) : st.youOpen}
-        </Button>
-      ) : (
-        <Button variant="primary" size="lg" icon={Play} loading={busy === "play"} onClick={play} className={bar.power}>
-          {t.joined.play}
-        </Button>
-      )}
-      {sh?.local && localActive && (
-        <Button variant="secondary" icon={Square} loading={local.status === "stopping" || busy === "close"} onClick={closeMine}>
-          {st.closeMine}
-        </Button>
-      )}
-      {toolbar &&
-        createPortal(
-          <>
-            <ToolButton
-              icon={RefreshCw}
-              disabled={busy !== null}
-              onClick={refresh}
-            >
-              {t.joined.refresh}
-            </ToolButton>
-            <ToolButton
-              icon={ListPlus}
-              disabled={busy !== null}
-              onClick={readd}
-            >
-              {t.joined.readd}
-            </ToolButton>
-            <ToolButton icon={Trash2} disabled={busy !== null} onClick={() => setConfirmRemove(true)}>
-              {t.joined.removeFromList}
-            </ToolButton>
-          </>,
-          toolbar,
-        )}
-
+    <>
       <AnimatePresence>
         {askDownload && (
           <Dialog
@@ -384,6 +371,6 @@ export function JoinedActions({ view, toolbar }: { view: JoinedView; toolbar: HT
           </Dialog>
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
-}
+});
