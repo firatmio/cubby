@@ -16,6 +16,7 @@ export const JOIN_TEXT = {
     find: "Bul",
     tryText: ["Kodun yoksa ", "örneği dene", ". Linkin tamamını da yapıştırabilirsin."],
     invitePage: "Davet sayfası",
+    mod: ["{n} mod", "{n} mod"],
     j: {
       hint: "",
       badChar: "0, O, 1, I ve L kodlarda yok; birbirine karışmasınlar diye.",
@@ -35,6 +36,7 @@ export const JOIN_TEXT = {
     find: "Find",
     tryText: ["No code? ", "Try the example", ". You can paste the whole link too."],
     invitePage: "Invite page",
+    mod: ["{n} mod", "{n} mods"],
     j: {
       hint: "",
       badChar: "Codes never use 0, O, 1, I or L, so they can't be mixed up.",
@@ -63,11 +65,10 @@ export function joinWidgetHtml(lang: Lang): string {
 <div class="found" hidden>
 <div class="fimg"></div>
 <div class="fb">
-<p class="fhost"></p><b class="fname"></b><p class="ftech"></p>
-<a class="fprofile" hidden><span class="face" style="width:20px;height:20px"><i></i><i></i></span><span></span></a>
+<a class="fhost"><span class="face" style="width:22px;height:22px" hidden><i></i><i></i></span><span></span></a>
+<b class="fname"></b><p class="ftech"></p>
 <p class="fstatus" hidden><span class="dot"></span><span></span></p>
-<p class="fmods" hidden></p>
-<div class="fact"><a class="btn sm" id="jopen" href="#">${e(it.open)}</a><a class="btn sm ghost" id="jpage" href="#">${e(t.invitePage)}</a></div>
+<div class="fact"><a class="btn" id="jopen" href="#">${e(it.open)}</a><a class="fmore" id="jpage" href="#">${e(t.invitePage)}</a></div>
 <p class="falert">${e(it.notDetected)}</p>
 </div>
 </div>`;
@@ -82,7 +83,8 @@ export function joinData(lang: Lang) {
     tooMany: it.tooMany,
     eyebrow: it.eyebrow,
     hostInvites: it.hostInvites("{host}"),
-    mods: it.modsNote(999).replace("999", "{n}"),
+    mine: it.mineTitle,
+    mod: t.mod,
     sampleInvite: {
       world: t.sampleWorld,
       host: "Fırat",
@@ -109,19 +111,25 @@ export const JOIN_CSS = `
 .jmsg{min-height:22px;margin-top:12px;color:var(--text-2);font-size:14.5px}.jmsg.err{color:var(--danger)}
 .try{margin-top:4px;color:var(--text-2);font-size:14.5px}
 .try button{padding:0;border:0;background:none;color:var(--text);font-weight:600;text-decoration:underline;cursor:pointer}
-.found{display:flex;gap:16px;align-items:center;margin-top:16px;padding:12px;border-radius:20px;background:var(--surface);animation:jpop .4s cubic-bezier(.2,.8,.2,1) both}
+/* Davet bulununca kart yeter; "Davet bulundu." yalnız ekran okuyucuya. */
+[data-st=found] .try{display:none}
+[data-st=found] .jmsg{position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%)}
+.found{margin-top:16px;overflow:hidden;border-radius:20px;background:var(--surface);animation:jpop .4s cubic-bezier(.2,.8,.2,1) both}
 .found[hidden]{display:none}
-.fimg{flex:none;align-self:stretch;width:120px;min-height:84px;border-radius:12px;background:var(--surface-3) center/cover}
-.fb{flex:1;min-width:0}.fhost{color:var(--text-2);font-size:13.5px}.fname{display:block;font-size:19px;font-weight:700}
-.ftech,.fmods{color:var(--text-2);font-size:13.5px}
-.fprofile{display:inline-flex;gap:6px;align-items:center;margin-top:4px;color:var(--text-2);font-size:13px}.fprofile[hidden]{display:none}
-.fstatus{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:14px;font-weight:500}.fstatus[hidden]{display:none}
-.fstatus .dot{width:8px;height:8px;border-radius:50%;background:var(--text-3)}.fstatus.open .dot{background:var(--accent)}.fstatus.closed{color:var(--text-2)}
-.fact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.fact[hidden]{display:none}
+.fimg{height:136px;background:var(--surface-3) center 60%/cover}
+.fb{padding:18px 20px 20px}
+.fhost{display:inline-flex;gap:8px;align-items:center;color:var(--text-2);font-size:14.5px}.fhost .face[hidden]{display:none}
+.fhost[href]:hover{color:var(--text)}
+.fname{display:-webkit-box;margin-top:6px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font-size:24px;line-height:1.2;letter-spacing:-.02em;font-weight:700}
+.ftech{margin-top:4px;color:var(--text-2);font-size:14.5px}
+.fstatus{display:flex;gap:10px;align-items:baseline;margin-top:14px;font-size:15px;line-height:1.4;font-weight:500}.fstatus[hidden]{display:none}
+.fstatus .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--text-3)}.fstatus.open .dot{background:var(--accent)}
+.fact{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:18px}.fact[hidden]{display:none}
+.fmore{color:var(--text-2);font-size:15px;font-weight:500}.fmore:hover{color:var(--text)}
 .falert{display:none;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--warning-soft);color:var(--warning);font-size:13.5px}
 .found.missing .falert{display:block}
 @keyframes jpop{from{opacity:0;transform:translateY(12px)}}
-@media (max-width:520px){.jform.js .cells{gap:6px}.cells span{border-radius:12px}.found{flex-direction:column;align-items:stretch}.fimg{width:100%;height:120px}}
+@media (max-width:520px){.jform.js .cells{gap:6px}.cells span{border-radius:12px}.fimg{height:112px}.fb{padding:16px}.fact .btn{width:100%}.fmore{margin:4px auto 0}}
 `;
 
 /** `initJoin(kök, metinler)` tanımlar; sayfanın kendi betiğinden önce gelir. */
@@ -163,15 +171,16 @@ async function look(c){
 }
 function fill(c,v,sample){
   shown=c;inv=v;
-  q(".fhost").textContent=v.host?T.hostInvites.replace("{host}",v.host):T.eyebrow;
-  q(".fname").textContent=v.world;q(".ftech").textContent=v.tech;
-  const pr=q(".fprofile"),hp=v.hostProfile;pr.hidden=!hp;
-  if(hp){pr.href="/u/"+hp.handle;pr.lastChild.textContent=hp.name+" · @"+hp.handle;$$("i",pr).forEach((i)=>i.style.backgroundImage='url("'+hp.avatar+'")');}
+  const h=q(".fhost"),hp=v.hostProfile,face=h.firstChild;
+  h.lastChild.textContent=v.mine?T.mine:v.host?T.hostInvites.replace("{host}",v.host):T.eyebrow;face.hidden=!hp;
+  if(hp){h.href="/u/"+hp.handle;$$("i",face).forEach((i)=>i.style.backgroundImage='url("'+hp.avatar+'")');}else h.removeAttribute("href");
+  q(".fname").textContent=v.world;
+  // Yükleyicinin sürümü oyuncuya bir şey demez: "Fabric 0.19.5 · Minecraft 1.21.1" → "Fabric · Minecraft 1.21.1".
+  q(".ftech").textContent=v.tech.replace(/^(\S+) [\d.]+(?= ·)/,"$1")+(v.mods>0?" · "+T.mod[v.mods===1?0:1].replace("{n}",v.mods):"");
   const st=q(".fstatus"),line=v.line&&v.line[document.documentElement.lang==="en"?"en":"tr"];st.hidden=!line;
   if(line){st.className="fstatus "+line.state;st.lastChild.textContent=line.text;}
-  const mods=q(".fmods");mods.hidden=!(v.mods>0);mods.textContent=v.mods>0?T.mods.replace("{n}",v.mods):"";
   fact.hidden=sample;q("#jopen").href="cubby://join?c="+c;q("#jpage").href="/join/"+c;found.classList.remove("missing");
-  fimg.style.backgroundImage="";
+  fimg.style.backgroundImage='url("/site/kapak.webp")';
   if(v.cover){const im=new Image();im.onload=()=>{if(shown===c)fimg.style.backgroundImage='url("'+v.cover+'")';};im.src=v.cover;}
   found.hidden=false;tell();
 }

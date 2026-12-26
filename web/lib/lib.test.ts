@@ -176,6 +176,13 @@ describe("sayfa", () => {
     expect(data(invitePage(view({ host: "Fırat", status: open, hostProfile, shared: { host: "Eto", waitFor: null, names: ["Fırat", "Eto"] } })))).toMatchObject({ host: "Eto", yuz: null });
     expect(data(invitePage(view()))).toEqual({ host: "", yuz: null, acik: null, n: 0 });
     expect(invitePage(view({ host: "</script><b>" }))).not.toContain("</script><b>");
+    // Kendi dünyan: sahnede ev sahibisin; ortak dünyayı başkası açtıysa misafir.
+    const own = invitePage(view({ host: "Fırat", mine: true, viewer: "/heads/preset-6.png", status: { state: "closed" } }));
+    expect(own).toContain("Bu senin dünyan");
+    expect(own).toContain("sen açınca arkadaşların girebilir");
+    expect(own).toContain('data-ben="/heads/preset-6.png"');
+    expect(data(own)).toMatchObject({ ben: true });
+    expect(data(invitePage(view({ host: "Fırat", mine: true, status: open, shared: { host: "Eto", waitFor: null, names: [] } })))).not.toHaveProperty("ben");
   });
 
   test("dil seçimi", () => {

@@ -5,12 +5,15 @@
  * değişir; betik, WebGL2 ya da ekran kartı yoksa sayfalar eski görünümünde (kapak, maden) kalır.
  */
 
+import { esc } from "./theme.js";
+
 /** `<head>`e: sahnenin açılıp açılamayacağına sayfa çizilmeden bakar, görünüm sonradan zıplamasın. */
 export const kopruHead = (nonce: string) => `
 <script nonce="${nonce}">try{if(document.createElement("canvas").getContext("webgl2",{failIfMajorPerformanceCaveat:true}))document.documentElement.classList.add("k3")}catch(e){}</script>`;
 
-export const kopruHtml = (nonce: string, sahne: "kopru" | "insa" | "ada" | "kapi" = "kopru") =>
-  `<div class="k3d ${sahne}" aria-hidden="true"><canvas id="${sahne}"></canvas></div><script nonce="${nonce}" src="/site/motor.js" defer></script><script nonce="${nonce}" src="/site/${sahne}.js" defer></script>`;
+/** `ben`: bakan kişinin skini (yalnız `kopru`). */
+export const kopruHtml = (nonce: string, sahne: "kopru" | "insa" | "ada" | "kapi" = "kopru", ben?: string | null) =>
+  `<div class="k3d ${sahne}" aria-hidden="true"${ben ? ` data-ben="${esc(ben)}"` : ""}><canvas id="${sahne}"></canvas></div><script nonce="${nonce}" src="/site/motor.js" defer></script><script nonce="${nonce}" src="/site/${sahne}.js" defer></script>`;
 
 export const KOPRU_CSS = `
 .k3d{display:none}

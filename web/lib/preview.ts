@@ -21,6 +21,8 @@ export interface InvitePreview {
   mods: number;
   /** Davet edenin Cubby profili; yalnız profil herkese açıksa. */
   hostProfile: HostProfile | null;
+  /** Bakan kişinin kendi dünyası (`viewer`). */
+  mine?: true;
 }
 
 export interface HostProfile {
@@ -47,7 +49,7 @@ export function techOf(record: InviteRecord): string {
  */
 export async function loadPreview(
   code: string,
-  deps: { kv?: Getter; db?: Db; profile?: boolean } = {},
+  deps: { kv?: Getter; db?: Db; profile?: boolean; viewer?: { id: string } | null } = {},
 ): Promise<InvitePreview | null> {
   const kv = deps.kv ?? redis();
   const [record, status, shared] = await Promise.all([
@@ -57,7 +59,9 @@ export async function loadPreview(
   ]);
   if (!record) return null;
   const owner = record.account && deps.profile !== false ? await accountById(deps.db ?? defaultDb(), record.account).catch(() => null) : null;
-  const hostProfile = owner?.profilePublic
+  const mine = !!record.account && record.account === deps.viewer?.id;
+  // Gizli profil yalnız sahibinin kendisine görünür.
+  const hostProfile = owner && (owner.profilePublic || mine)
     ? { handle: owner.handle, name: owner.displayName, avatar: avatarUrl(owner) }
     : null;
   return {
@@ -69,5 +73,6 @@ export async function loadPreview(
     shared: sharedView(shared, record.host ?? null, Math.floor(Date.now() / 1000)),
     mods: record.mods ?? 0,
     hostProfile,
+    ...(mine && { mine }),
   };
 }

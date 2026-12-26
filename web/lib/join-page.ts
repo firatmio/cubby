@@ -47,10 +47,10 @@ const STYLE = `
 @media (max-width:900px){.k3 .auth>.page.jp{grid-template-columns:minmax(0,640px);align-content:start;padding:calc(46svh - 26px) var(--m) 40px}.k3 .jp h1{font-size:34px}.k3 .jp .lead{margin-top:8px;font-size:15.5px}.k3 .jp #join{margin-top:20px}}
 `;
 
-export function joinPage(lang: Lang, origin: string, nonce: string, user: HeaderUser = null): string {
+export function joinPage(lang: Lang, origin: string, nonce: string, user: HeaderUser = null, viewer: string | null = null): string {
   const t = TEXT[lang];
   const j = JOIN_TEXT[lang];
-  const body = `<div class="auth">${kopruHtml(nonce)}${sceneHtml("mine", lang)}<main class="page jp">
+  const body = `<div class="auth">${kopruHtml(nonce, "kopru", viewer)}${sceneHtml("mine", lang)}<main class="page jp">
 <section>
 <h1>${e(j.joinTitle)}</h1>
 <p class="lead">${e(j.joinLead)}</p>

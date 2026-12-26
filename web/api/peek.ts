@@ -17,6 +17,7 @@ import { codeOf } from "../lib/owned.js";
 import { loadPreview } from "../lib/preview.js";
 import { latestRelease } from "../lib/release.js";
 import { LOOKUP_RULES, allowed, allowedKey, redis } from "../lib/store.js";
+import { viewerOf } from "../lib/viewer.js";
 import { confirmSubscription, handleDaily, handlePing, type Deps as YoutubeDeps } from "../lib/youtube.js";
 
 const youtubeDeps = (req: Request): YoutubeDeps => ({
@@ -36,10 +37,10 @@ export async function GET(req: Request): Promise<Response> {
   if (!code) return error("not_found", 404);
   if (code === BIRD_CODE) return json({ code, go: BIRD_PATH });
   if (!(await allowed(req, "lookup", LOOKUP_RULES))) return error("rate_limited", 429);
-  const invite = await loadPreview(code);
+  const invite = await loadPreview(code, { viewer: await viewerOf(req) });
   if (!invite) return error("not_found", 404);
   // Durum satırı iki dilde hazır gelir; Katıl kartı dili değişince yenisini seçer.
-  const line = { tr: statusLine("tr", invite.status, invite.shared), en: statusLine("en", invite.status, invite.shared) };
+  const line = { tr: statusLine("tr", invite.status, invite.shared, invite.mine), en: statusLine("en", invite.status, invite.shared, invite.mine) };
   return json({ code, invite: { ...invite, line } });
 }
 

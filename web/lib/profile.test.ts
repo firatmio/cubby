@@ -122,6 +122,9 @@ describe("profil sayfası (PGlite)", () => {
     expect((await loadPreview("K7M2QX", { kv, db: d }))?.hostProfile).toBeNull();
 
     await updateProfile(d, a.id, { profilePublic: true });
+    // Kod bakanın kendisininse `mine`; başkasında alan hiç yok.
+    expect((await loadPreview("K7M2QX", { kv, db: d, viewer: { id: a.id } }))?.mine).toBe(true);
+    expect(await loadPreview("K7M2QX", { kv, db: d, viewer: { id: B } })).not.toHaveProperty("mine");
     expect((await loadPreview("K7M2QX", { kv, db: d }))?.hostProfile).toEqual({
       handle: "firat",
       name: "Ad firat",

@@ -107,6 +107,9 @@ export function layout(lang: Lang, head: Head, shell: Shell, body: string): stri
 }
 
 export interface InviteView {
+  mine?: boolean;
+  /** Giriş yapmışsa bakanın skini: sahnede "Sen". */
+  viewer?: string | null;
   lang: Lang;
   origin: string;
   code: string;
@@ -139,15 +142,17 @@ export function statusLine(
   lang: Lang,
   status: StatusView | null,
   shared: SharedView | null,
+  /** Bakan kişinin kendi dünyası: "arkadaşın açınca" denmez. */
+  mine = false,
 ): { state: "open" | "closed"; text: string } | null {
   const t = TEXT[lang];
   if (status?.state === "open") {
     if (shared?.host) return { state: "open", text: t.sharedOpen(shared.host, status.players) };
-    return { state: "open", text: status.players > 0 ? t.statusOpenPlayers(status.players) : t.statusOpenEmpty };
+    return { state: "open", text: status.players > 0 ? t.statusOpenPlayers(status.players) : mine ? t.mineOpen : t.statusOpenEmpty };
   }
   if (shared?.waitFor) return { state: "closed", text: t.sharedWait(shared.waitFor) };
   if (shared && shared.names.length > 0) return { state: "closed", text: t.sharedCanOpen(shared.names) };
-  if (status?.state === "closed") return { state: "closed", text: t.statusClosed };
+  if (status?.state === "closed") return { state: "closed", text: mine ? t.mineClosed : t.statusClosed };
   return null;
 }
 
@@ -199,7 +204,7 @@ export function invitePage(v: InviteView): string {
   const e = escapeHtml;
   const deep = `${APP_SCHEME}://join?c=${v.code}`;
   const coverUrl = v.cover ? `${v.origin}${v.cover}` : null;
-  const line = statusLine(v.lang, v.status, v.shared);
+  const line = statusLine(v.lang, v.status, v.shared, v.mine);
   const status = line ? `<p class="status ${line.state}"><span class="dot"></span>${e(line.text)}</p>` : "";
   const size = v.downloadSize ? ` <small>${e(v.downloadSize)}</small>` : "";
   const scene = {
@@ -208,6 +213,8 @@ export function invitePage(v: InviteView): string {
     yuz: v.hostProfile && (!v.shared?.host || v.shared.host === v.host) ? v.hostProfile.avatar : null,
     acik: line ? line.state === "open" : null,
     n: v.status?.state === "open" ? v.status.players : 0,
+    // Kendi dünyan (ortak dünyayı o an başkası açmadıysa): sahnede misafir değil, ev sahibisin.
+    ...(v.mine && (!v.shared?.host || v.shared.host === v.host) && { ben: true }),
   };
   return layout(
     v.lang,
@@ -224,7 +231,7 @@ export function invitePage(v: InviteView): string {
     `<main class="page">
 <section class="hero">
 <p class="mobile">${e(t.desktopOnly)}</p>
-<p class="eyebrow">${e(v.host ? t.hostInvites(v.host) : t.eyebrow)}</p>
+<p class="eyebrow">${e(v.mine ? t.mineTitle : v.host ? t.hostInvites(v.host) : t.eyebrow)}</p>
 <h1>${e(v.world)}</h1>
 <p class="tech">${e(v.tech)}</p>
 ${hostLink(v.hostProfile)}
@@ -254,7 +261,7 @@ ${cells(v.code)}
 ${v.cover ? `<img class="pcover" src="${e(v.cover)}" alt="" loading="lazy">` : ""}
 </aside>
 </main>
-${kopruHtml(v.nonce)}<script type="application/json" id="kdata">${JSON.stringify(scene).replace(/</g, "\\u003c")}</script>`,
+${kopruHtml(v.nonce, "kopru", v.viewer)}<script type="application/json" id="kdata">${JSON.stringify(scene).replace(/</g, "\\u003c")}</script>`,
   );
 }
 
