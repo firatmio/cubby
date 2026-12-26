@@ -1,11 +1,12 @@
 /**
- * `/download`: Cubby'yi indirme sayfası. Girişle aynı dünyada geçer ama gece yerine sabah: kafalar
- * zeminde sıra bekler, ortada tek bir büyük indirme düğmesi ve kurulumun üç adımı. Dosyanın kendisi
+ * `/download`: Cubby'yi indirme sayfası. İndirmeye basınca 3B sahnede boş adaya ev kurulur (`kopru.ts`, `insa.js`);
+ * sahne açılamazsa sabah çayırı: kafalar zeminde sıra bekler, ortada tek bir büyük indirme düğmesi ve kurulumun üç adımı. Dosyanın kendisi
  * `/download/windows`'tan (`api/download.ts`, sabit küçük indiriciye yönlendirir); altındaki küçük
  * bağlantı `/download/windows/full` ile son tam kurulum dosyasını verir.
  */
 
 import type { Lang } from "./i18n.js";
+import { KOPRU_CSS, kopruHead, kopruHtml } from "./kopru.js";
 import { formatSize, type LatestRelease } from "./release.js";
 import { SCENE_CSS, sceneHtml } from "./scene.js";
 import { DOWNLOAD_FILE, DOWNLOAD_FULL, documentHtml, JOIN_PATH, esc as e, LOGO, RELEASES_URL, type HeaderUser } from "./theme.js";
@@ -24,6 +25,8 @@ const TEXT = {
       ["Kur", "Bir dakika sürer. Sonra Cubby kendini kendisi günceller."],
       ["Dünyanı aç ya da katıl", "Yeni dünya kur, ya da arkadaşının 6 karakterlik koduyla gir."],
     ] as [string, string][],
+    started: ["İndirme başlıyor", "Bitince inen dosyayı aç.", "Adan o sırada kuruluyor."],
+    retry: "İnmediyse tekrar dene",
     full: "Tam kurulum dosyası",
     releases: "Tüm sürümler",
     haveCode: "Davet kodum var",
@@ -41,6 +44,8 @@ const TEXT = {
       ["Install", "Takes a minute. After that, Cubby keeps itself up to date."],
       ["Open your world or join", "Create a new world, or join with your friend's 6-character code."],
     ] as [string, string][],
+    started: ["Your download is starting", "When it's done, open the file.", "Your island is being built meanwhile."],
+    retry: "Didn't start? Try again",
     full: "Full installer",
     releases: "All releases",
     haveCode: "I have a code",
@@ -74,20 +79,42 @@ const STYLE = `
 .dlside span{color:var(--text-2);font-size:14px;line-height:1.45}
 .dlside .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 @media (max-width:820px){.dlcard{grid-template-columns:1fr}.dlside{border-left:0;border-top:1px solid rgba(255,255,255,.07)}.dlmain,.dlside{padding:26px}.dlmain h1{font-size:34px}.dlbtn{gap:10px;height:58px;padding:0 20px;font-size:16px;white-space:nowrap}.auth>.page.dlp{padding-top:24px;padding-bottom:170px}}
+.dlgo{display:none;padding:14px 18px;border-radius:18px;background:rgba(108,192,74,.16);font-size:15px}
+.dlgo i{display:none;font-style:normal}.k3 .dlgo i{display:inline}
+.indi .dlgo{display:block;animation:dlgo .4s cubic-bezier(.2,.8,.2,1) both}@keyframes dlgo{from{opacity:0;transform:translateY(8px)}}
+.dlgo b{display:block;color:var(--text);font-size:16px}.dlgo a{color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.indi .dlside li:first-child::before{background:var(--accent);color:#10210a}
+.k3 .insa{background:linear-gradient(#34486f,#d48d78 62%,#4c4659)}
+.k3 .insa::before{background:linear-gradient(90deg,rgba(22,26,42,.84),rgba(22,26,42,.58) 34%,rgba(22,26,42,0) 60%)}
+.k3 .auth{min-height:0;overflow:visible}.k3 .auth .scene{display:none}.k3 .auth .k3d{z-index:0}
+.k3 .auth>.page.dlp{display:block;min-height:0;padding:0 var(--m) 72px}
+.k3 .dlcard{display:block;width:auto;overflow:visible;border:0;border-radius:0;background:none;backdrop-filter:none;box-shadow:none}
+.k3 .dlmain{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;width:min(46%,560px);min-height:max(540px,calc(100svh - 150px));padding:92px 0 24px}
+.k3 .dlmain .mark{display:none}.k3 .dlmain h1{font-size:clamp(40px,5vw,76px);line-height:1;letter-spacing:-.04em;text-shadow:0 2px 24px rgba(0,0,0,.3)}
+.k3 .dlmain>p,.k3 .dlmain .full{color:rgba(255,255,255,.86)}.k3 .dlmain .full{margin-top:0}.k3 .dlmain .full small,.k3 .dlmain .facts{color:rgba(255,255,255,.72)}
+.k3 .dlmain .facts{min-height:72px;align-content:flex-start}.k3 .indi .facts{display:none}
+.k3 .dlgo{order:1;min-height:72px;background:rgba(24,34,30,.78)}
+.k3 .dlside{gap:20px;padding:26px 28px;border:0;border-radius:var(--radius-card);background:var(--surface)}
+.k3 .dlside ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+@media (max-width:900px){.k3 .insa::before{background:linear-gradient(rgba(22,26,42,.5),rgba(22,26,42,0) 30%)}.k3 .dlmain{justify-content:flex-start;width:auto;min-height:0;padding:calc(46svh - 24px) 0 32px}.k3 .dlmain h1{font-size:38px}.k3 .dlmain .dlbtn{align-self:stretch}.k3 .dlgo{align-self:stretch;background:rgba(108,192,74,.16)}.k3 .dlside ol{grid-template-columns:minmax(0,1fr);gap:16px}}
 `;
 
-export function downloadPage(lang: Lang, origin: string, release: LatestRelease | null, user: HeaderUser = null): string {
+/** İndirmeye basılınca sıradaki adım görünür (sahne olmasa da). */
+const SCRIPT = `document.querySelectorAll("[data-indir]").forEach((a)=>a.addEventListener("click",()=>{document.querySelector(".dlcard").classList.add("indi");const g=document.querySelector(".dlgo");g.querySelector("a").href=a.getAttribute("href");g.querySelector("b").textContent=g.dataset.t}));`;
+
+export function downloadPage(lang: Lang, origin: string, release: LatestRelease | null, user: HeaderUser = null, nonce = ""): string {
   const t = TEXT[lang];
   const size = release ? formatSize(release.size) : "";
   const facts = [...(release ? [t.version(release.version)] : []), ...t.facts];
-  const body = `<div class="auth">${sceneHtml("dawn", lang)}<main class="page dlp">
+  const body = `<div class="auth">${nonce ? kopruHtml(nonce, "insa") : ""}${sceneHtml("dawn", lang)}<main class="page dlp">
 <section class="dlcard">
 <div class="dlmain">
 <span class="mark">${LOGO}</span>
 <h1>${e(t.title)}</h1>
 <p>${e(t.lede)}</p>
-<a class="dlbtn" href="${DOWNLOAD_FILE}">${ARROW}${e(t.button)}</a>
-<a class="full" href="${DOWNLOAD_FULL}">${e(t.full)}${size ? ` <small>· ${e(size)}</small>` : ""}</a>
+<a class="dlbtn" data-indir href="${DOWNLOAD_FILE}">${ARROW}${e(t.button)}</a>
+<div class="dlgo" role="status" data-t="${e(t.started[0]!)}"><b></b>${e(t.started[1]!)} <i>${e(t.started[2]!)}</i> <a href="${DOWNLOAD_FILE}">${e(t.retry)}</a></div>
+<a class="full" data-indir href="${DOWNLOAD_FULL}">${e(t.full)}${size ? ` <small>· ${e(size)}</small>` : ""}</a>
 <ul class="facts">${facts.map((f) => `<li>${e(f)}</li>`).join("")}</ul>
 </div>
 <div class="dlside">
@@ -103,7 +130,8 @@ export function downloadPage(lang: Lang, origin: string, release: LatestRelease 
       head: { title: `${t.title} • Cubby`, desc: t.desc, url: `${origin}/download`, image: `${origin}/icon.png` },
       path: "/download",
       header: { user },
-      style: SCENE_CSS + STYLE,
+      style: SCENE_CSS + KOPRU_CSS + STYLE,
+      ...(nonce && { headExtra: kopruHead(nonce), script: { nonce, code: SCRIPT } }),
     },
     body,
   );

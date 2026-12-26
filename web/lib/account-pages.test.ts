@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { accountPage, privateProfilePage, profilePage, signupPage } from "./account-pages.js";
+import { accountPage, appLoginPage, codePage, loginPage, messageCard, privateProfilePage, profilePage, signupPage } from "./account-pages.js";
 
 const now = 1_800_000_000;
 const acc = { id: "u1", handle: "firat", displayName: "Fırat", avatar: "preset:0", avatarVersion: 0, profilePublic: true, createdAt: now, hasLogin: true, profileCover: null, equipped: {} };
@@ -16,6 +16,23 @@ describe("profil ve hesap sayfaları", () => {
     expect(html.indexOf("signup.restore")).toBeLessThan(html.indexOf("op=signup\""));
     expect(signupPage(base)).not.toContain("signup.restore");
   });
+  test("giriş sayfalarında 3B kapı; diğer kartlarda yok, hepsinde tek nonce", () => {
+    const b = { lang: "tr" as const, origin: "https://x" };
+    const giris = loginPage({ ...b, providers: ["discord"], emailOn: true });
+    for (const h of [giris, codePage({ ...b, email: "a@b.c", intent: "login" }), appLoginPage({ ...b, code: "K7M2QX", nonce: "abcdefghijklmnopqrst" })]) {
+      expect(h).toContain('src="/site/kapi.js" defer');
+      expect(new Set([...h.matchAll(/<script nonce="([^"]+)"/g)].map((m) => m[1])).size).toBe(1);
+    }
+    expect(giris).toContain("class=\"scene"); // sahne açılmazsa eski görünüm
+    expect(messageCard(b, "x", "y")).not.toContain("kapi.js");
+  });
+
+  test("profil kartında kapalı dünya yalnız durumunu söyler", () => {
+    const preview = { world: "Ada", host: "A", tech: "Fabric", cover: null, status: { state: "closed" as const }, shared: null, mods: 0 } as never;
+    const h = profilePage({ lang: "tr", origin: "https://x", account: acc, own: false, worlds: [{ code: "K7M2QX", preview }], relation: null });
+    expect(h).toContain('<span class="badge closed">Şu an kapalı</span>');
+  });
+
   test("profil: istatistik, ortak arkadaşlar, paylaş, Cubby kartı", () => {
     const html = profilePage({
       lang: "tr", origin: "https://x", me: viewer, account: acc, own: false, worlds: [], relation: "none",
@@ -28,6 +45,16 @@ describe("profil ve hesap sayfaları", () => {
     expect(html).toContain('data-share="https://x/u/firat"');
     expect(html).toContain("Cubby nedir?");
     expect(html).toMatch(/<script nonce="[^"]+">/);
+  });
+
+  test("3B ada: yalnız sayfada görünen bilgiler; gizli profilde dünya, arkadaş ve kupa sayısı yok", () => {
+    const veri = (h: string) => JSON.parse(h.match(/id="adata">(.*?)<\/script>/)![1]!);
+    const base = { lang: "tr" as const, origin: "https://x", me: viewer, relation: "none" as const };
+    const acik = profilePage({ ...base, account: { ...acc, displayName: "</script><b>" }, own: false, worlds: [], mutual: [{ id: "p", handle: "ece", name: "Ece", avatar: "/heads/preset-1.png" }] });
+    expect(acik).not.toContain("</script><b>");
+    expect(veri(acik)).toMatchObject({ ad: "</script><b>", gizli: false, ortak: [{ ad: "Ece" }], ben: "/heads/preset-0.png" });
+    expect(acik.match(/<script nonce="([^"]+)"/g)!.every((n, _, l) => n === l[0])).toBe(true);
+    expect(veri(privateProfilePage({ ...base, account: { ...acc, profilePublic: false } }))).toEqual({ ad_: "firat", ad: "Fırat", yuz: "/heads/preset-0.png", renk: null, gizli: true, boy: 0, ben: null, ortak: [], dunyalar: [] });
   });
 
   test("kendi profilinde ortak arkadaş ve indir kartı yok", () => {

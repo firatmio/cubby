@@ -2,7 +2,7 @@
  * Davet kodunu yazma parçası: altı kutu, mesaj satırı, "örneği dene" ve bulunan davetin kartı. Ana
  * sayfanın Katıl bölümünde ve `/join` sayfasında aynısı kullanılır. Kod `/api/peek`'te aranır; betik
  * yoksa form `GET /join?code=` ile davet sayfasına gider. Betik kökte `data-st` tutar (checking,
- * found, sample, bad): sayfalar görünümü buna bağlayabilir.
+ * found, sample, bad) ve her değişiklikte "kod" olayını yollar ({n, st, v}): sayfalar görünümü buna bağlar.
  */
 
 import { BIRD_PATH } from "./bird.js";
@@ -89,6 +89,7 @@ export function joinData(lang: Lang) {
       tech: t.j.sampleTech,
       cover: "/site/kapak.webp",
       mods: 12,
+      oyuncu: 3,
       line: { [lang]: { state: "open", text: t.j.sampleLine } },
     },
   };
@@ -130,13 +131,14 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const A="23456789ABCDEFGHJKMNPQRSTUVWXYZ",q=(s)=>root.querySelector(s);
 const form=q(".jform"),input=q("#jcode"),cells=$$(".cells span",root),msg=q(".jmsg"),found=q(".found"),fimg=q(".fimg"),fact=q(".fact");
 form.classList.add("js");input.removeAttribute("maxlength");
-let code="",seq=0,shown="",demo=0;
-const say=(k,err)=>{msg.textContent=k?T[k]:"";msg.classList.toggle("err",!!err);root.dataset.st=err?"bad":k||"";};
+let code="",seq=0,shown="",demo=0,inv=null;
+const tell=()=>{root.kod={n:code.length,st:root.dataset.st||"",v:shown?inv:null};root.dispatchEvent(new CustomEvent("kod",{detail:root.kod}));};
+const say=(k,err)=>{msg.textContent=k?T[k]:"";msg.classList.toggle("err",!!err);root.dataset.st=err?"bad":k||"";tell();};
 const shake=()=>{form.classList.remove("shake");void form.offsetWidth;form.classList.add("shake");};
 const copy=(t)=>navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{});
 const fmt=(c)=>c.slice(0,3)+"-"+c.slice(3);
-const render=()=>{const f=document.activeElement===input;cells.forEach((c,i)=>{c.textContent=code[i]||"";c.classList.toggle("full",!!code[i]);c.classList.toggle("c",f&&i===Math.min(code.length,5));});};
-const hide=()=>{shown="";found.hidden=true;};
+const render=()=>{const f=document.activeElement===input;cells.forEach((c,i)=>{c.textContent=code[i]||"";c.classList.toggle("full",!!code[i]);c.classList.toggle("c",f&&i===Math.min(code.length,5));});tell();};
+const hide=()=>{shown="";found.hidden=true;tell();};
 input.addEventListener("input",()=>{
   clearInterval(demo);
   const v=input.value,m=/(?:join\/|[?&]c(?:ode)?=)([A-Za-z0-9-]{6,8})/i.exec(v);
@@ -160,7 +162,7 @@ async function look(c){
   say("found");fill(c,r.invite,false);
 }
 function fill(c,v,sample){
-  shown=c;
+  shown=c;inv=v;
   q(".fhost").textContent=v.host?T.hostInvites.replace("{host}",v.host):T.eyebrow;
   q(".fname").textContent=v.world;q(".ftech").textContent=v.tech;
   const pr=q(".fprofile"),hp=v.hostProfile;pr.hidden=!hp;
@@ -171,7 +173,7 @@ function fill(c,v,sample){
   fact.hidden=sample;q("#jopen").href="cubby://join?c="+c;q("#jpage").href="/join/"+c;found.classList.remove("missing");
   fimg.style.backgroundImage="";
   if(v.cover){const im=new Image();im.onload=()=>{if(shown===c)fimg.style.backgroundImage='url("'+v.cover+'")';};im.src=v.cover;}
-  found.hidden=false;
+  found.hidden=false;tell();
 }
 q(".try button").addEventListener("click",()=>{
   clearInterval(demo);seq++;hide();code="";input.value="";render();

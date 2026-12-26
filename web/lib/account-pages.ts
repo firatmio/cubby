@@ -6,6 +6,8 @@
 
 import type { Account, Device } from "./accounts.js";
 import { ACCOUNT_TEXT, ago, type AccountText } from "./account-text.js";
+import { TEXT as INVITE_TEXT } from "./i18n.js";
+import { KOPRU_CSS, kopruHead, kopruHtml } from "./kopru.js";
 import { avatarUrl, presetUrl } from "./avatar.js";
 import { PRESETS } from "./handle.js";
 import { cells, escapeHtml as e, layout, statusLine } from "./html.js";
@@ -122,12 +124,15 @@ export function page(
   script?: { nonce: string; code: string },
   scene = true,
   extraStyle = "",
+  /** 3B bahçe kapısı (`public/site/kapi.js`); açılamazsa çizim gece sahnesi kalır. */
+  gate = false,
 ): string {
+  const nonce = script?.nonce ?? newNonce();
   return layout(
     b.lang,
     { title: `${title} • Cubby`, desc: title, url: b.origin, image: `${b.origin}/icon.png`, noindex: true },
-    { style: STYLE + (scene ? SCENE_CSS + SCENE_STYLE : "") + extraStyle, user: headerUser(b.me), script, plain: true },
-    scene ? `<div class="auth">${sceneHtml("night", b.lang)}<main class="page narrow">${body}</main></div>` : `<main class="page narrow wide">${body}</main>`,
+    { style: STYLE + (scene ? SCENE_CSS + SCENE_STYLE : "") + (gate ? KOPRU_CSS + GATE_STYLE : "") + extraStyle, user: headerUser(b.me), script, plain: true, ...(gate && { headExtra: kopruHead(nonce) }) },
+    scene ? `<div class="auth">${gate ? kopruHtml(nonce, "kapi") : ""}${sceneHtml("night", b.lang)}<main class="page narrow">${body}</main></div>` : `<main class="page narrow wide">${body}</main>`,
   );
 }
 
@@ -173,6 +178,19 @@ const SCENE_STYLE = `
 @keyframes ping{from{transform:scale(0)}}
 @media (max-width:420px){.otp.js .digits{gap:6px}.otp.js .digits span{font-size:24px;border-radius:12px}}
 .auth .card{background:rgba(32,32,32,.9);backdrop-filter:blur(20px) saturate(1.2);border-color:rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(20,10,30,.55)}
+`;
+
+/** 3B sahneyle: kart solda, sahne sağda; telefonda sahne üstte, form hemen altında. */
+const GATE_STYLE = `
+.k3 .auth{min-height:0;overflow:visible}.k3 .auth .scene{display:none}.k3 .auth .k3d{z-index:0}
+.k3 .auth>.page.narrow{grid-template-columns:minmax(0,430px);justify-content:start;align-content:center;min-height:100svh;padding:92px var(--m,24px) 56px}
+.k3 .sendbtn::before{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left}
+.k3 .sendbtn .lbl,.k3 .sendbtn .going{z-index:1}.k3 .sendbtn .lbl{position:relative}
+.k3 .sendbtn.is-going::before{transform:none;transition:transform .85s cubic-bezier(.3,.1,.3,1)}
+.yeni .card{animation:swap .4s cubic-bezier(.2,.8,.2,1)}.yeni h1:focus{outline:none}
+@media (prefers-reduced-motion:reduce){.yeni .card{animation:none}}
+.k3 .kapi::before{background:linear-gradient(90deg,rgba(12,16,32,.6),rgba(12,16,32,0) 50%)}
+@media (max-width:900px){.k3 .k3d.kapi{height:38svh}.k3 .auth>.page.narrow{grid-template-columns:minmax(0,460px);justify-content:center;align-content:start;padding:calc(38svh - 28px) 16px 40px}}
 `;
 
 /** Üst çubuktaki kullanıcı çipi. */
@@ -231,23 +249,56 @@ ${providers}
  * Giriş betikleri: "Kod gönder" önce kâğıt uçağı uçurur, sonra formu gönderir; kod sayfasında altı
  * hane kutulara dolar, tamamlanınca kendiliğinden doğrulanır. Betiksiz de her şey çalışır.
  */
+/**
+ * Giriş formları. Sahne açıkken form arkada gönderilir ve dönen sayfanın yalnız kartı alınır: ada kesilmeden sürer
+ * (`kapi.js` "cubby:sayfa" olayını dinler). Sahne yoksa, "add"de (`/account` bildirimi ilk istekte okunur) ve ağ
+ * hatasında bildiğimiz gönderim.
+ */
 const AUTH_SCRIPT = String.raw`(()=>{
-const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-document.querySelectorAll("form.send").forEach((f)=>f.addEventListener("submit",(ev)=>{
-  if(f.dataset.go)return;ev.preventDefault();f.dataset.go="1";
-  const b=f.querySelector(".sendbtn");if(b){b.classList.add("is-going");b.setAttribute("aria-busy","true");}
-  setTimeout(()=>f.submit(),reduce?0:850);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,root=document.documentElement;
+const sahne=()=>root.classList.contains("k3")&&!!document.getElementById("kapi");
+const getir=async(url,init,ms,yedek)=>{
+  let r,d;
+  try{[r]=await Promise.all([fetch(url,init),new Promise((ok)=>setTimeout(ok,reduce?0:ms))]);d=new DOMParser().parseFromString(await r.text(),"text/html");}catch(e){yedek();return;}
+  const yeni=d.querySelector(".auth>main"),eski=document.querySelector(".auth>main");
+  if(r.redirected&&!d.getElementById("kapi")){location.assign(r.url);return;}
+  if(!yeni||!eski){yedek();return;}
+  yeni.classList.add("yeni");eski.replaceWith(document.adoptNode(yeni));document.title=d.title;
+  history[yeni.querySelector(".err")?"replaceState":"pushState"](null,"",r.redirected||!init?r.url:location.href);
+  scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+  kur();if(!yeni.contains(document.activeElement)){const b=yeni.querySelector("h1");b.tabIndex=-1;b.focus({preventScroll:true});}
+  dispatchEvent(new Event("cubby:sayfa"));
+};
+const gonder=(f,ms)=>{
+  const ekle=f.elements.intent&&f.elements.intent.value==="add";
+  if(!sahne()||ekle){setTimeout(()=>f.submit(),reduce?0:ms);return;}
+  getir(f.action,{method:"POST",body:new URLSearchParams(new FormData(f))},ms,()=>f.submit());
+};
+addEventListener("popstate",()=>location.reload());
+document.addEventListener("click",(ev)=>{
+  const a=ev.target.closest(".auth .card a[href='/login']");
+  if(!a||!sahne()||ev.button||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+  ev.preventDefault();getir(a.href,undefined,0,()=>location.assign(a.href));
+});
+const kur=()=>{
+document.querySelectorAll("form.send,form.via-pw,form[action$='op=signup']").forEach((f)=>f.addEventListener("submit",(ev)=>{
+  ev.preventDefault();if(f.dataset.go)return;f.dataset.go="1";
+  const b=f.querySelector(".sendbtn");if(b)b.classList.add("is-going");
+  f.querySelector("[type=submit]").setAttribute("aria-busy","true");
+  gonder(f,f.matches(".send")?850:f.matches(".via-pw")&&sahne()?600:0);
 }));
 const otp=document.querySelector("form.otp");if(!otp)return;
 const input=otp.querySelector("input[name=code]"),cells=[...otp.querySelectorAll(".digits span")],btn=otp.querySelector(".verifybtn");
 otp.classList.add("js");input.setAttribute("maxlength","6");
 const render=()=>{const v=input.value,f=document.activeElement===input;cells.forEach((c,i)=>{c.textContent=v[i]||"";c.classList.toggle("f",!!v[i]);c.classList.toggle("c",f&&i===Math.min(v.length,5));});};
 let sent=false;
-const submit=()=>{if(sent)return;sent=true;otp.classList.add("is-checking");btn.classList.add("is-going");setTimeout(()=>otp.submit(),reduce?0:500);};
+const submit=()=>{if(sent)return;sent=true;otp.classList.add("is-checking");btn.classList.add("is-going");gonder(otp,sahne()?1100:500);};
 input.addEventListener("input",()=>{input.value=input.value.replace(/\D/g,"").slice(0,6);render();if(input.value.length===6)submit();});
 input.addEventListener("focus",render);input.addEventListener("blur",render);
-otp.addEventListener("submit",(ev)=>{if(sent)return;ev.preventDefault();if(input.value.length===6)submit();else{otp.classList.remove("shake");void otp.offsetWidth;otp.classList.add("shake");input.focus();}});
-input.focus();render();
+otp.addEventListener("submit",(ev)=>{ev.preventDefault();if(sent)return;if(input.value.length===6)submit();else{otp.classList.remove("shake");void otp.offsetWidth;otp.classList.add("shake");input.focus();}});
+input.focus({preventScroll:true});render();
+};
+kur();
 })();`;
 
 const authScript = () => ({ nonce: newNonce(), code: AUTH_SCRIPT });
@@ -265,6 +316,9 @@ ${err(t, o.error)}
 ${loginMethods(t, o)}
 </section>`,
     authScript(),
+    true,
+    "",
+    true,
   );
 }
 
@@ -294,6 +348,9 @@ ${hidden("email", o.email)}${hidden("intent", o.intent)}
 </form>
 </section>`,
     authScript(),
+    true,
+    "",
+    true,
   );
 }
 
@@ -349,6 +406,10 @@ ${
 <button class="btn primary full" type="submit">${e(t.create)}</button>
 </form>
 </section>`,
+    authScript(),
+    true,
+    "",
+    true,
   );
 }
 
@@ -665,7 +726,7 @@ export function linkPage(o: Base & { code: string; view: LinkView; login?: Login
       break;
     }
   }
-  return page(o, t.linkTitle, `<section class="card"><h1>${e(t.linkTitle)}</h1>${body}</section>`);
+  return page(o, t.linkTitle, `<section class="card"><h1>${e(t.linkTitle)}</h1>${body}</section>`, undefined, true, "", true);
 }
 
 export function appLoginPage(o: Base & { code: string; nonce: string }): string {
@@ -686,6 +747,9 @@ ${cells(o.code)}
 <div class="row"><a class="btn small" id="again" href="/login/app" hidden>${e(t.newCode)}</a><a class="btn small ghost" href="/login">${e(t.back)}</a></div>
 </section>`,
     { nonce: o.nonce, code: script },
+    true,
+    "",
+    true,
   );
 }
 
@@ -757,6 +821,17 @@ const PROFILE_STYLE = `
 .prof>.shelf,.prof>.cab,.prof>.pgrid,.prof>.pnote{margin-left:8px;margin-right:8px}
 .wc .im{height:170px}
 .lockcard{margin:40px 20px 0;padding:28px}}
+.k3 .k3d.ada{height:90svh}
+.k3 .prof{max-width:none;padding:0 var(--m,24px) 32px}
+.k3 .pcover{position:absolute;z-index:1;inset:92px auto auto var(--m,24px);height:auto;min-height:0;overflow:visible;border-radius:0;background:none}
+.k3 .pcover img,.k3 .pcover::after{display:none}.k3 .pcover .live{position:static}
+.k3 .phead{grid-template-columns:minmax(0,1fr);gap:18px;align-content:center;justify-items:start;width:min(46%,540px);min-height:max(500px,calc(90svh - 90px));margin:0;padding:92px 0 24px}
+.k3 .phead .head{width:104px!important;height:104px!important;border-radius:24px;box-shadow:none}.k3 .fhead{margin:14px 0 12px 14px}.k3 .phead h1{font-size:clamp(38px,4.6vw,68px);text-shadow:0 2px 24px rgba(0,0,0,.3)}
+.k3 .phead .h,.k3 .phead .ptitle,.k3 .pstats{color:rgba(255,255,255,.84)}
+.k3 .shelf,.k3 .priv .lockcard{margin-top:0}.k3 .priv .shelf+.lockcard{margin-top:40px}
+.k-amb{position:absolute;left:0;top:0;width:40px;opacity:0;transition:opacity .4s}.k-amb.on{opacity:1}.k-amb .emb{display:block}
+.k-ad.acik::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:4px;background:var(--accent)}
+@media (max-width:900px){.k3 .k3d.ada{height:50svh}.k3 .phead{width:auto;min-height:0;padding:calc(50svh - 36px) 8px 32px}.k3 .phead .head{width:84px!important;height:84px!important;border-radius:20px}.k3 .pcover{top:calc(50svh - 88px);left:20px}.k3 .prof{padding:0 12px 24px}.k-amb{width:24px}.ada .k-ad{font-size:11px;padding:1px 6px}.ada .dun{display:none}}
 `;
 
 export interface ProfileView extends Base {
@@ -801,12 +876,35 @@ const url=b.dataset.share,t=b.textContent;
 try{if(navigator.share&&matchMedia("(pointer:coarse)").matches){await navigator.share({url});return;}await navigator.clipboard.writeText(url);b.textContent=b.dataset.done;setTimeout(()=>b.textContent=t,1800);}catch(e){}
 }));})();`;
 
-function profileShell(v: Base, head_: { title: string; desc: string; url: string; noindex: boolean }, body: string): string {
+/** 3B adanın bilgileri (`public/site/ada.js`); yalnız sayfada zaten görünenler, gizli profilde yalnız ad, yüz ve renk. */
+interface AdaView {
+  /** Adanın tohumu: kullanıcı adı. */
+  ad_: string;
+  ad: string;
+  yuz: string;
+  renk: string[] | null;
+  gizli: boolean;
+  /** Kupa derecelerine göre adanın büyüklüğü, 0–3. */
+  boy: number;
+  /** Bakan kişinin yüzü; kendi profilinde ya da girişsizse yok. */
+  ben: string | null;
+  ortak: { ad: string; yuz: string }[];
+  /** Öne gelen ilk: kapak seçilen, sonra açık olanlar. */
+  dunyalar: { ad: string; acik: boolean }[];
+}
+
+const adaBase = (a: Account): AdaView => ({
+  ad_: a.handle, ad: a.displayName, yuz: avatarUrl(a), renk: (cosmeticOf(a.equipped.color) as ColorDef | undefined)?.colors ?? null,
+  gizli: true, boy: 0, ben: null, ortak: [], dunyalar: [],
+});
+
+function profileShell(v: Base, head_: { title: string; desc: string; url: string; noindex: boolean }, body: string, ada: AdaView): string {
+  const nonce = newNonce();
   return layout(
     v.lang,
     { ...head_, image: `${v.origin}/icon.png` },
-    { style: STYLE + PROFILE_STYLE + EMBLEM_STYLE + COSMETIC_STYLE, user: headerUser(v.me), plain: true, script: { nonce: newNonce(), code: SHARE_SCRIPT } },
-    body,
+    { style: STYLE + KOPRU_CSS + PROFILE_STYLE + EMBLEM_STYLE + COSMETIC_STYLE, user: headerUser(v.me), plain: true, headExtra: kopruHead(nonce), script: { nonce, code: SHARE_SCRIPT } },
+    `${kopruHtml(nonce, "ada")}<script type="application/json" id="adata">${JSON.stringify(ada).replace(/</g, "\\u003c")}</script>${body}`,
   );
 }
 
@@ -831,7 +929,7 @@ export function profilePage(v: ProfileView): string {
         .map(({ code, preview: w }, i) => {
           const line = lines[i];
           return `<article class="wc"><div class="im${w.cover ? "" : " none"}">${w.cover ? `<img src="${e(w.cover)}" alt="" loading="lazy">` : ""}${
-            line ? `<span class="badge ${line.state}">${line.state === "open" ? "● " : ""}${e(line.text)}</span>` : ""
+            line ? `<span class="badge ${line.state}">${line.state === "open" ? `● ${e(line.text)}` : e(INVITE_TEXT[v.lang].statusClosedShort)}</span>` : ""
           }</div><div class="bd"><div><b>${e(w.world)}</b><span>${e(w.tech)}</span></div><a class="btn small" href="/join/${e(code)}">${e(t.joinWorld)}</a></div></article>`;
         })
         .join("")}</div>`
@@ -861,6 +959,17 @@ export function profilePage(v: ProfileView): string {
     ? `<a class="btn ghost" href="/account">${e(t.toAccount)}</a>`
     : friendAction(t, a, v.relation).replace(/btn small primary/g, "btn primary");
 
+  const tiers = v.emblems ? tiersGot(v.emblems) : 0;
+  const onde = (i: number) => (v.worlds[i]!.code === a.profileCover ? 2 : 0) + (lines[i]?.state === "open" ? 1 : 0);
+  const ada: AdaView = {
+    ...adaBase(a),
+    gizli: false,
+    boy: [4, 12, 24].filter((n) => tiers >= n).length,
+    ben: v.me && !v.own ? avatarUrl(v.me) : null,
+    ortak: mutual.slice(0, 3).map((p) => ({ ad: p.name, yuz: p.avatar })),
+    dunyalar: v.worlds.map((_, i) => i).sort((x, y) => onde(y) - onde(x) || x - y).slice(0, 3).map((i) => ({ ad: v.worlds[i]!.preview.world, acik: lines[i]?.state === "open" })),
+  };
+
   return profileShell(
     v,
     { title: `${a.displayName} (@${a.handle}) · Cubby`, desc: t.profileDesc(a.displayName), url, noindex: !a.profilePublic },
@@ -881,6 +990,7 @@ ${aside ? `<aside>${aside}</aside>` : ""}
 </section>
 ${v.emblems ? cabinetHtml(v.lang, v.emblems) : ""}
 </main>`,
+    ada,
   );
 }
 
@@ -901,5 +1011,6 @@ ${v.emblems ? shelfHtml(v.lang, v.emblems, false) : ""}
 <div class="lockcard"><div class="ic">${LOCK}</div><h2>${e(t.profilePrivateTitle)}</h2><p>${e(t.privateText(a.displayName))}</p>
 <div class="acts"><a class="btn ghost" href="/">${e(t.whatIsTitle)}</a></div></div>
 </main>`,
+    adaBase(a),
   );
 }

@@ -46,7 +46,10 @@ export async function GET(req: Request): Promise<Response> {
   if (q.has("probe")) return probeResponse(req, q.get("probe"));
   if (q.has("notfound")) return html(notFoundPage(lang, origin, user), 404);
   if (q.has("privacy")) return rememberLang(req, html(privacyPage(lang, origin, user)));
-  if (q.has("download")) return rememberLang(req, html(downloadPage(lang, origin, await latestRelease(), user)));
+  if (q.has("download")) {
+    const nonce = newNonce();
+    return rememberLang(req, html(downloadPage(lang, origin, await latestRelease(), user, nonce), 200, nonce));
+  }
   if (q.has("terms")) return rememberLang(req, html(termsPage(lang, origin, user)));
   const nonce = newNonce();
   return rememberLang(req, html(sitePage(lang, origin, await latestRelease(), nonce, user), 200, nonce));

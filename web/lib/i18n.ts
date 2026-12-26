@@ -8,6 +8,7 @@ export const TEXT = {
     hostInvites: (host: string) => `${host} seni çağırıyor`,
     statusOpenPlayers: (n: number) => `Açık · ${n} oyuncu oyunda`,
     statusOpenEmpty: "Açık · hemen girebilirsin",
+    statusClosedShort: "Şu an kapalı",
     statusClosed: "Şu an kapalı · arkadaşın açınca girebilirsin",
     sharedOpen: (host: string, n: number) => `Açık · ${host} açtı · ${n > 0 ? `${n} oyuncu oyunda` : "hemen girebilirsin"}`,
     sharedCanOpen: (names: string[]) => `Şu an kapalı · ${nameList("tr", names)} açabilir`,
@@ -49,6 +50,7 @@ export const TEXT = {
     hostInvites: (host: string) => `${host} is inviting you`,
     statusOpenPlayers: (n: number) => `Open · ${n} ${n === 1 ? "player" : "players"} online`,
     statusOpenEmpty: "Open · you can join right now",
+    statusClosedShort: "Closed right now",
     statusClosed: "Closed right now · you can join once your friend opens it",
     sharedOpen: (host: string, n: number) =>
       `Open · hosted by ${host} · ${n > 0 ? `${n} ${n === 1 ? "player" : "players"} online` : "you can join right now"}`,

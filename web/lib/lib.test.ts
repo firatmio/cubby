@@ -168,6 +168,16 @@ describe("sayfa", () => {
     expect(invitePage(view({ status: { state: "closed" } }))).toContain("Şu an kapalı");
   });
 
+  test("davet sahnesinin verisi: ad kaçışlı, ortak dünyayı başkası açtıysa davet edenin yüzü verilmez", () => {
+    const data = (h: string) => JSON.parse(/id="kdata">(.*?)<\/script>/s.exec(h)![1]!);
+    const hostProfile = { handle: "firat", name: "Fırat", avatar: "/heads/preset-0.png" };
+    const open = { state: "open", players: 2, maxPlayers: 20 } as const;
+    expect(data(invitePage(view({ host: "Fırat", status: open, hostProfile })))).toEqual({ host: "Fırat", yuz: "/heads/preset-0.png", acik: true, n: 2 });
+    expect(data(invitePage(view({ host: "Fırat", status: open, hostProfile, shared: { host: "Eto", waitFor: null, names: ["Fırat", "Eto"] } })))).toMatchObject({ host: "Eto", yuz: null });
+    expect(data(invitePage(view()))).toEqual({ host: "", yuz: null, acik: null, n: 0 });
+    expect(invitePage(view({ host: "</script><b>" }))).not.toContain("</script><b>");
+  });
+
   test("dil seçimi", () => {
     expect(pickLang("tr-TR,tr;q=0.9,en;q=0.8")).toBe("tr");
     expect(pickLang("en-US,en;q=0.9,tr;q=0.8")).toBe("en");

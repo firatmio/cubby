@@ -9,7 +9,7 @@ describe("downloadPage", () => {
     expect(h).toContain('href="/download/windows"');
     expect(h).toContain("Sürüm 1.2.3");
     // Boyut tam kurulumun; ana düğme indiriciyi indirir, boyut altındaki bağlantıda.
-    expect(h).toContain('<a class="full" href="/download/windows/full">Tam kurulum dosyası <small>· 6.1 MB</small></a>');
+    expect(h).toContain('<a class="full" data-indir href="/download/windows/full">Tam kurulum dosyası <small>· 6.1 MB</small></a>');
     expect(h).toContain("Ek bilgi › Yine de çalıştır");
     expect(h).toContain("Cubby&#39;yi indir");
   });
@@ -26,6 +26,14 @@ describe("downloadPage", () => {
     expect(h).toContain('href="/download/windows"');
     expect(h).toContain(`<ul class="facts"><li>Windows 10 / 11</li>`);
     expect(h).toContain('href="/download/windows/full">Tam kurulum dosyası</a>');
+  });
+
+  test("sahne ve betik yalnız nonce ile gelir; indirme düğmeleri betiksiz de çalışır", () => {
+    const h = downloadPage("tr", "https://cubby.test", rel, null, "n0nce");
+    expect(h).toContain('<script nonce="n0nce" src="/site/insa.js" defer>');
+    expect(h).toContain("İnmediyse tekrar dene");
+    expect(h.match(/data-indir href="\/download\/windows/g)!.length).toBe(2);
+    expect(downloadPage("tr", "https://cubby.test", rel)).not.toContain("<script nonce");
   });
 
   test("kafalarda geliştirici selamları var", () => {

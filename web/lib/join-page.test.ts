@@ -12,6 +12,13 @@ describe("joinPage", () => {
     expect(h).toContain("Kodun mu var?");
   });
 
+  test("köprü sahnesi nonce ile gelir; eski sahne yedek olarak durur", () => {
+    const h = joinPage("tr", "https://cubby.test", "n0nce");
+    for (const f of ["motor", "kopru"]) expect(h).toContain(`<script nonce="n0nce" src="/site/${f}.js" defer>`);
+    expect(h).toContain('<canvas id="kopru">');
+    expect(h.indexOf('classList.add("k3")')).toBeLessThan(h.indexOf("<body>"));
+  });
+
   test("İngilizce", () => {
     const h = joinPage("en", "https://cubby.test", "n");
     expect(h).toContain("Got a code?");

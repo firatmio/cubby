@@ -1,12 +1,13 @@
 /**
  * Sunucuda üretilen sayfalar: davet, bulunamadı ve 404. İskelet, üst çubuk ve alt bilgi `theme.ts`'ten;
- * davette arkada dünyanın kapağı, sol altta büyük ad, cam kart, beyaz hap düğmeler. Dış kaynak yok;
+ * davette arkada 3B köprü sahnesi (`kopru.ts`; açılamazsa dünyanın kapağı), solda büyük ad, cam kart, beyaz hap düğmeler. Dış kaynak yok;
  * stil satır içi, betik yalnız davet sayfasında ve nonce'lu.
  */
 
 import { formatCode } from "./code.js";
 import { documentHtml, DOWNLOAD_PATH, esc, skinFace, type DocHead, type HeaderUser, type Section } from "./theme.js";
 import { TEXT, type Lang } from "./i18n.js";
+import { KOPRU_CSS, kopruHead, kopruHtml } from "./kopru.js";
 import type { StatusView } from "./meta.js";
 import type { HostProfile } from "./preview.js";
 import type { SharedView } from "./shared.js";
@@ -80,6 +81,8 @@ export type Shell = {
   active?: Section;
   /** Kapaksız sayfalarda ışıltı yerine düz zemin. */
   plain?: boolean;
+  /** `<head>`e eklenecekler. */
+  headExtra?: string;
 };
 
 export function layout(lang: Lang, head: Head, shell: Shell, body: string): string {
@@ -97,6 +100,7 @@ export function layout(lang: Lang, head: Head, shell: Shell, body: string): stri
       header: { over, user: shell.user ?? null, active: shell.active },
       style: STYLE + (shell.style ?? ""),
       script: shell.script,
+      headExtra: shell.headExtra,
     },
     bg + (over ? body.replace(/^<main class="page/, `<main class="page over`) : body),
   );
@@ -162,6 +166,21 @@ export function cells(code: string): string {
   return `<div class="cells" aria-label="${escapeHtml(formatCode(code))}">${c.slice(0, 3).join("")}<i></i>${c.slice(3).join("")}</div>`;
 }
 
+/** Sahneli davet: metin solda, sahne sağda; kod ve kurulum adımları altta tek kartta. */
+const INVITE_CSS = `
+.pcover{display:none}
+.k3 .bg,.k3 .scrim{display:none}
+.k3 .page,.k3 .page.over{display:block;min-height:0;padding:0 var(--m) 72px}
+.k3 .hero{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:min(46%,600px);min-height:max(560px,calc(100svh - 110px));padding:92px 0 24px}
+.k3 .hero h1{font-size:clamp(40px,5vw,76px);line-height:1}
+.k3 .hero .eyebrow,.k3 .hero .tech,.k3 .hero .mods,.k3 .hero .hostlink,.k3 .hero .status.closed{color:rgba(255,255,255,.82)}
+.k3 .hero #download{background:rgba(70,74,92,.72);color:#fff}.k3 .hero #download:hover{background:rgba(86,90,110,.8)}.k3 .hero #download small{color:rgba(255,255,255,.7)}
+.k3 .panel{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:40px;background:var(--surface);backdrop-filter:none;box-shadow:none}
+.k3 .guide{padding:0;border:0}.k3 .panel .cells{margin-bottom:14px}
+.k3 .pcover{display:block;width:260px;aspect-ratio:16/9;border-radius:14px;object-fit:cover}
+@media (max-width:900px){.k3 .hero{justify-content:flex-start;width:auto;min-height:0;padding:calc(46svh - 30px) 0 28px}.k3 .hero h1{font-size:40px}.k3 .panel{grid-template-columns:minmax(0,1fr);gap:22px}.k3 .pcover{width:100%}}
+`;
+
 /** Kopyala düğmeleri ve "Cubby açılmadı mı?" algısı. */
 function inviteScript(code: string, copied: string): string {
   return `(()=>{const code=${JSON.stringify(formatCode(code))},done=${JSON.stringify(copied)};
@@ -183,6 +202,13 @@ export function invitePage(v: InviteView): string {
   const line = statusLine(v.lang, v.status, v.shared);
   const status = line ? `<p class="status ${line.state}"><span class="dot"></span>${e(line.text)}</p>` : "";
   const size = v.downloadSize ? ` <small>${e(v.downloadSize)}</small>` : "";
+  const scene = {
+    host: v.shared?.host ?? v.host ?? "",
+    // Ortak dünyayı başkası açtıysa davet edenin yüzü ona giydirilmez.
+    yuz: v.hostProfile && (!v.shared?.host || v.shared.host === v.host) ? v.hostProfile.avatar : null,
+    acik: line ? line.state === "open" : null,
+    n: v.status?.state === "open" ? v.status.players : 0,
+  };
   return layout(
     v.lang,
     {
@@ -194,7 +220,7 @@ export function invitePage(v: InviteView): string {
       // Davetler arkadaşlar arası; aramada çıkmasın.
       noindex: true,
     },
-    { background: v.cover, script: { nonce: v.nonce, code: inviteScript(v.code, t.copied) }, path: `/join/${v.code}`, active: "join", user: v.user },
+    { background: v.cover, style: KOPRU_CSS + INVITE_CSS, headExtra: kopruHead(v.nonce), script: { nonce: v.nonce, code: inviteScript(v.code, t.copied) }, path: `/join/${v.code}`, active: "join", user: v.user },
     `<main class="page">
 <section class="hero">
 <p class="mobile">${e(t.desktopOnly)}</p>
@@ -225,8 +251,10 @@ ${cells(v.code)}
 </ol>
 <p class="alert">${e(t.notDetected)}</p>
 </div>
+${v.cover ? `<img class="pcover" src="${e(v.cover)}" alt="" loading="lazy">` : ""}
 </aside>
-</main>`,
+</main>
+${kopruHtml(v.nonce)}<script type="application/json" id="kdata">${JSON.stringify(scene).replace(/</g, "\\u003c")}</script>`,
   );
 }
 
