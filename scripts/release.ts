@@ -1,12 +1,12 @@
 /**
- * Yeni sürüm: `bun run release <sürüm> [--beta] [--notes "…"] [--dry]`
+ * Yeni sürüm: `bun run release <sürüm> [--beta] --notes "<İngilizce>" [--notes-tr "<Türkçe>"] [--dry]`
  *
  * 1. Denetler: çalışma alanı temiz, sürüm geçerli ve şimdikinden yeni, etiket yok.
  * 2. Sürümü package.json, src-tauri/Cargo.toml ve tauri.conf.json'a yazar.
  * 3. Eşlikçi modu derleyip uygulamaya gömer (`build:companion`, Java 25+), NSIS kurulumunu derler ve güncelleme imzasını üretir (anahtar repo dışında,
  *    %USERPROFILE%\.cubby\updater.key; bkz. docs/YAYIN.md).
  * 4. Commit + `v<sürüm>` etiketi, push, GitHub Releases'a yükleme (`--beta` → pre-release).
- * 5. Discord'da #sürümler kanalında duyurur (scripts/discord.ts); olmazsa yayın yine geçerlidir.
+ * 5. Discord'da İngilizce ve Türkçe kanallarda duyurur (scripts/discord.ts); olmazsa yayın yine geçerlidir.
  *
  * Derleme başarısız olursa sürüm değişiklikleri geri alınır; hiçbir şey push edilmez.
  * `--dry`: yalnız derler, commit/push/yükleme yapmaz.
@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { announce } from "./discord";
+import { joinNotes } from "../web/lib/notes.js";
 
 const ROOT = join(import.meta.dir, "..");
 const KEY_DIR = join(homedir(), ".cubby");
@@ -47,10 +48,10 @@ const option = (name: string) => {
   const i = argv.indexOf(name);
   return i >= 0 ? argv[i + 1] : undefined;
 };
-const version = argv.find((a) => !a.startsWith("--") && a !== option("--notes"));
+const version = argv.find((a) => !a.startsWith("--") && a !== option("--notes") && a !== option("--notes-tr"));
 const beta = flag("--beta");
 const dry = flag("--dry");
-if (!version) die('Kullanım: bun run release <sürüm> [--beta] [--notes "…"] [--dry]');
+if (!version) die('Kullanım: bun run release <sürüm> [--beta] --notes "<İngilizce>" [--notes-tr "<Türkçe>"] [--dry]');
 const semver = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(version);
 if (!semver) die(`Geçersiz sürüm: ${version} (ör. 0.2.0 ya da 0.2.0-beta.1)`);
 if (beta && !semver[4]) die("--beta için sürümün bir ön eki olmalı (ör. 0.2.0-beta.1).");
@@ -81,7 +82,7 @@ const keyFile = join(KEY_DIR, "updater.key");
 const passFile = join(KEY_DIR, "updater.key.password");
 if (!existsSync(keyFile)) die(`İmza anahtarı yok: ${keyFile} (docs/YAYIN.md)`);
 
-// ---- Notlar: --notes ya da önceki etiketten bu yana commit başlıkları ----
+// ---- Notlar: İngilizcesi elle yazılır; Türkçesi verilmezse önceki etiketten bu yana commit başlıkları ----
 function defaultNotes(): string {
   const prev = spawnSync("git", ["describe", "--tags", "--abbrev=0"], { cwd: ROOT, encoding: "utf8" });
   const range = prev.status === 0 ? `${prev.stdout.trim()}..HEAD` : "HEAD";
@@ -94,7 +95,9 @@ function defaultNotes(): string {
   if (prev.status !== 0 || subjects.length === 0) return "- İlk deneme sürümü";
   return subjects.map((s) => `- ${s}`).join("\n");
 }
-const notes = option("--notes") ?? defaultNotes();
+const english = option("--notes")?.trim();
+if (!english && !dry) die('İngilizce notlar gerekli: --notes "…" (duyurunun ve GitHub sayfasının ana dili).');
+const notes = joinNotes(english ?? "", option("--notes-tr") ?? defaultNotes());
 
 console.log(`\nCubby ${current} → ${version}${beta ? " (deneme)" : ""}\n\nNeler yeni:\n${notes}\n`);
 
@@ -172,5 +175,4 @@ run("gh", [
 
 console.log(`\n✓ Cubby ${version} yayında${beta ? " (deneme kanalı)" : ""}. Kurulu uygulamalar birkaç dakika içinde görür.`);
 
-const failed = await announce(version, notes);
-console.log(failed ? `! Discord duyurusu gitmedi: ${failed}\n  Yeniden: bun scripts/discord.ts ${tag}` : "✓ Discord'da duyuruldu.");
+await announce(version, notes);

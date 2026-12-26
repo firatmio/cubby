@@ -2,7 +2,7 @@ import { useEffect, useState, Suspense, lazy } from "react";
 import { AnimatePresence } from "motion/react";
 import { AlertTriangle, ArrowDownToLine, CircleArrowUp, Download, RotateCcw, Sparkles } from "lucide-react";
 import { api, errorMessage, type UpdateView, type WhatsNew } from "../lib/api";
-import { useT } from "../i18n";
+import { useLang, useT } from "../i18n";
 import { useAppStore } from "../store/appStore";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -10,6 +10,7 @@ import { Progress } from "../ui/Progress";
 import { Fold } from "../ui/Fold";
 import { Swap } from "../ui/Swap";
 import { Toast } from "../ui/Toast";
+import { notesIn } from "../../web/lib/notes";
 import styles from "./Update.module.css";
 
 // Notlar için marked + DOMPurify yalnız pencere açılınca yüklenir.
@@ -97,6 +98,7 @@ function useOpenWorlds() {
  */
 export function UpdateDialog() {
   const open = useAppStore((s) => s.updateDialog);
+  const lang = useLang((l) => l.lang);
   const openUpdate = useAppStore((s) => s.openUpdate);
   const update = useAppStore((s) => s.update);
   const setUpdate = useAppStore((s) => s.setUpdate);
@@ -125,7 +127,7 @@ export function UpdateDialog() {
   if (s.state !== "ready" && s.state !== "available" && s.state !== "downloading" && s.state !== "installing" && s.state !== "error")
     return <AnimatePresence />;
   const version = "version" in s ? s.version : "";
-  const notes = "notes" in s ? s.notes : "";
+  const notes = "notes" in s ? notesIn(lang, s.notes) : "";
   const close = () => openUpdate(false);
   const risky = openWorlds > 0 || minecraft;
 
@@ -209,6 +211,7 @@ export function UpdatedToast() {
   const [shown, setShown] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const t = useT().update;
+  const lang = useLang((s) => s.lang);
 
   useEffect(() => {
     api
@@ -229,12 +232,13 @@ export function UpdatedToast() {
   }, [shown, notesOpen]);
 
   if (!whatsNew) return null;
+  const notes = notesIn(lang, whatsNew.notes);
   return (
     <>
       <Toast
         id={shown ? "updated" : null}
         icon={<Sparkles size={16} aria-hidden />}
-        action={whatsNew.notes.trim() ? { label: t.whatsNew, run: () => setNotesOpen(true) } : null}
+        action={notes ? { label: t.whatsNew, run: () => setNotesOpen(true) } : null}
         closeLabel={t.dismiss}
         onClose={() => setShown(false)}
       >
@@ -262,7 +266,7 @@ export function UpdatedToast() {
           >
             <div className={styles.notes}>
               <Suspense fallback={null}>
-                <Markdown source={whatsNew.notes} />
+                <Markdown source={notes} />
               </Suspense>
             </div>
           </Dialog>

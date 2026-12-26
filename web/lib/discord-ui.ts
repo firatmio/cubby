@@ -13,7 +13,7 @@ import type { ListedWorld } from "./discord-account.js";
 import { SHELF_MAX } from "./emblems-data.js";
 import { emblemItem, tiersAll, tiersGot, type EmblemState } from "./emblems.js";
 import type { Lang } from "./i18n.js";
-import { shortNotes } from "./notes.js";
+import { notesIn, shortNotes } from "./notes.js";
 import type { InvitePreview } from "./preview.js";
 import { formatSize, type LatestRelease } from "./release.js";
 import { DOWNLOAD_PATH, JOIN_PATH, RELEASES_URL } from "./theme.js";
@@ -249,7 +249,7 @@ export function versionMessage(lang: Lang, open: boolean, r: LatestRelease | nul
   return message(
     [
       text(`## Cubby ${r.version}`),
-      ...(r.notes ? [text(`### ${T[l].news}\n${shortNotes(r.notes)}`)] : []),
+      ...(r.notes ? [text(`### ${T[l].news}\n${shortNotes(notesIn(l, r.notes))}`)] : []),
       divider,
       ...both(lang, open, (x) => T[x].updates),
       row(link(T[l].download, `${origin}${DOWNLOAD_PATH}`), link(T[l].allNews, `${RELEASES_URL}/tag/v${r.version}`)),

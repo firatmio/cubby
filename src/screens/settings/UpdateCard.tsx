@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AlertCircle, CheckCircle2, Download, Loader2, RefreshCw, RotateCcw, Sparkles } from "lucide-react";
 import { api, errorMessage, type AppSettings, type UpdateView } from "../../lib/api";
-import { useT } from "../../i18n";
+import { useLang, useT } from "../../i18n";
 import { useAppStore } from "../../store/appStore";
 import { updateLine } from "../../shell/Update";
 import { Button } from "../../ui/Button";
@@ -11,6 +11,7 @@ import { Markdown } from "../../ui/Markdown";
 import { Progress } from "../../ui/Progress";
 import { SettingBlock, SettingRow } from "../../ui/SettingRow";
 import { Switch } from "../../ui/Switch";
+import { notesIn } from "../../../web/lib/notes";
 import sections from "../instance/sections.module.css";
 import styles from "./UpdateCard.module.css";
 
@@ -44,13 +45,14 @@ export function UpdateCard({ settings, save }: { settings: AppSettings; save: (s
   const openUpdate = useAppStore((s) => s.openUpdate);
   const [error, setError] = useState<string | null>(null);
   const t = useT().update;
+  const lang = useLang((l) => l.lang);
   const s = update?.status;
   const state = s?.state;
   // Deneme sürümü kullanan zaten deneme kanalında (Rust `updates::wants_beta`).
   const onBeta = !!update?.current.includes("-");
   const tone = toneOf(update);
   const Icon = TONE_ICON[tone];
-  const notes = s && "notes" in s ? s.notes.trim() : "";
+  const notes = s && "notes" in s ? notesIn(lang, s.notes) : "";
   const progress = s?.state === "downloading" ? (s.total ? s.downloaded / s.total : null) : null;
 
   const check = async () => {

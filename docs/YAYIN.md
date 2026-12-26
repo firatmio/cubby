@@ -32,13 +32,15 @@ derlendiği Minecraft sürümündeki dünyalara eklenir.
 ## Yeni sürüm
 
 ```bash
-bun run release 0.2.0-beta.2 --beta
+bun run release 0.2.0-beta.2 --beta --notes "What changed." --notes-tr "Neler değişti."
 ```
 
 - `--beta` → GitHub'da **pre-release**; yalnız deneme kanalındakiler alır.
-- Kararlı sürüm için `--beta` olmadan: `bun run release 0.2.0`.
-- `--notes "- Şu düzeldi"` verilmezse "Neler yeni" metni önceki etiketten bu yana commit başlıklarından
-  oluşur (`docs:`/`chore:` olanlar hariç).
+- Kararlı sürüm için `--beta` olmadan: `bun run release 0.2.0 --notes …`.
+- `--notes`: İngilizce notlar, zorunlu. `--notes-tr`: Türkçesi; verilmezse önceki etiketten bu yana commit
+  başlıklarından oluşur (`docs:`/`chore:` olanlar hariç). GitHub'da tek metin durur: önce İngilizce, `### Türkçe`
+  başlığının altında Türkçe. Uygulama ("Neler yeni") ve bot (`/sürüm`) kendi dilindekini gösterir
+  (`web/lib/notes.ts`); 0.3.0-alpha.4.5 ve öncesi ikisini alt alta gösterir.
 - `--dry`: yalnız derler; commit, push ve yükleme yapmaz.
 
 Komut sırasıyla:
@@ -47,9 +49,10 @@ Komut sırasıyla:
 3. Derler ve imzalar. Microsoft girişi kapalıdır (plan A).
 4. `chore: <sürüm> sürümü` commit'ini atar, `v<sürüm>` etiketini koyar ve push eder.
 5. Kurulum dosyasını ve imzasını GitHub Releases'a yükler.
-6. Yenilikleri Discord'da `#sürümler` kanalına gönderir (`scripts/discord.ts`). Webhook adresi gizlidir ve
-   repo dışındadır (`%USERPROFILE%\.cubby\discord-webhook`). Gitmezse yayın yine geçerlidir; yeniden:
-   `bun scripts/discord.ts v<sürüm>`.
+6. Yenilikleri Discord'a gönderir (`scripts/discord.ts`): `#releases`'e İngilizce, Türkçe oyuncuların kanalına
+   Türkçe. Webhook adresleri gizlidir ve repo dışındadır (`%USERPROFILE%\.cubby\discord-webhook` ve
+   `discord-webhook-tr`); biri yoksa o kanal atlanır. Gitmezse yayın yine geçerlidir; yalnız o kanala yeniden:
+   `bun scripts/discord.ts v<sürüm> en` ya da `tr`. `--dry` göndermeden metni yazar.
 
 Uç 5 dakika önbelleklidir; kurulu uygulamalar açılıştan 20 sn sonra ve 6 saatte bir bakar.
 
@@ -134,7 +137,7 @@ Tauri'nin NSIS kaldırıcısı yapar.
 ## Kullanıcı ne görür
 
 - Güncelleme arkada iner (Ayarlar'dan kapatılabilir).
-- Hazır olunca başlık çubuğunda "Güncelleme hazır" hapı çıkar. Tıklayınca "Neler yeni", açık dünya
+- Hazır olunca kenar çubuğunda "Güncelleme hazır" satırı çıkar. Tıklayınca "Neler yeni", açık dünya
   uyarısı ve **Yeniden başlat** / Sonra seçenekleri gelir.
 - Asla kendiliğinden yeniden başlamaz. "Sonra" denirse Cubby tamamen kapatılınca sessizce kurulur.
 - Yeni sürümle ilk açılışta bir kez "Cubby x.y sürümüne güncellendi · Neler yeni" bildirimi çıkar.
