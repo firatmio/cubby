@@ -1,44 +1,68 @@
-/* Başlık çubuğundaki hap: sessiz ama fark edilir. */
-.pill {
-  display: inline-flex;
+/* Kenar çubuğundaki satır (Ayarlar'ın üstünde). Ölçüleri gezinme satırıyla aynı: `--axis` ve
+   `--mini` çubuktan gelir (`Sidebar.module.css`). */
+.rowBox {
+  /* Alttaki satırla arasındaki boşluk yüksekliğin içinde: açılırken ayrıca zıplamaz. */
+  margin-bottom: -2px;
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+
+.row {
+  --press-scale: var(--press-large);
+  display: flex;
   align-items: center;
-  gap: 7px;
-  height: 26px;
-  margin-right: var(--sp-2);
-  padding: 0 var(--sp-3) 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.06);
+  gap: var(--sp-3);
+  width: 100%;
+  height: 38px;
+  margin-bottom: 2px;
+  padding: 0 var(--sp-3) 0 calc(var(--axis) - 8.5px);
+  border: none;
+  border-radius: var(--row-radius, var(--radius-row));
+  background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: var(--fs-xs);
-  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.pill:hover {
-  background: rgba(255, 255, 255, 0.12);
+.row:hover {
+  background: var(--hover);
 }
 
 /* Hazır: kurulmayı bekleyen yükseltme, vurgu renginde. */
-.pillReady {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+.row[data-ready] {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
-.pillIcon {
+.row[data-ready]:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.rowIcon {
   flex: none;
-  color: var(--text-2);
-}
-
-.pillReady .pillIcon {
+  width: 17px;
+  height: 17px;
   color: var(--accent);
 }
 
+.rowIcon svg {
+  display: block;
+}
+
+.rowText {
+  flex: 1;
+  opacity: calc(1 - 3 * var(--mini));
+  translate: calc(-8px * var(--mini)) 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .ring {
-  flex: none;
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 
 .ringTrack,

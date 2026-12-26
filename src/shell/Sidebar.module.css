@@ -1,5 +1,18 @@
-/* Sol kenar çubuğu: arkadaki kapağın üstünde koyu, buzlu cam. */
+/* Sol kenar çubuğu: arkadaki kapağın üstünde koyu, buzlu cam.
+
+   Üç görünüm (`data-style`): `shelf` Raf, `nook` Yuva, `line` Çizgi. Satırların kendi seçili zemini
+   yok; seçimi arkalarında kayan işaret gösterir (`SidebarMarks.tsx`: .ground, .block, .trayMark).
+
+   Darlık `--mini` ile sürülür (0 geniş, 1 dar; `tokens.css`'te kayıtlı): satırlar, kapaklar, yazılar
+   ve tepsi yerini ondan hesaplar, genişlikle aynı anda ve aynı yayla değişir. */
 .side {
+  --mini: 0;
+  --row-radius: var(--radius-row);
+  /* Simgelerin ortak ekseni: satırın solundan uzaklık. Dar çubukta görünen alanın tam ortası
+     (64px − 1px çizgi − 2×12px boşluk = 39px satır). Her simge sol boşluğunu buna göre alır. */
+  --axis: 19.5px;
+  /* Dünya kapağı ve profil yüzü. */
+  --thumb: 30px;
   position: absolute;
   top: 0;
   bottom: 0;
@@ -13,9 +26,21 @@
   backdrop-filter: var(--blur);
   border-right: 1px solid var(--line);
   overflow: hidden;
-  /* Simgelerin ortak ekseni: satırın solundan uzaklık. Dar çubukta görünen alanın tam ortası
-     (64px − 1px çizgi − 2×12px boşluk = 39px satır). Her simge sol boşluğunu buna göre alır. */
-  --axis: 19.5px;
+  transition: --mini var(--spring-t) var(--spring);
+}
+
+.side[data-mini] {
+  --mini: 1;
+  transition: --mini var(--spring-t) var(--spring) 60ms;
+}
+
+.side[data-style="nook"] {
+  --row-radius: var(--radius-sm);
+}
+
+.side[data-style="shelf"] {
+  --row-radius: var(--radius-sm);
+  --thumb: calc(40px - 8px * var(--mini));
 }
 
 :root[data-motion="simple"] .side,
@@ -23,8 +48,21 @@
   background: #191919;
 }
 
-.brand {
+:root[data-motion="off"] .side {
+  transition: none;
+}
+
+/* Satırlar işaretin üstünde. */
+.brand,
+.nav,
+.tray,
+.worlds,
+.foot {
   position: relative;
+  z-index: 1;
+}
+
+.brand {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -45,7 +83,7 @@
   padding: var(--sp-2) 0 var(--sp-3);
 }
 
-/* Gezinme satırı: simge ve yazı; seçiliyken açık zemin ve vurgu renginde ince çizgi. */
+/* Gezinme satırı: simge ve yazı. */
 .item,
 .world,
 .profile {
@@ -58,7 +96,7 @@
   min-height: 38px;
   padding: 0 var(--sp-3) 0 calc(var(--axis) - 8.5px);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--row-radius);
   background: transparent;
   color: var(--text-2);
   font: inherit;
@@ -71,29 +109,25 @@
 .item:hover,
 .world:hover,
 .profile:hover,
+.cell:hover,
 .world[data-menu] {
+  color: var(--text);
+}
+
+/* İşaretin durduğu satır ayrıca açılmaz: üst üste iki zemin olmasın. */
+.item:not([data-on]):hover,
+.world:not([data-on]):hover,
+.profile:not([data-on]):hover,
+.cell:not([data-on]):hover,
+.world[data-menu]:not([data-on]) {
   background: var(--hover);
-  color: var(--text);
 }
 
-.item[aria-current="page"],
-.world[aria-current="page"],
-.profile[aria-current="page"] {
-  background: rgba(255, 255, 255, 0.09);
+.item[data-on],
+.world[data-on],
+.profile[data-on],
+.cell[data-on] {
   color: var(--text);
-}
-
-.item[aria-current="page"]::before,
-.world[aria-current="page"]::before,
-.profile[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent);
 }
 
 .itemLabel {
@@ -119,6 +153,153 @@
   text-align: center;
 }
 
+/* Arkadaş isteği sayısı dar çubukta ve tepside simgenin köşesinde. */
+.side[data-mini] .badge,
+.cell .badge {
+  position: absolute;
+  left: 22px;
+  top: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.cell .badge {
+  left: calc(50% + 3px);
+  top: 2px;
+}
+
+/* ---- Seçimin işareti ---- */
+
+/* Aynı işaretin iki kopyası: çubuğun üstünde ve listenin içinde (`SidebarMarks.tsx`). `data-at`:
+   "here" görünür, "other" öteki kopya görünür (anında yer değiştirirler), "none" seçim başka yerde. */
+.marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.marks[data-at="other"] {
+  visibility: hidden;
+}
+
+.marks[data-at="none"] > span,
+.marks:not([data-at]) > span {
+  opacity: 0;
+}
+
+.ground,
+.block {
+  position: absolute;
+  top: 0;
+}
+
+.ground {
+  left: var(--sp-3);
+  right: var(--sp-3);
+  border-radius: var(--row-radius);
+}
+
+/* Raf ve Yuva: hafif kabarık parça, sağındaki boşlukta küçük blok. */
+.side:is([data-style="shelf"], [data-style="nook"]) .ground,
+.trayMark {
+  background: linear-gradient(#383838, #2e2e2e);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 3px 8px rgba(0, 0, 0, 0.32);
+}
+
+.side:is([data-style="shelf"], [data-style="nook"]) .block {
+  right: 2.5px;
+  width: 7px;
+  border-radius: 2.5px;
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Çizgi: açık zemin, kenarda vurgu renginde ince çizgi. */
+.side[data-style="line"] .ground {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.side[data-style="line"] .block {
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+
+/* Kabarık parça üstündeki satırla birlikte basılır. */
+.ground,
+.block,
+.trayMark {
+  transition:
+    opacity var(--t-fast) ease,
+    scale var(--press-t) var(--press-ease);
+}
+
+.side:has(:is(.item, .world, .profile)[data-on]:active) .ground {
+  scale: var(--press-large);
+}
+
+.tray:has(.cell[data-on]:active) .trayMark {
+  scale: var(--press-small);
+}
+
+/* ---- Raf: sayfalar tek sıra simge, çukur tepside ----
+   Gözlerin yeri hesaplanır (`--i` sırası): geniş çubukta yan yana, dar çubukta alt alta; arada
+   gözler bir dizilişten ötekine kayar. */
+.tray {
+  --step-x: 41.8px;
+  --step-y: 38px;
+  --cell-w: calc(39.8px - 4.8px * var(--mini));
+  --pad: calc(4px - 2px * var(--mini));
+  flex-shrink: 0;
+  height: calc(44px + 148px * var(--mini));
+  margin: var(--sp-2) 0 var(--sp-3);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.cell,
+.trayMark {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  height: 36px;
+  border-radius: var(--radius-sm);
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  width: var(--cell-w);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+  transform: translate(calc(var(--i) * var(--step-x) * (1 - var(--mini))), calc(var(--i) * var(--step-y) * var(--mini)));
+}
+
+.trayMark {
+  width: calc(var(--cell-w) + (var(--b) - var(--a)) * var(--step-x) * (1 - var(--mini)));
+  height: calc(36px + (var(--b) - var(--a)) * var(--step-y) * var(--mini));
+  transform: translate(calc(var(--a) * var(--step-x) * (1 - var(--mini))), calc(var(--a) * var(--step-y) * var(--mini)));
+}
+
+/* ---- Dünyalar ---- */
+
 .worlds {
   flex: 1;
   min-height: 0;
@@ -129,21 +310,31 @@
   scrollbar-width: none;
 }
 
-.heading {
-  padding: var(--sp-4) var(--sp-3) var(--sp-2);
-  color: var(--text-3);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 /* Kapak gezinme simgeleriyle aynı eksende (--axis); satır 39px, kapak 30px: kenarlara her yandan
    4,5px. Dar çubukta seçili zemin kapağı kare çerçeveler. */
-.world {
+.world,
+.profile {
   min-height: 39px;
   padding: 0 4px 0 calc(var(--axis) - 15px);
-  gap: var(--sp-3);
+}
+
+.world {
+  /* Seçilince listenin solan kenarının altında kalmasın (`global.css` > [data-fade]). */
+  scroll-margin-block: 30px;
+}
+
+.profile {
+  padding-right: 6px;
+}
+
+/* Raf'ta kapak büyük; dar çubukta yine eksende. */
+.side[data-style="shelf"] :is(.world, .profile) {
+  min-height: calc(52px - 12px * var(--mini));
+  padding-left: calc(6px - 2.5px * var(--mini));
+}
+
+.side[data-style="shelf"] .world {
+  font-size: 14px;
 }
 
 /* Oyna dışındayken de seçili dünya belli olsun (Keşfet onun için açılır). */
@@ -156,9 +347,9 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: calc(var(--thumb) * 0.24);
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -170,6 +361,24 @@
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
+}
+
+/* Raf'ta kapakla birlikte küçülür (26px → 20px). */
+.side[data-style="shelf"] .kind {
+  scale: calc(1 - 0.23 * var(--mini));
+}
+
+/* Profil yüzü 40px çizilir, dar çubukta kapak kadar olur. */
+.face {
+  flex-shrink: 0;
+  display: grid;
+  width: var(--thumb);
+  height: var(--thumb);
+}
+
+.side[data-style="shelf"] .face > * {
+  transform-origin: 0 0;
+  scale: calc(1 - 0.2 * var(--mini));
 }
 
 .dot {
@@ -226,6 +435,7 @@
 }
 
 .add {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
@@ -240,7 +450,7 @@
   height: 34px;
   padding: 0 var(--sp-3) 0 calc(var(--axis) - 7.5px);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--row-radius);
   background: transparent;
   color: var(--text-2);
   font: inherit;
@@ -261,35 +471,18 @@
   border-top: 1px solid var(--line);
 }
 
-/* Satır genişliği kadar yüksek: dar çubukta seçili zemin kare. */
-.profile {
-  min-height: 39px;
-  padding: 0 6px 0 calc(var(--axis) - 15px);
-}
-
 /* ---- Daraltma ----
-   Yazılar sönerek ve hafifçe sola kayarak gider; açılırken genişlik önden açılır, yazı ardından
-   gelir. Simgeler iki durumda da aynı yerde: çubuk yalnız sağdan kırpılır. */
+   Yazılar genişliğin ilk üçte birinde söner, hafifçe sola çekilir; açılırken en son gelir. Simgeler
+   iki durumda da aynı yerde: çubuk yalnız sağdan kırpılır. */
 .fade {
   overflow: hidden;
   white-space: nowrap;
-  transition:
-    opacity 140ms ease 120ms,
-    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms;
+  opacity: calc(1 - 3 * var(--mini));
+  translate: calc(-8px * var(--mini)) 0;
 }
 
 .side[data-mini] .fade {
-  opacity: 0;
-  transform: translateX(-6px);
   pointer-events: none;
-  transition:
-    opacity 100ms ease,
-    transform 160ms ease;
-}
-
-:root[data-motion="simple"] .fade,
-:root[data-motion="off"] .fade {
-  transition: none;
 }
 
 .logo {
@@ -338,19 +531,28 @@
   opacity: 0;
 }
 
+/* Yazısız başlık boşluk bırakmasın: dar çubukta ilki yalnız üst çizgiyle kapak arasında nefes payı,
+   ikincisi iki liste arasındaki ince çizgiyi taşır. */
 .heading {
+  --closed: 8px;
   position: relative;
   box-sizing: border-box;
-  height: 40px;
+  height: calc(40px + (var(--closed) - 40px) * var(--mini));
+  padding: calc(var(--sp-4) * (1 - var(--mini))) var(--sp-3) 0;
   overflow: hidden;
+  color: color-mix(in srgb, var(--text-3) max(0%, 100% - 300% * var(--mini)), transparent);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
-  transition:
-    color 120ms ease 120ms,
-    height 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.heading::after {
+.heading[data-divider] {
+  --closed: 17px;
+}
+
+.heading[data-divider]::after {
   content: "";
   position: absolute;
   left: 10px;
@@ -358,45 +560,5 @@
   top: calc(100% - 9px);
   height: 1px;
   background: var(--line);
-  opacity: 0;
-  transition: var(--t-tone);
-}
-
-.side[data-mini] .heading {
-  /* Yazısız başlık boşluk bırakmasın: ilki yalnız üst çizgiyle kapak arasında nefes payı,
-     ikincisi iki liste arasındaki ince çizgiyi taşır. */
-  height: 8px;
-  padding-top: 0;
-  padding-bottom: 0;
-  color: transparent;
-  transition:
-    color 120ms,
-    height 200ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms,
-    padding 200ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms;
-}
-
-.side[data-mini] .heading[data-divider] {
-  height: 17px;
-}
-
-.side[data-mini] .heading[data-divider]::after {
-  opacity: 1;
-  transition-delay: 120ms;
-}
-
-/* Arkadaş isteği sayısı dar çubukta simgenin köşesinde. */
-.side[data-mini] .badge {
-  position: absolute;
-  left: 22px;
-  top: 3px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  font-size: 10px;
-  line-height: 15px;
-}
-
-:root[data-motion="simple"] .side .heading,
-:root[data-motion="off"] .side .heading {
-  transition: none;
+  opacity: var(--mini);
 }

@@ -1154,7 +1154,7 @@ const en: Dict = {
   update: {
     ready: "Update ready",
     readyHint: "Downloaded; installs when you restart or close Cubby.",
-    pillDownloading: (pct: number | null) => (pct === null ? "Downloading update" : `Downloading update · ${pct}%`),
+    pillDownloading: (pct: number | null) => (pct === null ? "Getting update" : `Getting update · ${pct}%`),
     available: "Update available",
     title: (v: string) => `Cubby ${v} is ready`,
     titleShort: "Cubby update",
@@ -1334,6 +1334,9 @@ const en: Dict = {
     createProfile: "Create profile",
     collapse: "Collapse sidebar",
     expand: "Expand sidebar",
+    style: "Sidebar",
+    styleText: "Shelf puts your worlds up front, Nook keeps a single row selected, Line is the plainest.",
+    styles: { shelf: "Shelf", nook: "Nook", line: "Line" },
   },
   discover: {
     managedHint: "Booster mod · turn it off in Performance",
@@ -1599,6 +1602,12 @@ const en: Dict = {
     auto: "Automatic",
     full: "Full",
     simple: "Simple",
+    bounce: "Springiness",
+    bounceText: "How much things bounce as they settle into place.",
+    bounceOff: "There is no bounce while animations are simple or off.",
+    calm: "Calm",
+    balanced: "Balanced",
+    lively: "Lively",
   },
   companion: {
     inThisWorld: "In this world",

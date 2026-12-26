@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download, ExternalLink, FolderOpen, Info, Laptop, Palette, Pickaxe, RotateCcw, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useLang, useT } from "../../i18n";
-import { settingFrom, useMotion, type MotionSetting } from "../../lib/perf";
+import { settingFrom, useMotion, type Bounce, type MotionSetting } from "../../lib/perf";
 import { api, errorMessage, openExternal, pickExe, pickFolder, type AppSettings, type Launcher, type SettingsView } from "../../lib/api";
 import { useAppStore, type SettingsSection } from "../../store/appStore";
 import { Button } from "../../ui/Button";
@@ -19,6 +19,7 @@ import { AccountCard } from "./AccountCard";
 import { DevicesCard, ProfileCard } from "./ProfileCard";
 import { DoctorCard } from "./DoctorCard";
 import { ReportsCard } from "./ReportsCard";
+import { SidebarStyles } from "./SidebarStyles";
 import { UpdateCard } from "./UpdateCard";
 import styles from "../instance/sections.module.css";
 import own from "./SettingsPage.module.css";
@@ -309,6 +310,9 @@ export function SettingsPage() {
   const setLang = useLang((s) => s.setLang);
   const setMotion = useMotion((s) => s.setSetting);
   const motionOff = useMotion((s) => s.detected === "off");
+  const springy = useMotion((s) => s.level === "full");
+  const bounce = useMotion((s) => s.bounce);
+  const setBounce = useMotion((s) => s.setBounce);
   const hasAccount = useProfile((s) => !!s.state?.account);
 
   useEffect(() => {
@@ -423,6 +427,30 @@ export function SettingsPage() {
                       active={settingFrom(view.settings.animations)}
                       onChange={(c) => save({ ...view.settings, animations: c === "auto" ? null : c })}
                     />
+                  </SettingRow>
+                </SettingBlock>
+                <SettingBlock>
+                  <SettingRow
+                    label={t.motion.bounce}
+                    help={t.motion.bounceText}
+                    detail={springy ? undefined : t.motion.bounceOff}
+                    muted={!springy}
+                  >
+                    <PillTabs<Bounce>
+                      tabs={[
+                        { id: "calm", label: t.motion.calm },
+                        { id: "balanced", label: t.motion.balanced },
+                        { id: "lively", label: t.motion.lively },
+                      ]}
+                      active={bounce}
+                      onChange={setBounce}
+                      disabled={!springy}
+                    />
+                  </SettingRow>
+                </SettingBlock>
+                <SettingBlock>
+                  <SettingRow label={t.sidebar.style} help={t.sidebar.styleText}>
+                    <SidebarStyles />
                   </SettingRow>
                 </SettingBlock>
                 <SettingBlock>

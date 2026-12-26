@@ -14,13 +14,21 @@ describe("hareket kuralları", () => {
     for (const b of BOUNCES) {
       const r = buildRules("simple", b);
       expect(r.springy).toBe(false);
-      for (const t of [r.base, r.knob, r.turn, r.lead, r.trail, r.fold, r.window.animate.transition]) expect(bounceOf(t)).toBe(0);
+      for (const t of [r.base, r.knob, r.turn, r.lead, r.trail(100), r.fold, r.window.animate.transition]) expect(bounceOf(t)).toBe(0);
     }
   });
 
   test("sadede kayan işaretin iki kenarı birlikte gider", () => {
     const r = buildRules("simple", "lively");
-    expect(r.lead).toEqual(r.trail);
+    expect(r.lead).toEqual(r.trail(300));
+  });
+
+  test("kayan işaret uzun yolda da birkaç pikselden fazla taşmaz", () => {
+    for (const distance of [40, 200, 600]) {
+      const { bounce } = buildRules("full", "lively").trail(distance) as { bounce: number };
+      const over = Math.max(...springCurve(0.3, bounce, 200).points) - 1;
+      expect(over * distance).toBeLessThan(6);
+    }
   });
 
   test("kapalıda hiçbir şey yer ya da boy değiştirmez", () => {

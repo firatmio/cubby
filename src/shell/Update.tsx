@@ -8,6 +8,7 @@ import { useAppStore } from "../store/appStore";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Progress } from "../ui/Progress";
+import { Swap } from "../ui/Swap";
 import styles from "./Update.module.css";
 
 // Notlar için marked + DOMPurify yalnız pencere açılınca yüklenir.
@@ -34,11 +35,11 @@ function Ring({ value }: { value: number | null }) {
 }
 
 /**
- * Başlık çubuğunda güncellemenin durumu: iniyor (dolan halka), hazır (yukarı ok, yeniden başlatınca
- * kurulur) ya da kendiliğinden indirme kapalıysa "güncelleme var". Tıklayınca ayrıntı açılır;
- * kullanıcının Ayarlar'a girmesi gerekmez.
+ * Kenar çubuğunda, Ayarlar'ın üstünde güncellemenin durumu: iniyor (dolan halka ve yüzde), hazır
+ * (vurgulu satır; yeniden başlatınca kurulur) ya da kendiliğinden indirme kapalıysa "güncelleme var".
+ * Güncelleme yoksa yer kaplamaz. Tıklayınca ayrıntı açılır; kullanıcının Ayarlar'a girmesi gerekmez.
  */
-export function UpdatePill() {
+export function UpdateRow({ mini }: { mini: boolean }) {
   const m = useMotionRules();
   const update = useAppStore((s) => s.update);
   const openUpdate = useAppStore((s) => s.openUpdate);
@@ -54,25 +55,37 @@ export function UpdatePill() {
         ? t.pillDownloading(progress === null ? null : Math.round(progress * 100))
         : t.available;
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={false}>
       {shown && (
-        <motion.button
-          type="button"
-          className={[styles.pill, state === "ready" && styles.pillReady].filter(Boolean).join(" ")}
-          {...m.seat(0, 0.6)}
-          data-tip={state === "ready" ? t.readyHint : undefined}
-          data-tip-side="bottom"
-          onClick={() => openUpdate(true)}
+        <motion.div
+          className={styles.rowBox}
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ ...m.base, opacity: { duration: 0.16 } }}
         >
-          {state === "ready" ? (
-            <CircleArrowUp size={15} className={styles.pillIcon} aria-hidden />
-          ) : state === "downloading" ? (
-            <Ring value={progress} />
-          ) : (
-            <ArrowDownToLine size={14} className={styles.pillIcon} aria-hidden />
-          )}
-          {label}
-        </motion.button>
+          <button
+            type="button"
+            className={styles.row}
+            data-seat
+            data-ready={state === "ready" || undefined}
+            data-tip={mini ? label : state === "ready" ? t.readyHint : undefined}
+            onClick={() => openUpdate(true)}
+          >
+            <Swap id={state} className={styles.rowIcon} travel={0.6}>
+              {state === "ready" ? (
+                <CircleArrowUp size={17} aria-hidden />
+              ) : state === "downloading" ? (
+                <Ring value={progress} />
+              ) : (
+                <ArrowDownToLine size={17} aria-hidden />
+              )}
+            </Swap>
+            <Swap id={state} className={styles.rowText}>
+              {label}
+            </Swap>
+          </button>
+        </motion.div>
       )}
     </AnimatePresence>
   );

@@ -9,6 +9,7 @@ import { useMotion, type Bounce, type MotionLevel } from "./perf";
  * - Giden kısa sürede, hafif aşağı sönerek çekilir; yaylanmaz (`leave`).
  * - Menü ve ipucu açıldığı yerden çıkar, 200 ms'yi geçmez (`menu`, `tip`).
  * - Seçimi gösteren işaret kayar: önündeki kenar hızlı, arkadaki yayla yetişir (`lead`, `trail`).
+ *   Yol uzadıkça yay sıkılaşır: varınca birkaç pikselden fazla taşmaz, ezilmez.
  * - Basma ve üzerine gelme CSS'tedir (`--t-press`, `--t-tone`); yayın eğrisi oraya buradan gider.
  *
  * Seviye (`lib/perf.ts`): `full` yaylı, `simple` aynı yol yaylanmadan, `off` yalnız belirme.
@@ -19,6 +20,16 @@ import { useMotion, type Bounce, type MotionLevel } from "./perf";
 const AMOUNT: Record<Bounce, number> = { calm: 0.55, balanced: 1, lively: 1.5 };
 /** Bundan fazlası oturmak yerine sallanır. */
 const MAX_BOUNCE = 0.6;
+
+/** Kayan işaretin arka kenarı varınca en çok bu kadar taşar (px); küçük blokta çağıran azaltır. */
+const MAX_OVER = 5;
+
+/** `distance` yolunda taşması `over` pikseli geçmeyen en büyük sekme. */
+export function bounceWithin(distance: number, over: number): number {
+  if (distance <= over) return 1;
+  const l = Math.log(distance / over);
+  return 1 - l / Math.sqrt(Math.PI ** 2 + l ** 2);
+}
 
 const EASE_IN = [0.4, 0, 1, 1] as const;
 const EASE_OUT = [0.2, 0.8, 0.2, 1] as const;
@@ -78,7 +89,12 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
     turn: spring(0.26, 0.3),
     /** Kayan işaretin önden giden ve yetişen kenarı; sadede ikisi birlikte gider (esneme yok). */
     lead: amount > 0 ? spring(0.17, 0.1) : spring(0.22, 0),
-    trail: amount > 0 ? spring(0.3, 0.32) : spring(0.22, 0),
+    trail: (distance: number, over = MAX_OVER): Transition =>
+      still
+        ? { duration: 0 }
+        : amount > 0
+          ? { type: "spring", visualDuration: 0.3, bounce: Math.min(bounceOf(0.32), bounceWithin(distance, over)) }
+          : spring(0.22, 0),
     /** Yükseklikle açılıp kapanan alan: altındaki içerik sallanmasın diye yaylanmaz. */
     fold: { ...spring(0.28, 0), opacity: { duration: 0.16 } } as Transition,
     /** Zemin ve resimlerin çapraz geçişi. */
@@ -104,6 +120,30 @@ export function buildRules(level: MotionLevel, bounce: Bounce) {
           exit: (dir: number) => ({ x: `${-dir * 100}vw`, transition: spring(0.42, 0.12) }),
         }) as Variants,
   };
+}
+
+/**
+ * Düzeni birden değişen parçaları (kenar çubuğunun görünümü) sırayla yeni yerine oturtur. Yalnız
+ * `translate` ve `opacity` oynar, sonunda iz bırakmaz.
+ */
+export function seatNow(elements: Iterable<Element>) {
+  const { level, bounce } = useMotion.getState();
+  const curve = springCurve(0.28, Math.min(0.34 * (level === "full" ? AMOUNT[bounce] : 0), MAX_BOUNCE));
+  const all = Array.from(elements);
+  // Kaç parça olursa olsun sonuncusu da hemen gelir.
+  const step = Math.min(18, 110 / all.length);
+  let i = 0;
+  for (const el of all) {
+    if (level === "off") el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
+    else
+      el.animate(
+        [
+          { opacity: 0, translate: "0 -12px" },
+          { opacity: 1, translate: "0 0" },
+        ],
+        { duration: curve.ms, delay: i++ * step, easing: curve.css, fill: "backwards" },
+      );
+  }
 }
 
 const cache = new Map<string, MotionRules>();

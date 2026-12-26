@@ -1,0 +1,81 @@
+.choices {
+  display: flex;
+  gap: var(--sp-2);
+  /* Düğmelerin iç boşluğu kadar: çizimler öteki satırların sağ kenarıyla hizalı. */
+  margin-right: -4px;
+}
+
+.choice {
+  --press-scale: var(--press-large);
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  padding: 4px 4px 8px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.choice[aria-checked="true"] {
+  color: var(--text);
+}
+
+.drawing {
+  display: block;
+  width: 112px;
+  height: auto;
+  border-radius: var(--radius-row);
+  /* Seçilince çerçeve belirir; ölçü değişmez. */
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow var(--t-fast) ease;
+}
+
+.choice[aria-checked="true"] .drawing {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.window {
+  fill: color-mix(in srgb, var(--accent) 16%, #1e1e1e);
+}
+
+.bar {
+  fill: #161616;
+}
+
+.sunk {
+  fill: #0d0d0d;
+}
+
+.raised {
+  fill: #3a3a3a;
+}
+
+.flat {
+  fill: #2a2a2a;
+}
+
+.piece {
+  fill: #6f6f6f;
+}
+
+.text {
+  fill: #cfcfcf;
+}
+
+.dim {
+  fill: #7a7a7a;
+}
+
+.accent {
+  fill: var(--accent);
+}

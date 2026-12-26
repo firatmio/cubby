@@ -10,6 +10,14 @@
   initial-value: 240px;
 }
 
+/* Kenar çubuğunun darlığı: 0 geniş, 1 dar. Satırlar, kapaklar ve yazılar yerini bundan hesaplar;
+   hepsi genişlikle aynı anda ve aynı yayla değişir (`Sidebar.module.css`). */
+@property --mini {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 /* Vurgu rengi dünya değişince yumuşakça geçsin diye kayıtlı özellik. */
 @property --accent {
   syntax: "<color>";

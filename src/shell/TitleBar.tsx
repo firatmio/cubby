@@ -5,7 +5,6 @@ import { IS_MOCK } from "../lib/api";
 import { useAppStore } from "../store/appStore";
 import { IconButton } from "../ui/IconButton";
 import { useT } from "../i18n";
-import { UpdatePill } from "./Update";
 import { useToolbarSlot } from "./toolbarSlot";
 import styles from "./TitleBar.module.css";
 
@@ -20,8 +19,8 @@ export function dragWindow(e: MouseEvent) {
 }
 
 /**
- * Kendi başlık çubuğumuz: boş yerden sürüklenir, çift tıklayınca büyür/geri döner; güncelleme hapı,
- * küçült, büyüt ve kapat. Ana görünümde kenar çubuğunun sağında kalır (adı orada yazar).
+ * Kendi başlık çubuğumuz: boş yerden sürüklenir, çift tıklayınca büyür/geri döner; küçült, büyüt
+ * ve kapat. Ana görünümde kenar çubuğunun sağında kalır (adı orada yazar).
  */
 export function TitleBar() {
   const home = useAppStore((s) => s.view === "home");
@@ -47,7 +46,6 @@ export function TitleBar() {
       {/* Oyna'daki dünya araçları buraya gelir; boşken görünmez. */}
       {home && play && <div ref={setSlot} className={styles.slot} />}
       <div className={styles.actions}>
-        <UpdatePill />
         <IconButton icon={Minus} label={t.minimize} size="sm" variant="ghost" tipBelow onClick={() => win()?.minimize()} />
         <IconButton
           icon={maximized ? Copy : Square}

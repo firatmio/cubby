@@ -1,0 +1,14 @@
+/* Eski ve yeni içerik aynı hücrede: değişirken satır kaymaz. */
+.stack {
+  display: grid;
+  min-width: 0;
+}
+
+.layer {
+  grid-area: 1 / 1;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform-origin: left center;
+}

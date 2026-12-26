@@ -1340,6 +1340,9 @@ const tr = {
     createProfile: "Profil oluştur",
     collapse: "Kenar çubuğunu daralt",
     expand: "Kenar çubuğunu genişlet",
+    style: "Kenar çubuğu",
+    styleText: "Raf dünyalarını öne çıkarır, Yuva hep tek satırı seçili tutar, Çizgi en sade olanı.",
+    styles: { shelf: "Raf", nook: "Yuva", line: "Çizgi" },
   },
   discover: {
     managedHint: "Hızlandırıcı'nın modu · Performans'tan kapatılır",
@@ -1605,6 +1608,12 @@ const tr = {
     auto: "Otomatik",
     full: "Tam",
     simple: "Sade",
+    bounce: "Yaylanma",
+    bounceText: "Parçalar yerine otururken ne kadar sallansın.",
+    bounceOff: "Animasyonlar sade ya da kapalıyken yaylanma olmaz.",
+    calm: "Sakin",
+    balanced: "Dengeli",
+    lively: "Canlı",
   },
   /** Oyun içi Cubby: oyundaki eşlikçi moda giden metinler. */
   companion: {

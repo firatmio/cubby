@@ -19,13 +19,14 @@ export function Marker({ at, axis, className, appear }: { at: Span; axis: "x" | 
   }, [at]);
   const [start, end] = axis === "x" ? (["left", "right"] as const) : (["top", "bottom"] as const);
   const place = { [start]: at.from, [end]: `calc(100% - ${at.to}px)` };
+  const trail = m.trail(Math.abs(at.from - last.current.from));
   return (
     <motion.span
       className={className}
       initial={appear ? { ...place, opacity: 0 } : false}
       animate={{ ...place, opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ opacity: { duration: 0.12 }, [start]: forward ? m.trail : m.lead, [end]: forward ? m.lead : m.trail }}
+      transition={{ opacity: { duration: 0.12 }, [start]: forward ? trail : m.lead, [end]: forward ? m.lead : trail }}
       aria-hidden
     />
   );
