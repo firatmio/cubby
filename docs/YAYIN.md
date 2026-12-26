@@ -49,8 +49,8 @@ Komut sırasıyla:
 3. Derler ve imzalar. Microsoft girişi kapalıdır (plan A).
 4. `chore: <sürüm> sürümü` commit'ini atar, `v<sürüm>` etiketini koyar ve push eder.
 5. Kurulum dosyasını ve imzasını GitHub Releases'a yükler.
-6. Yenilikleri Discord'a gönderir (`scripts/discord.ts`): `#releases`'e İngilizce, Türkçe oyuncuların kanalına
-   Türkçe. Webhook adresleri gizlidir ve repo dışındadır (`%USERPROFILE%\.cubby\discord-webhook` ve
+6. Yenilikleri Discord'a gönderir (`scripts/discord.ts`): `#releases`'e İngilizce, `#sürümler`'e Türkçe
+   (Discord'a katılırken Türkçe seçen yalnız `#sürümler`'i görür). Webhook adresleri gizlidir ve repo dışındadır (`%USERPROFILE%\.cubby\discord-webhook` ve
    `discord-webhook-tr`); biri yoksa o kanal atlanır. Gitmezse yayın yine geçerlidir; yalnız o kanala yeniden:
    `bun scripts/discord.ts v<sürüm> en` ya da `tr`. `--dry` göndermeden metni yazar.
 

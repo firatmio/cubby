@@ -1,5 +1,5 @@
 /**
- * Yeni sürümü Discord'da Cubby adıyla duyurur: #releases'te İngilizce, Türkçe oyuncuların kanalında Türkçe.
+ * Yeni sürümü Discord'da Cubby adıyla duyurur: #releases'te İngilizce, #sürümler'de Türkçe.
  * `release.ts` yükleme bitince çağırır.
  *
  * Elle: `bun scripts/discord.ts <etiket> [en|tr]` (notlar GitHub Releases'tan okunur; dil yazılırsa yalnız o
