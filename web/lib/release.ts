@@ -19,10 +19,10 @@ export interface LatestRelease {
 const CACHE_KEY = "release:latest";
 const CACHE_SECONDS = 10 * 60;
 
-export function github(url: string): Promise<Response> {
+export function github(url: string, timeoutMs?: number): Promise<Response> {
   const headers: Record<string, string> = { "user-agent": "cubby-web", accept: "application/vnd.github+json" };
   if (process.env.GITHUB_TOKEN) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  return fetch(url, { headers });
+  return fetch(url, { headers, signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined });
 }
 
 /** Önce kararlı sürüm; henüz yoksa deneme sürümü (şimdilik hepsi deneme). */

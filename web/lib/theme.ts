@@ -15,6 +15,8 @@ export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 export const DOWNLOAD_PATH = "/download";
 /** Davet koduyla katılma sayfası. */
 export const JOIN_PATH = "/join";
+/** Katkıda bulunanlar sayfası. */
+export const CONTRIBUTORS_PATH = "/contributors";
 /** Windows indiricisi (sabit `CubbySetup.exe`'ye yönlendirir). */
 export const DOWNLOAD_FILE = "/download/windows";
 /** Son tam kurulum dosyası (indirici istemeyenler için). */
@@ -94,6 +96,7 @@ const TEXT = {
     contact: "İletişim",
     guides: "Rehberler",
     releaseNotes: "Sürüm notları",
+    contributors: "Katkıda bulunanlar",
     signUp: "Hesap oluştur",
     privacy: "Gizlilik",
     terms: "Kullanım Koşulları",
@@ -114,6 +117,7 @@ const TEXT = {
     contact: "Contact",
     guides: "Guides",
     releaseNotes: "Release notes",
+    contributors: "Contributors",
     signUp: "Create account",
     privacy: "Privacy",
     terms: "Terms of Service",
@@ -138,7 +142,7 @@ export type AltPaths = Record<Lang, string>;
 export const GUIDES_PATH: AltPaths = { tr: "/rehber", en: "/guide" };
 
 /** Türkçesi `/tr/…` adresinde de duran sayfalar. Yalın adres tarayıcının diline göre açılır, Google'a İngilizce. */
-export const LOCALIZED_PATHS = ["/", "/download", "/join", "/privacy", "/terms"];
+export const LOCALIZED_PATHS = ["/", "/download", "/join", "/privacy", "/terms", CONTRIBUTORS_PATH];
 
 export const altPaths = (path: string): AltPaths | null =>
   LOCALIZED_PATHS.includes(path) ? { en: path, tr: path === "/" ? "/tr" : `/tr${path}` } : null;
@@ -199,7 +203,7 @@ export function siteFooter(lang: Lang, path: string, alt?: AltPaths): string {
   return `<footer class="foot">
 <div class="fcols">
 <div class="fbrand"><a class="mark" href="/">${LOGO}<span>Cubby</span></a><p>${esc(t.tagline)}</p></div>
-${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a(JOIN_PATH, t.nav.join), a(GUIDES_PATH[lang], t.guides), a(RELEASES_URL, t.releaseNotes, true)])}
+${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a(JOIN_PATH, t.nav.join), a(GUIDES_PATH[lang], t.guides), a(RELEASES_URL, t.releaseNotes, true), a(CONTRIBUTORS_PATH, t.contributors)])}
 ${col(t.account, [a("/login", t.signIn), a("/login", t.signUp), a("/account", t.myAccount)])}
 ${col(t.legal, [a("/privacy", t.privacy), a("/terms", t.terms), a(LICENSE_URL, t.license, true)])}
 ${col(t.contact, [a(DISCORD_URL, "Discord", true), a(`mailto:${CONTACT}`, CONTACT), a(REPO_URL, "GitHub", true)])}

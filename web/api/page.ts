@@ -4,10 +4,12 @@
  * (`?catalog=1`) uygulamanın indirdiği mağaza kataloğu (`lib/catalog.ts`), `?probe=<port>` "İnternete aç"
  * denemesi (`lib/probe.ts`), `/rehber` ve `/guide` (`?guides`, `?guide=<ad>`) rehberler, `/sitemap.xml`
  * (`?sitemap=1`) site haritası (`lib/guides.ts`). `POST ?report=1` (`/api/report`) uygulamanın hata raporları
- * (`lib/errors.ts`). Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
+ * (`lib/errors.ts`). `/contributors` (`?contributors=1`) katkıda bulunanlar, `/contributors/<id>`
+ * (`?contributor=<id>`) profil fotoğrafları (`lib/contributors.ts`). Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
  */
 
 import { catalogJson } from "../lib/catalog.js";
+import { avatarResponse, contributors, contributorsPage } from "../lib/contributors.js";
 import { db } from "../lib/db.js";
 import { downloadPage } from "../lib/download-page.js";
 import { handleReport, MAX_BODY, REPORT_IP_RULES } from "../lib/errors.js";
@@ -50,6 +52,9 @@ export async function GET(req: Request): Promise<Response> {
     const nonce = newNonce();
     return rememberLang(req, html(downloadPage(lang, origin, await latestRelease(), user, nonce), 200, nonce));
   }
+  const face = q.get("contributor");
+  if (face !== null) return avatarResponse(face, await contributors());
+  if (q.has("contributors")) return rememberLang(req, html(contributorsPage(lang, origin, await contributors(), user)));
   if (q.has("terms")) return rememberLang(req, html(termsPage(lang, origin, user)));
   const nonce = newNonce();
   return rememberLang(req, html(sitePage(lang, origin, await latestRelease(), nonce, user), 200, nonce));
