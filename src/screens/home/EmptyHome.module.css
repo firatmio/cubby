@@ -38,7 +38,8 @@
   outline-offset: -2px;
   color: var(--text);
   cursor: pointer;
-  animation: breathe 3.2s ease-in-out infinite;
+  /* Saniyede 20 adım: `Cosmetic.module.css` > glow. */
+  animation: breathe 3.2s steps(32) infinite;
 }
 
 .plus:hover {

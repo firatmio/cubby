@@ -19,15 +19,29 @@
   overflow: visible;
 }
 
+/* Çerçeve kenar çubuğunda, her sayfada durur: saniyede 20 adımla parlar. Her karede parlasa uygulama
+   boştayken de ekranın hızında (144 Hz) çizilir. Aralıktaki kareler yumuşak dönüşü verir (ease-in-out). */
 .frame :global(.cubby-frame-glow) {
-  animation: glow 2.4s ease-in-out infinite alternate;
+  animation: glow 2.4s steps(10) infinite alternate;
 }
 
 @keyframes glow {
-  from {
+  0% {
     opacity: 0.35;
   }
-  to {
+  20% {
+    opacity: 0.395;
+  }
+  40% {
+    opacity: 0.533;
+  }
+  60% {
+    opacity: 0.717;
+  }
+  80% {
+    opacity: 0.855;
+  }
+  100% {
     opacity: 0.9;
   }
 }

@@ -69,10 +69,10 @@
   transition: transform 0.9s ease;
 }
 
-/* Piksel hale: bulanıklaştırılmaz, yavaşça nabız atar. */
+/* Piksel hale: bulanıklaştırılmaz, yavaşça nabız atar (saniyede 20 adım: `Cosmetic.module.css` > glow). */
 .art :global(.glow) {
   opacity: 0.75;
-  animation: emblemGlow 3s ease-in-out infinite;
+  animation: emblemGlow 3s steps(30) infinite;
 }
 
 @keyframes emblemGlow {
