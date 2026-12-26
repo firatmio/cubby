@@ -108,7 +108,8 @@ document.querySelectorAll("[data-indir]").forEach((a) => {
   a.addEventListener("click", kur);
   a.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && h.s < ILK) { h.s = ILK; kirli = true; } });
 });
-if (document.querySelector(".dlcard.indi")) kur();
+if (document.querySelector(".dlcard .indi, .dlcard.indi")) kur();
+document.addEventListener("cubby:gonder", kur);   // telefonda indirme yok: bağlantı bilgisayara gönderilince kurulur
 M.basla(cv, dongu, () => { kirli = true; }, kapat);
 window.__insa = { h, g, kur, git: (v, e = 0) => { h.s = g.s = v; g.kam = Math.max(3, v); g.gel = e; kirli = true; }, get px() { return M.px; }, tri: W_.n / 3 };
 })();

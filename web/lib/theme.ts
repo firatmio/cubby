@@ -206,6 +206,21 @@ ${col(t.contact, [a(DISCORD_URL, "Discord", true), a(`mailto:${CONTACT}`, CONTAC
 const FONTS = `@font-face{font-family:"Inter Variable";font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Inter Variable";font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}`;
 
+/**
+ * Dokunma tepkisi: tarayıcının kendi parlaması kapalıdır (`THEME_STYLE`), yerine düğme blok gibi içeri basılır ve
+ * dokunulan yerden çimen ve toprak parçaları sıçrar. Parçalar yalnız gerçek dokunuşta (`click`) çıkar, kaydırırken
+ * çıkmaz; fare, klavye ve azaltılmış hareket ayarında hiç çıkmaz. Betiksiz sayfalarda yalnız basılma kalır.
+ */
+export const TAP_SCRIPT = `(()=>{let dok=false;const R=["#6cc04a","#8ad667","#4f9a34","#8b5e3c","#6d472c"];
+addEventListener("pointerdown",(e)=>{dok=e.pointerType==="touch"},{passive:true,capture:true});
+document.addEventListener("touchstart",()=>{},{passive:true});
+addEventListener("click",(e)=>{if(!dok||!e.detail||!e.target.closest||!e.target.closest("a,button,summary,label,[role=button]")||e.target.closest(":disabled")||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+const k=document.createElement("div");k.className="kirinti";k.setAttribute("aria-hidden","true");k.style.left=e.clientX+"px";k.style.top=e.clientY+"px";
+for(let i=0;i<9;i++){const p=document.createElement("i"),b=5+Math.random()*5,x=(i/8-.5)*92+(Math.random()-.5)*18,y=-26-Math.random()*34,d=(Math.random()-.5)*260;p.style.cssText="width:"+b+"px;height:"+b+"px;background:"+R[i%5];k.append(p);
+p.animate([{transform:"translate(-50%,-50%)",easing:"cubic-bezier(.2,.7,.5,1)"},{transform:"translate("+x*.6+"px,"+y+"px) rotate("+d*.5+"deg)",offset:.38,easing:"cubic-bezier(.5,0,.9,.6)"},{transform:"translate("+x+"px,"+(34+Math.random()*22)+"px) rotate("+d+"deg) scale(.4)",opacity:0}],{duration:460+Math.random()*140,fill:"forwards"})}
+document.body.append(k);setTimeout(()=>k.remove(),700)},true)})();
+`;
+
 /** Bütün sayfaların ortak stili: token'lar, sıfırlama, düğmeler, üst çubuk, alt bilgi. */
 export const THEME_STYLE = `${FONTS}
 :root{color-scheme:dark;${Object.entries(APP_TOKENS)
@@ -213,7 +228,7 @@ export const THEME_STYLE = `${FONTS}
   .join(";")};--m:clamp(20px,4vw,64px);--mono:"Cascadia Mono","JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box}
 html,body{margin:0}
-html{background:var(--bg);color:var(--text);font:400 17px/1.55 var(--font-sans);-webkit-font-smoothing:antialiased;text-size-adjust:100%}
+html{background:var(--bg);color:var(--text);font:400 17px/1.55 var(--font-sans);-webkit-font-smoothing:antialiased;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;display:flex;flex-direction:column}
 h1,h2,h3,h4,p,ul,ol,figure{margin:0}
 a{color:inherit;text-decoration:none}
@@ -222,14 +237,17 @@ button{font:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h-lg);padding:0 24px;border:0;border-radius:var(--radius-full);
 background:var(--primary);color:var(--on-primary);font-size:16px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,transform .15s}
-.btn:hover{background:#e9e9e9}
+@media (hover:hover){.btn:hover{background:#e9e9e9}}
 .btn:active{transform:scale(.98)}
 .btn.sm{height:var(--h-md);padding:0 18px;font-size:15px}
 .btn.ghost,.btn.secondary{background:var(--surface-2);color:var(--text)}
-.btn.ghost:hover,.btn.secondary:hover{background:var(--surface-3)}
+@media (hover:hover){.btn.ghost:hover,.btn.secondary:hover{background:var(--surface-3)}}
 .btn.danger{background:var(--danger-fill);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn svg{width:18px;height:18px}
+@media (hover:none){a,button,summary{transition:opacity .12s,transform .12s,box-shadow .12s}a:active,summary:active{opacity:.62}
+.btn:active,.dlbtn:active,button:active{opacity:1;transform:translateY(2px) scale(.97);box-shadow:inset 0 4px 0 rgba(0,0,0,.24)}}
+.kirinti{position:fixed;z-index:99;width:0;height:0;pointer-events:none}.kirinti i{position:absolute;left:0;top:0;border-radius:1px;box-shadow:inset -1px -1px 0 rgba(0,0,0,.25)}
 .muted{color:var(--text-2)}
 .face{position:relative;display:inline-block;flex:none;overflow:hidden;border-radius:22%;background:var(--surface-2)}
 .face i{position:absolute;inset:0;background-size:800% 800%;image-rendering:pixelated;background-position:14.2857% 14.2857%}
@@ -338,7 +356,7 @@ export function documentHtml(o: DocOptions, body: string): string {
 ${siteHeader({ lang: o.lang, path: o.path, ...o.header })}
 ${body}
 ${siteFooter(o.lang, o.path, o.alt)}${o.script ? `
-<script nonce="${o.script.nonce}">${o.script.code}</script>` : ""}
+<script nonce="${o.script.nonce}">${TAP_SCRIPT}${o.script.code}</script>` : ""}
 </body>
 </html>`;
 }

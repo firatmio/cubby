@@ -7,7 +7,7 @@ describe("joinPage", () => {
     const h = joinPage("tr", "https://cubby.test", "n0nce");
     expect(h).toContain('<form class="jform" action="/join" method="get"');
     expect(h).toContain('class="scene mine"');
-    expect(h).toContain('<script nonce="n0nce">function initJoin(root,T)');
+    expect(h).toContain('function initJoin(root,T)');
     expect(h).toContain('id="jtext"');
     expect(h).toContain("Kodun mu var?");
   });

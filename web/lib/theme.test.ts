@@ -44,6 +44,9 @@ describe("tema", () => {
       "<main></main>",
     );
     expect(html).toContain('<script nonce="abc">');
+    // Dokunma: tarayıcının parlaması kapalı, yerine kendi kırıntılarımız.
+    expect(html).toContain("-webkit-tap-highlight-color:transparent");
+    expect(html).toContain("kirinti");
     expect(html).toContain("/fonts/inter-latin-wght-normal.woff2");
     expect(html).toContain('<html lang="tr"');
   });
