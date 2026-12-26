@@ -228,7 +228,15 @@ Everything built so far is in [docs/MILESTONES.md](docs/MILESTONES.md). Next up:
 - Open to internet, with a way that works on every network (removed from the app for now)
 - More launcher bridges and more achievements
 
-Found a bug, have an idea or need a hand? Come to our [Discord server](https://discord.gg/ghRw8YHwfH) or [open an issue](https://github.com/firatmio/cubby/issues/new/choose).
+## Contributing
+
+**Thanks for contributing!** A bug report, an idea or a clearer sentence helps just as much as code.
+
+- Found a bug, have an idea or need a hand? Come to our [Discord server](https://discord.gg/ghRw8YHwfH) or [open an issue](https://github.com/firatmio/cubby/issues/new/choose).
+- Small fixes can go straight to a pull request. For anything larger, please open an issue first.
+- How to build, test and send a change: [contribution guide](.github/CONTRIBUTING.md).
+
+Cubby gets better with [everyone who has contributed](https://github.com/firatmio/cubby/graphs/contributors). 💚
 
 ## Support Cubby
 

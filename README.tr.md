@@ -226,7 +226,15 @@ Kurulum sihirbazında başka bir klasör seçilebilir; hangi dünyanın nerede o
 - İnternete aç, her ağda çalışan bir yolla (şimdilik uygulamadan kaldırıldı)
 - Daha fazla launcher köprüsü ve daha fazla kupa
 
-Bir hata mı buldun, aklına bir fikir mi geldi, yardım mı lazım? [Discord sunucumuza](https://discord.gg/ghRw8YHwfH) gel ya da [issue aç](https://github.com/firatmio/cubby/issues/new/choose).
+## Katkıda bulun
+
+**Katkın için teşekkürler!** Bir hata bildirimi, bir fikir ya da daha anlaşılır bir cümle de kod kadar değerli.
+
+- Bir hata mı buldun, aklına bir fikir mi geldi, yardım mı lazım? [Discord sunucumuza](https://discord.gg/ghRw8YHwfH) gel ya da [issue aç](https://github.com/firatmio/cubby/issues/new/choose).
+- Küçük düzeltmeler için doğrudan pull request açabilirsin. Büyük değişikliklerden önce lütfen issue aç.
+- Derleme, test ve değişiklik gönderme: [katkı rehberi](.github/CONTRIBUTING.md).
+
+Cubby, [katkıda bulunan herkesle](https://github.com/firatmio/cubby/graphs/contributors) güzelleşiyor. 💚
 
 ## Destek ol
 

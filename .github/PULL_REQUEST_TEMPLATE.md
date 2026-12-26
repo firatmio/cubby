@@ -1,7 +1,9 @@
 <!--
+Thanks for contributing to Cubby! 💚
 Please open an issue before a larger change.
 By opening a pull request you agree that your contribution is licensed under GPL-3.0.
 
+Cubby'ye katkın için teşekkürler! 💚
 Büyük bir değişiklikten önce lütfen issue aç.
 Pull request açarak katkının GPL-3.0 altında lisanslanmasını kabul etmiş olursun.
 -->
