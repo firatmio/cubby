@@ -115,6 +115,8 @@ interface Base {
   origin: string;
   /** Giriş yapılmışsa sağ üstte kullanıcı. */
   me?: Account | null;
+  /** Sayfanın adresi: dil değişince burada kalınır; verilmezse ana sayfa. */
+  path?: string;
 }
 
 export function page(
@@ -131,7 +133,7 @@ export function page(
   return layout(
     b.lang,
     { title: `${title} • Cubby`, desc: title, url: b.origin, image: `${b.origin}/icon.png`, noindex: true },
-    { style: STYLE + (scene ? SCENE_CSS + SCENE_STYLE : "") + (gate ? KOPRU_CSS + GATE_STYLE : "") + extraStyle, user: headerUser(b.me), script, plain: true, ...(gate && { headExtra: kopruHead(nonce) }) },
+    { style: STYLE + (scene ? SCENE_CSS + SCENE_STYLE : "") + (gate ? KOPRU_CSS + GATE_STYLE : "") + extraStyle, user: headerUser(b.me), path: b.path, script, plain: true, ...(gate && { headExtra: kopruHead(nonce) }) },
     scene ? `<div class="auth">${gate ? kopruHtml(nonce, "kapi") : ""}${sceneHtml("night", b.lang)}<main class="page narrow">${body}</main></div>` : `<main class="page narrow wide">${body}</main>`,
   );
 }
@@ -306,7 +308,7 @@ const authScript = () => ({ nonce: newNonce(), code: AUTH_SCRIPT });
 export function loginPage(o: LoginOptions): string {
   const t = ACCOUNT_TEXT[o.lang];
   return page(
-    o,
+    { ...o, path: o.again ? "/login/again" : "/login" },
     o.again ? t.againTitle : t.loginTitle,
     `<section class="card">
 <h1>${e(o.again ? t.againTitle : t.loginTitle)}</h1>
@@ -327,7 +329,8 @@ const ENVELOPE = `<div class="mail" aria-hidden="true"><svg viewBox="0 0 64 48">
 export function codePage(o: Base & { email: string; intent: string; error?: string | null; devCode?: string | null }): string {
   const t = ACCOUNT_TEXT[o.lang];
   return page(
-    o,
+    // Bu sayfa form yanıtıdır, kendi adresi yok: dil değişince girişe dönülür.
+    { ...o, path: "/login" },
     t.codeTitle,
     `<section class="card">
 ${ENVELOPE}
@@ -378,7 +381,7 @@ export function signupPage(
   const t = ACCOUNT_TEXT[o.lang];
   const r = o.restorable;
   return page(
-    o,
+    { ...o, path: "/signup" },
     t.signupTitle,
     `${
       r
@@ -538,7 +541,7 @@ ${devices}
 </section>
 </div>
 </div>`;
-  return page(v, t.accountTitle, body, { nonce: newNonce(), code: ACCOUNT_SCRIPT }, false, ACCOUNT_STYLE);
+  return page({ ...v, path: "/account" }, t.accountTitle, body, { nonce: newNonce(), code: ACCOUNT_SCRIPT }, false, ACCOUNT_STYLE);
 }
 
 function friendsSection(t: AccountText, v: AccountPageView): string {
@@ -690,7 +693,7 @@ export function friendAddPage(o: Base & { account: Account; relation: Relation }
   const a = o.account;
   const self = o.relation === "self";
   return page(
-    o,
+    { ...o, path: `/u/${a.handle}/add` },
     t.addTitle(a.handle),
     `<section class="card">
 <div class="who">${head(avatarUrl(a), 64)}<div><b>${e(a.displayName)}</b><span>@${e(a.handle)}</span></div></div>
@@ -726,7 +729,7 @@ export function linkPage(o: Base & { code: string; view: LinkView; login?: Login
       break;
     }
   }
-  return page(o, t.linkTitle, `<section class="card"><h1>${e(t.linkTitle)}</h1>${body}</section>`, undefined, true, "", true);
+  return page({ ...o, path: `/link/${encodeURIComponent(o.code)}` }, t.linkTitle, `<section class="card"><h1>${e(t.linkTitle)}</h1>${body}</section>`, undefined, true, "", true);
 }
 
 export function appLoginPage(o: Base & { code: string; nonce: string }): string {
@@ -737,7 +740,7 @@ export function appLoginPage(o: Base & { code: string; nonce: string }): string 
 if(j.status==="done"){location.href="/login";return}if(j.status==="expired"){s.textContent=${JSON.stringify(t.appExpired)};document.getElementById("again").hidden=false;return}}catch(e){}
 if(++n<240)setTimeout(tick,2500)};setTimeout(tick,2500)})();`;
   return page(
-    o,
+    { ...o, path: "/login/app" },
     t.appTitle,
     `<section class="card">
 <h1>${e(t.appTitle)}</h1>
@@ -903,7 +906,7 @@ function profileShell(v: Base, head_: { title: string; desc: string; url: string
   return layout(
     v.lang,
     { ...head_, image: `${v.origin}/icon.png` },
-    { style: STYLE + KOPRU_CSS + PROFILE_STYLE + EMBLEM_STYLE + COSMETIC_STYLE, user: headerUser(v.me), plain: true, headExtra: kopruHead(nonce), script: { nonce, code: SHARE_SCRIPT } },
+    { style: STYLE + KOPRU_CSS + PROFILE_STYLE + EMBLEM_STYLE + COSMETIC_STYLE, user: headerUser(v.me), path: new URL(head_.url).pathname, plain: true, headExtra: kopruHead(nonce), script: { nonce, code: SHARE_SCRIPT } },
     `${kopruHtml(nonce, "ada")}<script type="application/json" id="adata">${JSON.stringify(ada).replace(/</g, "\\u003c")}</script>${body}`,
   );
 }

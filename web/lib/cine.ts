@@ -34,11 +34,19 @@ export interface CineParts {
   cta: string;
 }
 
+/**
+ * Sahne düzeni yazılar çizilmeden kurulur; sonradan kurulursa düz akan yazılar üst üste sönerken görünür.
+ * `cine.js` (defer) sahneyi başlatamadıysa DOMContentLoaded'da düz metne dönülür.
+ */
+const ILK = `(()=>{if(!window.WebGL2RenderingContext)return;const c=document.getElementById("cine").classList,h=document.documentElement.classList;c.add("cine-on");h.add("has-cine");
+addEventListener("DOMContentLoaded",()=>{if(!window.__cine){c.remove("cine-on");h.remove("has-cine")}})})()`;
+
 export function cineHtml(lang: Lang, p: CineParts, nonce: string): string {
   const t = TEXT[lang];
   const say = (at: number, a: number, b: number, text: string, me = false) =>
     `<div class="c-say${me ? " me" : ""}" data-at="${at}" data-a="${a}" data-b="${b}"><p><b>${e(p.names[at])}</b>${e(text)}</p></div>`;
   return `<section class="cine" id="cine">
+<script nonce="${nonce}">${ILK}</script>
 <i class="c-how" id="how" aria-hidden="true"></i>
 <div class="c-pin">
 <canvas id="cine-c" aria-hidden="true"></canvas>

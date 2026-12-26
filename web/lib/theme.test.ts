@@ -75,7 +75,10 @@ describe("tema", () => {
     expect(tr).toContain("Davet kodum var");
     expect(sitePage("en", "https://x", null, "n")).toContain("I have a code");
     // Betik metni JSON içinde; "</script>" ile kaçamaz.
-    expect(tr.match(/<\/script>/g)!.length).toBe(5);
+    expect(tr.match(/<\/script>/g)!.length).toBe(6);
     expect(tr).toContain('src="/site/cine.js"');
+    // Sahne düzeni ilk yazıdan önce kurulur (yazılar açılışta üst üste görünmesin).
+    expect(tr.indexOf('c.add("cine-on")')).toBeGreaterThan(tr.indexOf('id="cine"'));
+    expect(tr.indexOf('c.add("cine-on")')).toBeLessThan(tr.indexOf('class="c-cap'));
   });
 });

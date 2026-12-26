@@ -104,5 +104,5 @@ ${list("ol", t.role)}
 ${list("ul", t.gets)}
 <p class="note">${e(t.shows)}</p>
 ${v.enabled ? go(v.me ? t.connect : t.signIn) : `<p class="note">${e(t.soon)}</p>`}`;
-  return page(v, t.title, `<section class="card"><h1>${e(t.title)}</h1>${note}${body}</section>`, undefined, true, STYLE);
+  return page({ ...v, path: "/discord" }, t.title, `<section class="card"><h1>${e(t.title)}</h1>${note}${body}</section>`, undefined, true, STYLE);
 }

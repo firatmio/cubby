@@ -27,6 +27,16 @@ describe("profil ve hesap sayfaları", () => {
     expect(messageCard(b, "x", "y")).not.toContain("kapi.js");
   });
 
+  test("dil değişince aynı sayfada kalınır", () => {
+    const b = { lang: "tr" as const, origin: "https://x" };
+    const login = { ...b, providers: ["discord" as const], emailOn: true };
+    const swap = (h: string) => /class="swap" href="([^"]+)"/.exec(h)?.[1];
+    expect(swap(loginPage(login))).toBe("/login?lang=en");
+    expect(swap(loginPage({ ...login, again: true }))).toBe("/login/again?lang=en");
+    expect(swap(codePage({ ...b, email: "a@b.c", intent: "login" }))).toBe("/login?lang=en");
+    expect(swap(profilePage({ ...b, account: acc, own: false, worlds: [], relation: null }))).toBe("/u/firat?lang=en");
+  });
+
   test("profil kartında kapalı dünya yalnız durumunu söyler", () => {
     const preview = { world: "Ada", host: "A", tech: "Fabric", cover: null, status: { state: "closed" as const }, shared: null, mods: 0 } as never;
     const h = profilePage({ lang: "tr", origin: "https://x", account: acc, own: false, worlds: [{ code: "K7M2QX", preview }], relation: null });
@@ -83,5 +93,6 @@ describe("profil ve hesap sayfaları", () => {
     expect(html).toContain("cubby.example/u/firat");
     expect(html).toContain("/auth/google/add");
     expect(html).toContain('class="sw" type="checkbox" name="public" value="1" checked');
+    expect(html).toContain('class="swap" href="/account?lang=en"');
   });
 });

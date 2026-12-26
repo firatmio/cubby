@@ -48,7 +48,7 @@ export function birdPage(v: BirdPageView): string {
       ? `${own(true)}<a class="btn full" href="/u/${e(v.me.handle)}">${e(t.profile)}</a>`
       : `<form method="post" action="${action("bird.take")}"><button class="btn primary full" type="submit">${e(t.take)}</button></form>${own(false)}`;
   return page(
-    v,
+    { ...v, path: "/join/K7M-2QX" },
     title,
     `<section class="card bird"><div class="bird-img"><img src="/site/kus.webp" width="920" height="564" alt="${e(t.alt)}"></div>
 <div class="bird-in"><div class="bird-badge">${specialArt(badge)}</div>
