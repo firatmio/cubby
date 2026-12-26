@@ -163,6 +163,46 @@
       "destination": "/api/page?terms=1"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/page?sitemap=1"
+    },
+    {
+      "source": "/rehber",
+      "destination": "/api/page?guides=1&lang=tr"
+    },
+    {
+      "source": "/rehber/:slug",
+      "destination": "/api/page?guide=:slug&lang=tr"
+    },
+    {
+      "source": "/guide",
+      "destination": "/api/page?guides=1&lang=en"
+    },
+    {
+      "source": "/guide/:slug",
+      "destination": "/api/page?guide=:slug&lang=en"
+    },
+    {
+      "source": "/tr",
+      "destination": "/api/page?lang=tr"
+    },
+    {
+      "source": "/tr/download",
+      "destination": "/api/page?download=1&lang=tr"
+    },
+    {
+      "source": "/tr/join",
+      "destination": "/api/join?lang=tr"
+    },
+    {
+      "source": "/tr/privacy",
+      "destination": "/api/page?privacy=1&lang=tr"
+    },
+    {
+      "source": "/tr/terms",
+      "destination": "/api/page?terms=1&lang=tr"
+    },
+    {
       "source": "/",
       "destination": "/api/page"
     },

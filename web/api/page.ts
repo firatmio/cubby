@@ -2,7 +2,8 @@
  * Kök `/`: Cubby'nin tanıtım sitesi (`lib/site.ts`); `/privacy` (`?privacy=1`) gizlilik, `/terms`
  * (`?terms=1`) kullanım koşulları, `/download` (`?download=1`) indirme sayfası, `/catalog.json`
  * (`?catalog=1`) uygulamanın indirdiği mağaza kataloğu (`lib/catalog.ts`), `?probe=<port>` "İnternete aç"
- * denemesi (`lib/probe.ts`). `POST ?report=1` (`/api/report`) uygulamanın hata raporları
+ * denemesi (`lib/probe.ts`), `/rehber` ve `/guide` (`?guides`, `?guide=<ad>`) rehberler, `/sitemap.xml`
+ * (`?sitemap=1`) site haritası (`lib/guides.ts`). `POST ?report=1` (`/api/report`) uygulamanın hata raporları
  * (`lib/errors.ts`). Bilinmeyen her adres (vercel.json'daki son kural → `?notfound=1`) 404.
  */
 
@@ -10,6 +11,7 @@ import { catalogJson } from "../lib/catalog.js";
 import { db } from "../lib/db.js";
 import { downloadPage } from "../lib/download-page.js";
 import { handleReport, MAX_BODY, REPORT_IP_RULES } from "../lib/errors.js";
+import { guidePage, guidesPage, sitemapXml } from "../lib/guides.js";
 import { notFoundPage } from "../lib/html.js";
 import { error, hasSession, html, json, newNonce, originOf, readJson } from "../lib/http.js";
 import { langOf, rememberLang } from "../lib/i18n.js";
@@ -31,6 +33,16 @@ export async function GET(req: Request): Promise<Response> {
     return new Response(JSON.stringify(catalogJson()), {
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60, s-maxage=300, stale-while-revalidate=86400" },
     });
+  if (q.has("sitemap"))
+    return new Response(sitemapXml(origin), {
+      headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" },
+    });
+  if (q.has("guides")) return rememberLang(req, html(guidesPage(lang, origin, user)));
+  const guide = q.get("guide");
+  if (guide !== null) {
+    const page = guidePage(lang, guide, origin, user);
+    return page ? rememberLang(req, html(page)) : html(notFoundPage(lang, origin, user), 404);
+  }
   if (q.has("probe")) return probeResponse(req, q.get("probe"));
   if (q.has("notfound")) return html(notFoundPage(lang, origin, user), 404);
   if (q.has("privacy")) return rememberLang(req, html(privacyPage(lang, origin, user)));
@@ -38,6 +50,12 @@ export async function GET(req: Request): Promise<Response> {
   if (q.has("terms")) return rememberLang(req, html(termsPage(lang, origin, user)));
   const nonce = newNonce();
   return rememberLang(req, html(sitePage(lang, origin, await latestRelease(), nonce, user), 200, nonce));
+}
+
+/** Bağlantı denetleyicileri ve bazı botlar önce yalnız başlıkları sorar. */
+export async function HEAD(req: Request): Promise<Response> {
+  const r = await GET(req);
+  return new Response(null, { status: r.status, headers: r.headers });
 }
 
 export async function POST(req: Request): Promise<Response> {

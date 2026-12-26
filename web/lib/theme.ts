@@ -92,6 +92,7 @@ const TEXT = {
     account: "Hesap",
     legal: "Yasal",
     contact: "İletişim",
+    guides: "Rehberler",
     releaseNotes: "Sürüm notları",
     signUp: "Hesap oluştur",
     privacy: "Gizlilik",
@@ -111,6 +112,7 @@ const TEXT = {
     account: "Account",
     legal: "Legal",
     contact: "Contact",
+    guides: "Guides",
     releaseNotes: "Release notes",
     signUp: "Create account",
     privacy: "Privacy",
@@ -128,6 +130,18 @@ export function langHref(path: string, lang: Lang): string {
   const safe = path.startsWith("/") && !path.startsWith("//") ? path.split(/[?#]/)[0] : "/";
   return `${safe}?lang=${lang}`;
 }
+
+/** Sayfanın iki dildeki sabit adresi (Google her dili ayrı sayfa olarak görsün). */
+export type AltPaths = Record<Lang, string>;
+
+/** Rehberlerin listesi; sayfaları `guides.ts`'te. */
+export const GUIDES_PATH: AltPaths = { tr: "/rehber", en: "/guide" };
+
+/** Türkçesi `/tr/…` adresinde de duran sayfalar. Yalın adres tarayıcının diline göre açılır, Google'a İngilizce. */
+export const LOCALIZED_PATHS = ["/", "/download", "/join", "/privacy", "/terms"];
+
+export const altPaths = (path: string): AltPaths | null =>
+  LOCALIZED_PATHS.includes(path) ? { en: path, tr: path === "/" ? "/tr" : `/tr${path}` } : null;
 
 /** Ana sayfadaki bölüme bağlantı: ana sayfadaysa çapa, değilse `/#…`. */
 export const sectionHref = (id: Section, onHome = false) => (onHome ? `#${id}` : `/#${id}`);
@@ -171,20 +185,20 @@ export function siteHeader(o: HeaderOptions): string {
 </header>`;
 }
 
-export function siteFooter(lang: Lang, path: string): string {
+export function siteFooter(lang: Lang, path: string, alt?: AltPaths): string {
   const t = TEXT[lang];
   const col = (title: string, items: string[]) => `<div><h2>${esc(title)}</h2>${items.join("")}</div>`;
   const a = (href: string, label: string, ext = false) => `<a href="${esc(href)}"${ext ? ` rel="noopener"` : ""}>${esc(label)}</a>`;
   return `<footer class="foot">
 <div class="fcols">
 <div class="fbrand"><a class="mark" href="/">${LOGO}<span>Cubby</span></a><p>${esc(t.tagline)}</p></div>
-${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a(JOIN_PATH, t.nav.join), a(RELEASES_URL, t.releaseNotes, true)])}
+${col(t.product, [a("/#features", t.nav.features), a(DOWNLOAD_PATH, t.download), a(JOIN_PATH, t.nav.join), a(GUIDES_PATH[lang], t.guides), a(RELEASES_URL, t.releaseNotes, true)])}
 ${col(t.account, [a("/login", t.signIn), a("/login", t.signUp), a("/account", t.myAccount)])}
 ${col(t.legal, [a("/privacy", t.privacy), a("/terms", t.terms), a(LICENSE_URL, t.license, true)])}
 ${col(t.contact, [a(DISCORD_URL, "Discord", true), a(`mailto:${CONTACT}`, CONTACT), a(REPO_URL, "GitHub", true)])}
 </div>
 <div class="fbottom"><span>© 2026 Cubby · ${esc(t.notAffiliated)}</span><nav class="lang" aria-label="${esc(t.langLabel)}">${(["tr", "en"] as const)
-    .map((l) => `<a href="${langHref(path, l)}" hreflang="${l}" lang="${l}"${l === lang ? ` aria-current="true"` : ""}>${l === "tr" ? "Türkçe" : "English"}</a>`)
+    .map((l) => `<a href="${langHref(alt?.[l] ?? path, l)}" hreflang="${l}" lang="${l}"${l === lang ? ` aria-current="true"` : ""}>${l === "tr" ? "Türkçe" : "English"}</a>`)
     .join("")}</nav></div>
 </footer>`;
 }
@@ -264,6 +278,10 @@ export interface DocOptions {
   head: DocHead;
   /** Sayfanın yolu (dil bağlantıları). */
   path: string;
+  /** Her dilde ayrı adresi olan sayfalar (rehberler); ötekilerin adresi `altPaths`tan. */
+  alt?: AltPaths;
+  /** Arama motorları için yapısal veri (schema.org). */
+  ld?: unknown;
   header?: Omit<HeaderOptions, "lang" | "path">;
   style?: string;
   /** Sayfanın kendi öğeleri, `<head>`'e (ön yükleme gibi). */
@@ -274,6 +292,24 @@ export interface DocOptions {
 /** Bütün sayfalar aynı iskeletten: üst çubuk, içerik, alt bilgi. */
 export function documentHtml(o: DocOptions, body: string): string {
   const h = o.head;
+  const origin = new URL(h.url).origin;
+  const alt = h.noindex ? null : (o.alt ?? altPaths(o.path));
+  const seo = h.noindex
+    ? ""
+    : `
+<link rel="canonical" href="${esc(alt ? origin + alt[o.lang] : h.url)}">${
+        alt
+          ? `
+<link rel="alternate" hreflang="tr" href="${esc(origin + alt.tr)}">
+<link rel="alternate" hreflang="en" href="${esc(origin + alt.en)}">
+<link rel="alternate" hreflang="x-default" href="${esc(origin + alt.en)}">`
+          : ""
+      }${
+        o.ld
+          ? `
+<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, "\\u003c")}</script>`
+          : ""
+      }`;
   return `<!doctype html>
 <html lang="${o.lang}">
 <head>
@@ -281,7 +317,7 @@ export function documentHtml(o: DocOptions, body: string): string {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(h.title)}</title>
 <meta name="description" content="${esc(h.desc)}">${h.noindex ? `
-<meta name="robots" content="noindex">` : ""}
+<meta name="robots" content="noindex">` : ""}${seo}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Cubby">
 <meta property="og:title" content="${esc(h.title)}">
@@ -301,7 +337,7 @@ export function documentHtml(o: DocOptions, body: string): string {
 <body>
 ${siteHeader({ lang: o.lang, path: o.path, ...o.header })}
 ${body}
-${siteFooter(o.lang, o.path)}${o.script ? `
+${siteFooter(o.lang, o.path, o.alt)}${o.script ? `
 <script nonce="${o.script.nonce}">${o.script.code}</script>` : ""}
 </body>
 </html>`;

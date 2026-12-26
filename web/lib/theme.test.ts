@@ -69,6 +69,6 @@ describe("tema", () => {
     expect(tr).toContain("Davet kodum var");
     expect(sitePage("en", "https://x", null, "n")).toContain("I have a code");
     // Betik metni JSON içinde; "</script>" ile kaçamaz.
-    expect(tr.match(/<\/script>/g)!.length).toBe(2);
+    expect(tr.match(/<\/script>/g)!.length).toBe(3);
   });
 });

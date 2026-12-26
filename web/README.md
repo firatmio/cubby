@@ -15,6 +15,9 @@ Postgres (hesaplar). Uygulama adresi `src-tauri/src/consts.rs` → `JOIN_WEB`.
 | `DELETE` | `/api/invites/:code` `{owner}` | "Daveti yenile"de eski kodu siler |
 | `GET` | `/join/:code`, `/join?code=` | Davet sayfası (OG etiketli, Türkçe/İngilizce, `noindex`) |
 | `GET` | `/` | Tanıtım sitesi (Türkçe/İngilizce) |
+| `GET` | `/tr`, `/tr/download` … | Aynı sayfaların Türkçesi, sabit adreste (Google için) |
+| `GET` | `/rehber/:ad`, `/guide/:ad` | Rehberler (`lib/guides.ts`); yeni rehber site haritasına kendiliğinden girer |
+| `GET` | `/sitemap.xml` | Site haritası (`public/robots.txt` gösterir) |
 | `GET` | başka her şey | 404 sayfası |
 
 `owner` yalnız host'ta durur; sunucuda SHA-256'sı tutulur. Kodlar 31 karakterli alfabeden
