@@ -3,6 +3,13 @@
   "regions": [
     "fra1"
   ],
+  "schedules": {
+    "youtube": {
+      "schedule": "0 9 * * *",
+      "path": "/api/youtube?daily=1",
+      "requestMethod": "GET"
+    }
+  },
   "headers": [
     {
       "source": "/fonts/(.*)",
@@ -41,6 +48,10 @@
     {
       "source": "/api/discord",
       "destination": "/api/peek?discord=1"
+    },
+    {
+      "source": "/api/youtube",
+      "destination": "/api/peek?youtube=1"
     },
     {
       "source": "/api/report",

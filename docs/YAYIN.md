@@ -244,3 +244,13 @@ rolünü Bağlantılı Roller'den alır.
 - Rol koşulu komutlarla birlikte kaydedilir (`bun scripts/discord-commands.ts`).
 - `/profil`, `/dünyalarım`, `/görev`, `/kredi` yalnız role görünür: Sunucu Ayarları › Entegrasyonlar › Cubby.
 - `#hoş-geldin` kartı: `bun scripts/discord-link-card.ts` (webhook adresi `%USERPROFILE%\.cubby\discord-welcome-webhook`, gizli).
+
+## YouTube duyurusu
+
+Cubby App kanalında bir video herkese açılınca site `#announcements`'a Cubby adıyla yazar (`web/lib/youtube.ts`).
+YouTube `/api/youtube`'a haber verir; site videoyu YouTube'un akışında görmeden duyurmaz, aynı videoyu ikinci kez
+yazmaz. Liste dışı videolar duyurulmaz. Günlük iş (`vercel.json` › `schedules`) aboneliği yeniler ve kaçanı duyurur.
+
+- Vercel (Production): `DISCORD_NEWS_WEBHOOK` (`#announcements` webhook'u, gizli) ve `CRON_SECRET` (rastgele, gizli).
+  İkisinden biri yoksa duyuru yapılmaz.
+- İlk yayından sonra abonelik için günlük iş bir kez elle çalıştırılır: Vercel › Observability › Schedules › Run Schedule.
