@@ -31,4 +31,4 @@ Cubby is licensed under [GPL-3.0](../LICENSE), and so is everything you contribu
 
 Thank you to everyone who has helped build Cubby. 💚
 
-<a href="https://github.com/firatmio/cubby/graphs/contributors"><img src="https://contrib.rocks/image?repo=firatmio/cubby" alt="Everyone who has contributed to Cubby"></a>
+<a href="https://github.com/firatmio/cubby/graphs/contributors"><img src="https://contrib.rocks/image?repo=firatmio/cubby&max=16&columns=16" height="48" alt="Everyone who has contributed to Cubby"></a>
