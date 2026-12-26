@@ -25,6 +25,9 @@ describe("tema", () => {
   });
 
   test("üst çubuk: oturuma göre giriş ya da kullanıcı", () => {
+    // Dil üst çubukta da var: aynı sayfanın öbür dildeki adresi.
+    expect(siteHeader({ lang: "tr", path: "/download" })).toContain('class="swap" href="/download?lang=en"');
+    expect(siteHeader({ lang: "en", path: "/guide/x", alt: { tr: "/rehber/y", en: "/guide/x" } })).toContain('class="swap" href="/rehber/y?lang=tr"');
     expect(siteHeader({ lang: "tr", path: "/" })).toContain('href="/login"');
     expect(siteHeader({ lang: "tr", path: "/", user: "session" })).toContain('href="/account"');
     const me = siteHeader({ lang: "en", path: "/", user: { handle: "firat", avatar: "/heads/preset-0.png" } });

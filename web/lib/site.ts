@@ -10,7 +10,7 @@ import type { Lang } from "./i18n.js";
 import { formatSize, type LatestRelease } from "./release.js";
 import { JOIN_CSS, JOIN_SCRIPT, JOIN_TEXT, joinData, joinWidgetHtml } from "./join-widget.js";
 import { SCENE_CSS, sceneHtml } from "./scene.js";
-import { DISCORD_URL, DOWNLOAD_PATH, documentHtml, esc as e, LOGO, RELEASES_URL, skinFace, type HeaderUser } from "./theme.js";
+import { DISCORD_URL, DOWNLOAD_PATH, documentHtml, esc as e, JOIN_PATH, LOGO, RELEASES_URL, skinFace, type HeaderUser } from "./theme.js";
 
 /** [yüz, ad, mesaj, ben mi]; mesaj "@invite" ise davet kartı. */
 type Msg = [number, string, string, boolean?];
@@ -542,7 +542,7 @@ export function sitePage(lang: Lang, origin: string, release: LatestRelease | nu
 ${cineHtml(
     lang,
     {
-      hero: `<h1>${e(t.heroTitle)}</h1><p class="lead">${e(t.heroLead)}</p><div class="cta"><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a><a class="btn ghost" href="#join">${e(t.haveCode)}</a></div><p class="meta">${e(t.meta(release))}</p>`,
+      hero: `<h1>${e(t.heroTitle)}</h1><p class="lead">${e(t.heroLead)}</p><div class="cta"><a class="btn" href="${DOWNLOAD_PATH}">${e(t.download)}</a><a class="btn ghost" href="${JOIN_PATH}">${e(t.haveCode)}</a></div><p class="meta">${e(t.meta(release))}</p>`,
       storyTitle: t.storyTitle,
       storyLead: t.storyLead,
       says: [t.beats[0].msgs[0][2], t.beats[0].msgs[1][2], t.beats[0].msgs[2][2], t.beats[1].msgs[0][2], t.beats[2].msgs[2][2]],

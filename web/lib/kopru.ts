@@ -22,7 +22,7 @@ export const KOPRU_CSS = `
 .k-zz{position:absolute;left:0;top:0;color:#fff;font-weight:700;font-size:15px;opacity:0;transition:opacity .4s}.k-zz.on{opacity:.9}
 .k-zz i{display:inline-block;margin-right:3px;font-style:normal;animation:kzz 2.4s ease-in-out infinite}.k-zz i:nth-child(2){font-size:19px;animation-delay:.3s}.k-zz i:nth-child(3){font-size:24px;animation-delay:.6s}
 @keyframes kzz{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
-.k3 .bar{position:absolute;inset:0 0 auto;background:none}.k3 .bar .links,.k3 .bar .login{color:rgba(255,255,255,.86)}
+.k3 .bar{position:absolute;inset:0 0 auto;background:none}.k3 .bar .links,.k3 .bar .login,.k3 .bar .swap{color:rgba(255,255,255,.86)}
 @media (max-width:900px){.k3 .k3d{height:46svh}.k3d::before{background:linear-gradient(rgba(18,22,34,.5),rgba(18,22,34,0) 30%)}.k3d::after{height:12svh}}
 @media (prefers-reduced-motion:reduce){.k-zz i{animation:none}.k3d canvas{transition:none}}
 `;

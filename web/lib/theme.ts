@@ -152,6 +152,7 @@ export interface HeaderOptions {
   lang: Lang;
   /** Sayfanın yolu (dil bağlantıları için). */
   path: string;
+  alt?: AltPaths;
   onHome?: boolean;
   active?: Section;
   /** Oturum: bilinmiyor (null), var ama hesap okunmadı ("session") ya da hesap. */
@@ -166,6 +167,9 @@ export function skinFace(url: string, size: number, cls = ""): string {
   return `<span class="face${cls ? ` ${cls}` : ""}" style="width:${size}px;height:${size}px"><i style="${bg}"></i><i style="${bg}"></i></span>`;
 }
 
+const LANG_NAME: Record<Lang, string> = { tr: "Türkçe", en: "English" };
+const GLOBE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg>`;
+
 export function siteHeader(o: HeaderOptions): string {
   const t = TEXT[o.lang];
   const links = NAV.map(
@@ -174,14 +178,17 @@ export function siteHeader(o: HeaderOptions): string {
   const u = o.user;
   const who =
     u && typeof u === "object"
-      ? `<a class="me" href="/account">${skinFace(u.avatar, 30)}<span>@${esc(u.handle)}</span></a>`
+      ? `<a class="me" href="/account" aria-label="@${esc(u.handle)}">${skinFace(u.avatar, 30)}<span>@${esc(u.handle)}</span></a>`
       : u === "session"
         ? `<a class="login" href="/account">${esc(t.myAccount)}</a>`
         : `<a class="login" href="/login">${esc(t.signIn)}</a>`;
+  // İki dil var: menü yerine tek dokunuşla öbür dile geçilir (aynı sayfada kalır).
+  const other: Lang = o.lang === "tr" ? "en" : "tr";
+  const swap = `<a class="swap" href="${langHref(o.alt?.[other] ?? o.path, other)}" hreflang="${other}" lang="${other}" aria-label="${LANG_NAME[other]}" title="${LANG_NAME[other]}">${GLOBE}${other.toUpperCase()}</a>`;
   return `<header class="bar${o.over ? " over" : ""}">
 <a class="mark" href="/">${LOGO}<span>Cubby</span></a>
 <nav class="links" aria-label="${esc(t.menu)}">${links}</nav>
-<div class="end">${who}<a class="btn sm" href="${DOWNLOAD_PATH}">${esc(t.download)}</a></div>
+<div class="end">${swap}${who}<a class="btn sm" href="${DOWNLOAD_PATH}">${esc(t.download)}</a></div>
 </header>`;
 }
 
@@ -198,7 +205,7 @@ ${col(t.legal, [a("/privacy", t.privacy), a("/terms", t.terms), a(LICENSE_URL, t
 ${col(t.contact, [a(DISCORD_URL, "Discord", true), a(`mailto:${CONTACT}`, CONTACT), a(REPO_URL, "GitHub", true)])}
 </div>
 <div class="fbottom"><span>© 2026 Cubby · ${esc(t.notAffiliated)}</span><nav class="lang" aria-label="${esc(t.langLabel)}">${(["tr", "en"] as const)
-    .map((l) => `<a href="${langHref(alt?.[l] ?? path, l)}" hreflang="${l}" lang="${l}"${l === lang ? ` aria-current="true"` : ""}>${l === "tr" ? "Türkçe" : "English"}</a>`)
+    .map((l) => `<a href="${langHref(alt?.[l] ?? path, l)}" hreflang="${l}" lang="${l}"${l === lang ? ` aria-current="true"` : ""}>${LANG_NAME[l]}</a>`)
     .join("")}</nav></div>
 </footer>`;
 }
@@ -259,6 +266,9 @@ background:var(--primary);color:var(--on-primary);font-size:16px;font-weight:600
 .bar .links{display:flex;gap:26px;margin-left:auto;color:var(--text-2);font-size:15px}
 .bar .links a:hover,.bar .links a[aria-current]{color:var(--text)}
 .bar .end{display:flex;align-items:center;gap:18px}
+.bar .swap{display:inline-flex;align-items:center;gap:6px;height:var(--h-md);color:var(--text-2);font-size:15px;font-weight:500}
+.bar .swap svg{width:18px;height:18px}
+.bar .swap:hover{color:var(--text)}
 .bar .login{color:var(--text-2);font-size:15px;font-weight:500}
 .bar .login:hover{color:var(--text)}
 .bar .me{display:flex;align-items:center;gap:10px;padding:4px 14px 4px 4px;border-radius:var(--radius-full);background:var(--surface);font-size:14.5px;font-weight:600}
@@ -276,7 +286,7 @@ main+.foot,.foot.gap{margin-top:16vh}
 .lang a{padding:6px 12px;border-radius:var(--radius-full);color:var(--text-2)}
 .lang a[aria-current]{background:var(--surface-3);color:var(--text)}
 @media (max-width:900px){.bar{gap:16px}.bar .links{display:none}.bar .end{margin-left:auto}.fcols{grid-template-columns:1fr 1fr}.fbrand{grid-column:1/-1}}
-@media (max-width:520px){.bar .login{display:none}.fbottom{flex-direction:column;align-items:flex-start}}
+@media (max-width:520px){.bar .login,.bar .me span:last-child{display:none}.bar .me{padding:4px}.bar{gap:10px}.bar .end{gap:10px}.fbottom{flex-direction:column;align-items:flex-start}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 `;
 
@@ -353,7 +363,7 @@ export function documentHtml(o: DocOptions, body: string): string {
 <style>${THEME_STYLE}${o.style ?? ""}</style>
 </head>
 <body>
-${siteHeader({ lang: o.lang, path: o.path, ...o.header })}
+${siteHeader({ lang: o.lang, path: o.path, alt: o.alt, ...o.header })}
 ${body}
 ${siteFooter(o.lang, o.path, o.alt)}${o.script ? `
 <script nonce="${o.script.nonce}">${TAP_SCRIPT}${o.script.code}</script>` : ""}

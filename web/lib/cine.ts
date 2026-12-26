@@ -117,7 +117,7 @@ export const CINE_CSS = `
 .cine-on .c-left li{opacity:.45;transition:opacity .3s}.cine-on .c-left li::before{content:"";display:inline-block;width:10px;height:10px;margin-right:12px;border-radius:3.5px;background:rgba(255,255,255,.4);transition:background .3s,scale .3s}
 .cine-on .c-left li.ok{opacity:1}.cine-on .c-left li.ok::before{background:var(--accent);scale:1.25}
 .has-cine .bar{position:fixed;inset:0 0 auto;background:none;transition:background .3s}.has-cine .bar.solid{background:var(--bg)}
-.has-cine .bar .links,.has-cine .bar .login{color:rgba(255,255,255,.86)}
+.has-cine .bar .links,.has-cine .bar .login,.has-cine .bar .swap{color:rgba(255,255,255,.86)}
 @media (max-width:820px){
 .cine-on .c-hero{top:86px;transform:none;width:auto;right:var(--m)}.c-hero h1{font-size:clamp(36px,10.4vw,60px)}.c-hero .lead{margin-top:16px;font-size:17px}.c-hero .cta{margin-top:22px}
 .cine-on .c-left{top:140px;transform:none;width:auto;right:var(--m)}.c-left ul{gap:6px;margin-top:16px;font-size:16px}.c-left p{margin-top:14px;font-size:15.5px}.c-bar{margin-top:16px}
