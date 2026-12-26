@@ -15,16 +15,31 @@
   height: 100%;
   object-fit: cover;
   filter: brightness(0.82) saturate(1.05);
-  animation: drift 24s ease-in-out infinite alternate;
+  animation: drift 24s steps(144) infinite alternate;
   will-change: transform;
 }
 
-/* Fark edilmeyecek kadar yavaş yakınlaşma: ekran canlı dursun. */
+/* Fark edilmeyecek kadar yavaş yakınlaşma: ekran canlı dursun. Saniyede 30 adım: adım pikselin beşte
+   birinden küçük, göze akıcı. Her karede kaysa üstündeki bulanık camlar da ekranın hızında (144 Hz)
+   baştan hesaplanır, uygulama boştayken bile ekran kartını yorar. Aralıktaki kareler yumuşak kalkış
+   ve duruşu verir (ease-in-out). */
 @keyframes drift {
-  from {
-    transform: scale(1.01);
+  0% {
+    transform: scale(1.01) translate(0%, 0%);
   }
-  to {
+  20% {
+    transform: scale(1.0141) translate(-0.049%, -0.033%);
+  }
+  40% {
+    transform: scale(1.0266) translate(-0.199%, -0.133%);
+  }
+  60% {
+    transform: scale(1.0434) translate(-0.401%, -0.267%);
+  }
+  80% {
+    transform: scale(1.0559) translate(-0.551%, -0.367%);
+  }
+  100% {
     transform: scale(1.06) translate(-0.6%, -0.4%);
   }
 }
@@ -36,11 +51,26 @@
     radial-gradient(ellipse 50% 55% at 72% 28%, color-mix(in srgb, var(--glow) 34%, transparent), transparent 70%),
     radial-gradient(ellipse 40% 45% at 20% 80%, color-mix(in srgb, var(--glow) 14%, transparent), transparent 70%),
     var(--bg);
-  animation: breathe 18s ease-in-out infinite alternate;
+  animation: breathe 18s steps(108) infinite alternate;
 }
 
 @keyframes breathe {
-  to {
+  0% {
+    transform: translate(0%, 0%) scale(1);
+  }
+  20% {
+    transform: translate(-0.245%, 0.163%) scale(1.0041);
+  }
+  40% {
+    transform: translate(-0.996%, 0.664%) scale(1.0166);
+  }
+  60% {
+    transform: translate(-2.004%, 1.336%) scale(1.0334);
+  }
+  80% {
+    transform: translate(-2.755%, 1.837%) scale(1.0459);
+  }
+  100% {
     transform: translate(-3%, 2%) scale(1.05);
   }
 }

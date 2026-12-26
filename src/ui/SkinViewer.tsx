@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
+import { PageShown } from "../lib/pageShown";
 import { useMotionLevel } from "../lib/perf";
 import styles from "./SkinViewer.module.css";
 
@@ -6,7 +7,8 @@ type Viewer = import("skinview3d").SkinViewer;
 
 /**
  * Döndürülebilir 3B karakter (skinview3d, ilk kullanımda yüklenir). Hareket azaltılınca kendi kendine
- * dönmez ve yürümez; fareyle yine çevrilir.
+ * dönmez ve yürümez; fareyle yine çevrilir. Sayfası görünmezken çizilmez: sayfalar açıldıktan sonra
+ * monte kalır, durmasa her karede ekran kartını ve arayüzü meşgul eder.
  */
 export function SkinViewer({
   skin,
@@ -26,15 +28,16 @@ export function SkinViewer({
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const still = useMotionLevel() === "off";
+  const shown = useContext(PageShown);
   // Kütüphane geç yüklenir: o an geçerli olan değerler çizilsin (ilk çizimin eski değerleri değil).
-  const latest = useRef({ skin, cape, slim, still });
-  latest.current = { skin, cape, slim, still };
+  const latest = useRef({ skin, cape, slim, still, shown });
+  latest.current = { skin, cape, slim, still, shown };
 
   useEffect(() => {
     let gone = false;
     import("skinview3d").then((s) => {
       if (gone || !canvas.current) return;
-      const v = new s.SkinViewer({ canvas: canvas.current, width, height });
+      const v = new s.SkinViewer({ canvas: canvas.current, width, height, renderPaused: !latest.current.shown });
       v.controls.enableZoom = false;
       v.controls.enablePan = false;
       v.zoom = 0.85;
@@ -66,6 +69,10 @@ export function SkinViewer({
   };
 
   useEffect(apply, [skin, cape, slim, still]);
+
+  useEffect(() => {
+    if (viewer.current) viewer.current.renderPaused = !shown;
+  }, [shown]);
 
   return <canvas ref={canvas} className={styles.canvas} width={width} height={height} role="img" aria-label={label} />;
 }

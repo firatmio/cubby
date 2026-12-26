@@ -1,6 +1,7 @@
 import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { useMotionRules } from "../lib/motion";
+import { PageShown } from "../lib/pageShown";
 import { watchFrames } from "../lib/perf";
 import { useAppStore, type Page } from "../store/appStore";
 import { useSidebar } from "../store/sidebarStore";
@@ -81,10 +82,12 @@ export function Pages(props: Record<Page, ReactNode>) {
             initial={false}
             animate={p === shown ? "show" : "hidden"}
           >
-            <Suspense fallback={null}>
-              {props[p]}
-              <Ready tell={() => setReady((s) => new Set(s).add(p))} />
-            </Suspense>
+            <PageShown value={active || p === shown}>
+              <Suspense fallback={null}>
+                {props[p]}
+                <Ready tell={() => setReady((s) => new Set(s).add(p))} />
+              </Suspense>
+            </PageShown>
           </motion.section>
         );
       })}
