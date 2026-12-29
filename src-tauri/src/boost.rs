@@ -33,6 +33,7 @@ const BOOST_FILE: &str = "boost.json";
 const OFF_DIR: &str = "boost-off";
 /// Yönetilen modların güncellemesine en çok bu sıklıkla bakılır.
 const CHECK_EVERY_MS: u64 = 24 * 60 * 60 * 1000;
+const REFRESH_AFTER: std::time::Duration = std::time::Duration::from_secs(5);
 const C2ME_CONFIG: &str = "config/c2me.toml";
 const C2ME_KEY: &str = "globalExecutorParallelism";
 
@@ -393,15 +394,27 @@ pub(crate) async fn server_loader(
     }
 }
 
-/// Hızlandırıcı açıkken: Fabric (saf dünyada), eksik modlar, günde bir güncelleme, C2ME ayarı.
-async fn apply(app: &AppHandle, inst: &Instance, b: &mut Boost, log: &StartLog) -> AppResult<()> {
+/// Hızlandırıcı açıkken: Fabric (saf dünyada), eksik modlar, C2ME ayarı. `due`: kurulamayanlar yeniden denenir ve kurulu olanların yeni sürümüne bakılır
+/// (`refresh`); açılışta yapılmaz, oyuncu ağı beklemesin.
+async fn apply(
+    app: &AppHandle,
+    inst: &Instance,
+    b: &mut Boost,
+    log: Option<&StartLog>,
+    due: bool,
+) -> AppResult<()> {
+    let say = |line: String| {
+        if let Some(log) = log {
+            log.line(line);
+        }
+    };
     let state = app.state::<AppState>();
     let meta = meta_dir(app, &inst.id)?;
     let server_dir = paths::server_dir(app, &inst.id)?;
 
     if mode(inst.loader) == Mode::VanillaFabric {
         if b.fabric.is_none() {
-            log.line(tx!(
+            say(tx!(
                 "Hızlandırıcı: arka planda Fabric kuruluyor…",
                 "Booster: installing Fabric in the background…"
             ));
@@ -420,8 +433,6 @@ async fn apply(app: &AppHandle, inst: &Instance, b: &mut Boost, log: &StartLog) 
     let content = server_dir.join(sub);
     unstash(&meta, &content)?;
 
-    let now = now_ms();
-    let due = now.saturating_sub(b.checked_at) >= CHECK_EVERY_MS;
     let records = mods::load_records(&meta);
     let have: HashSet<&str> = records.iter().map(|r| r.project_id.as_str()).collect();
     let missing: Vec<&Candidate> = CANDIDATES
@@ -451,7 +462,7 @@ async fn apply(app: &AppHandle, inst: &Instance, b: &mut Boost, log: &StartLog) 
                 unavailable.push(c.id.to_string());
                 continue;
             }
-            log.line(tx!(
+            say(tx!(
                 "Hızlandırıcı: {} kuruluyor…",
                 "Booster: installing {}…",
                 c.title
@@ -466,7 +477,7 @@ async fn apply(app: &AppHandle, inst: &Instance, b: &mut Boost, log: &StartLog) 
 
     if due {
         update_managed(app, inst, loader, &meta, &content).await?;
-        b.checked_at = now;
+        b.checked_at = now_ms();
     }
 
     let c2me_on = mods::load_records(&meta)
@@ -475,6 +486,33 @@ async fn apply(app: &AppHandle, inst: &Instance, b: &mut Boost, log: &StartLog) 
     if c2me_on {
         configure_c2me(&server_dir);
     }
+    Ok(())
+}
+
+/// Dünya kapandıktan sonra günde bir: hız modlarının yeni sürümleri bir sonraki açılışa hazır olsun.
+async fn refresh(app: &AppHandle, id: &str) -> AppResult<()> {
+    // Cubby kapanırken de sunucular durur; o sırada indirmeye başlanmasın.
+    tokio::time::sleep(REFRESH_AFTER).await;
+    let _guard = OPS.lock().await;
+    let inst = instance::get(app, id)?;
+    let meta = meta_dir(app, id)?;
+    let mut b = load(&meta);
+    let due = now_ms().saturating_sub(b.checked_at) >= CHECK_EVERY_MS;
+    if !due
+        || !b.enabled
+        || mode(inst.loader) == Mode::JavaOnly
+        || app.state::<AppState>().servers.is_active(id)
+    {
+        return Ok(());
+    }
+    apply(app, &inst, &mut b, None, true).await?;
+    // Bu sırada oyuncu Hızlandırıcı'yı kapatmış olabilir: yalnız denetimin sonuçları yazılır.
+    let mut saved = load(&meta);
+    saved.fabric = b.fabric;
+    saved.unavailable = b.unavailable;
+    saved.checked_at = b.checked_at;
+    save(&meta, &saved);
+    emit(app, id);
     Ok(())
 }
 
@@ -539,7 +577,7 @@ pub async fn prepare(app: &AppHandle, inst: &Instance, log: &StartLog) -> AppRes
     let mut b = load(&meta);
     let active = b.enabled && mode(inst.loader) != Mode::JavaOnly;
     let result = if active {
-        apply(app, inst, &mut b, log).await
+        apply(app, inst, &mut b, Some(log), false).await
     } else {
         let (loader, _) = runtime(inst.loader, &b);
         let sub = state.loaders.content_dir(if loader == LoaderKind::Vanilla {
@@ -708,6 +746,18 @@ pub fn install(app: &AppHandle) {
         let Ok(p) = serde_json::from_str::<StatusPayload>(event.payload()) else {
             return;
         };
+        if matches!(p.status.as_str(), "stopped" | "crashed") {
+            let (app, id) = (handle.clone(), p.id.clone());
+            tauri::async_runtime::spawn(async move {
+                // İnternet yoksa kurulu olanlarla açılır; ertesi kapanışta yeniden bakılır.
+                if let Err(e) = refresh(&app, &id).await {
+                    crate::companion::log(
+                        &app,
+                        &format!("hızlandırıcı: güncellemeye bakılamadı: {e}"),
+                    );
+                }
+            });
+        }
         let result = match p.status.as_str() {
             "running" => update(&handle, &p.id, |b| {
                 if b.applied == Some(true) {

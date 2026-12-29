@@ -83,7 +83,9 @@ export const OwnActions = memo(function OwnActions({ instance, publish }: { inst
     }
   }, [request, sharedReady]);
 
-  const notice = launch ? launchNotice(launch, instance.name, (r) => setLaunchResult(instance.id, r)) : null;
+  const notice = launch
+    ? launchNotice(launch, instance.name, (r) => setLaunchResult(instance.id, r), status === "starting")
+    : null;
   // Öncelik: başlatma hatası → oyun (ilerleme/çökme) → Launcher ipucu.
   const shown: GameNotice | null = control.error
     ? { tone: "error", text: control.error, dismiss: control.clearError }

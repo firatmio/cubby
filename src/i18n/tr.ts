@@ -180,6 +180,7 @@ const tr = {
     error: (e: string) => `Minecraft hazırlanamadı: ${e}`,
     gameOpening: "Minecraft açılıyor; doğrudan dünyaya gireceksin.",
     whyNotDirect: (note: string) => `Oyun doğrudan açılamadı (${note}). `,
+    openingMeanwhile: "Dünya bu sırada açılıyor, beklemene gerek yok.",
     thenDirect: "Oyna'ya bas, doğrudan dünyaya girersin.",
     thenMenu: (world: string) => `Oyna'ya bas → Çok Oyunculu → ${world}.`,
     tlauncher: (pick: string) => `TLauncher'ı aç, "${pick}" sürümünü seç. `,

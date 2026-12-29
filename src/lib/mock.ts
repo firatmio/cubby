@@ -970,7 +970,9 @@ export async function mockInvoke(cmd: string, args: Record<string, any> = {}): P
     case "eula_status":
       return true;
     case "start_server":
-      void boot(args.id).then(async () => {
+      void boot(args.id);
+      // Oyun sunucuyu beklemeden açılır (Rust'taki `join_after_start` gibi).
+      void sleep(400).then(async () => {
         if (!args.join) return;
         const inst = byId(args.id);
         if (account) {

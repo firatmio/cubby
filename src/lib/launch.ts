@@ -1,9 +1,17 @@
 import { getT, locale } from "../i18n";
 import type { GameProgress, LaunchResult } from "./api";
 
-/** Launcher açıldıktan sonra oyuncuya ne yapacağını söyleyen tek cümle. */
-export function launchHint(r: LaunchResult, worldName: string): { tone: "info" | "error"; text: string } {
-  const hint = baseHint(r, worldName);
+/**
+ * Launcher açıldıktan sonra oyuncuya ne yapacağını söyleyen tek cümle.
+ * `opening`: dünya hâlâ açılıyor; oyun önce gelirse kapıda bekler.
+ */
+export function launchHint(
+  r: LaunchResult,
+  worldName: string,
+  opening = false,
+): { tone: "info" | "error"; text: string } {
+  const base = baseHint(r, worldName);
+  const hint = opening && !r.error ? { ...base, text: `${base.text} ${getT().launch.openingMeanwhile}` } : base;
   // Oyun içi Cubby eklenemediyse nedeni sona eklenir (oyuncu neden gelmediğini bilsin).
   return r.companion && !r.error ? { ...hint, text: `${hint.text} ${r.companion}` } : hint;
 }

@@ -1,5 +1,6 @@
 //! Host: kendi dünyasının oyuncuda gereken modları kendi Minecraft'ına (dünyaya özel profile) kurulur.
-//! "Başlat ve katıl": profil hazırlanır, sunucu açılınca Launcher açılır; oyun doğrudan dünyaya bağlanır.
+//! "Başlat ve katıl": profil hazır olunca Launcher sunucuyu beklemeden açılır; oyun önce gelirse dünyayı
+//! kapıda (`gate`) bekler, sonra doğrudan içeri girer.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -15,7 +16,7 @@ use crate::client::{
     self, Launcher, ProfileSpec, Wanted, curseforge, launch, manifest, modrinth_app, prism,
     tlauncher,
 };
-use crate::commands::{AppState, server_port};
+use crate::commands::AppState;
 use crate::companion;
 use crate::covers::SERVER_ICON;
 use crate::error::{AppError, AppResult};
@@ -32,9 +33,6 @@ use crate::util::{iso_utc, now_ms};
 
 pub const EVENT_STATUS_CLIENT: &str = "client://status";
 pub const EVENT_LAUNCH: &str = "client://launch";
-
-/// "Başlat ve katıl" sunucunun açılmasını en fazla bu kadar bekler (büyük mod paketleri yavaş açılır).
-const JOIN_WAIT: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 
 /// Aynı anda tek eşitleme (Launcher dosyası ve ortak mods klasörü yarışmasın).
 static SYNC: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -277,7 +275,7 @@ fn prepare_instance(
     )?;
     if let Some((ip, name)) = server.filter(|(ip, _)| client::solo_world(ip).is_none()) {
         let mut root = servers_dat::read(&game)?;
-        servers_dat::upsert(&mut root, ip, name);
+        servers_dat::upsert_local(&mut root, ip, name);
         servers_dat::write(&game, &root)?;
     }
     Ok((game, id))
@@ -398,7 +396,7 @@ pub async fn prepare_client(
     )?;
     if let Some((ip, name)) = server_entry.filter(|(ip, _)| client::solo_world(ip).is_none()) {
         let mut root = servers_dat::read(&game_dir)?;
-        servers_dat::upsert(&mut root, ip, name);
+        servers_dat::upsert_local(&mut root, ip, name);
         servers_dat::write(&game_dir, &root)?;
     }
     Ok((launcher, mods_dir, launcher == Launcher::TLauncher, pick))
@@ -786,11 +784,10 @@ async fn sync_host_inner(app: &AppHandle, inst: &Instance, solo: bool) -> AppRes
             inst.loader.label()
         ))
     })?;
-    let port = server_port(&server_dir, inst.port);
     let ip = if solo {
         client::solo_addr(&crate::solo::folder(&inst.id))
     } else {
-        format!("localhost:{port}")
+        crate::gate::address(app, inst)
     };
     let (launcher, mods_dir, shared, pick) = prepare_client(
         app,
@@ -933,11 +930,10 @@ async fn prepare_play(app: &AppHandle, inst: &Instance) -> AppResult<(Launcher, 
 /// Oyun içi Cubby: dünyanın oyun klasörüne oturum dosyası (mod oradan bağlanır).
 /// `solo`: dünya tek oyunculu açılıyor (mod `solo:<klasör>` ile tanıtır).
 pub(crate) fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool, solo: bool) {
-    let (Ok(t), Ok(server_dir)) = (target(app), paths::server_dir(app, &inst.id)) else {
+    let Ok(t) = target(app) else {
         return;
     };
     let (game_dir, _) = t.dirs(&dir_name(&inst.name, &inst.id), own_dir);
-    let port = server_port(&server_dir, inst.port);
     let world = crate::companion::WorldRef {
         kind: "own".into(),
         id: inst.id.clone(),
@@ -946,7 +942,7 @@ pub(crate) fn open_companion(app: &AppHandle, inst: &Instance, own_dir: bool, so
     let address = if solo {
         client::solo_addr(&crate::solo::folder(&inst.id))
     } else {
-        format!("localhost:{port}")
+        crate::gate::address(app, inst)
     };
     if let Err(e) = crate::companion::open_session(app, &game_dir, world, &address) {
         background!("companion: oturum yazılamadı: {e}");
@@ -971,7 +967,6 @@ pub(crate) async fn prepare_play_inner(
         };
     }
     let server_dir = paths::server_dir(app, &inst.id)?;
-    let port = server_port(&server_dir, inst.port);
     let (key, dir, icon, addr) = (
         profile_key(&inst.id),
         dir_name(&inst.name, &inst.id),
@@ -979,7 +974,7 @@ pub(crate) async fn prepare_play_inner(
         if solo {
             client::solo_addr(&crate::solo::folder(&inst.id))
         } else {
-            format!("localhost:{port}")
+            crate::gate::address(app, inst)
         },
     );
     if let Some((launcher, pick, _)) = prepare_plain_cubby(
@@ -1008,8 +1003,8 @@ pub(crate) struct LaunchPayload<'a> {
     pub(crate) result: &'a LaunchResult,
 }
 
-/// "Başlat ve katıl": profil sunucu açılırken hazırlanır; sunucu hazır olunca (Done) Launcher açılır.
-/// Sunucu durur ya da çökerse vazgeçilir.
+/// "Başlat ve katıl": profil hazırlanır hazırlanmaz oyun açılır; sunucu da bu sırada açılıyordur ve oyun
+/// önce gelirse kapıda bekler. Sunucu o ana kadar durduysa ya da çöktüyse vazgeçilir.
 pub fn join_after_start(app: &AppHandle, id: &str) {
     let (app, id) = (app.clone(), id.to_string());
     tauri::async_runtime::spawn(async move {
@@ -1017,7 +1012,6 @@ pub fn join_after_start(app: &AppHandle, id: &str) {
             return;
         };
         let prepared = prepare_play(&app, &inst).await;
-        // Oyun Launcher'sız açılabiliyorsa dosyaları sunucu açılırken hazırlanır.
         let direct = match &prepared {
             Ok((launcher, _, own_dir))
                 if !launcher.instance_based()
@@ -1032,14 +1026,12 @@ pub fn join_after_start(app: &AppHandle, id: &str) {
             }
             _ => None,
         };
-        let started = std::time::Instant::now();
-        loop {
-            match app.state::<AppState>().servers.snapshot(&id).status {
-                ServerStatus::Running => break,
-                ServerStatus::Stopped | ServerStatus::Crashed => return,
-                _ if started.elapsed() > JOIN_WAIT => return,
-                _ => tokio::time::sleep(std::time::Duration::from_millis(500)).await,
-            }
+        crate::start_times::mark(&app, &id, "profil hazır");
+        if !matches!(
+            app.state::<AppState>().servers.status(&id),
+            ServerStatus::Starting | ServerStatus::Running
+        ) {
+            return;
         }
         let result = match prepared {
             Ok((launcher, pick, _)) => {
@@ -1050,6 +1042,7 @@ pub fn join_after_start(app: &AppHandle, id: &str) {
                 ..Default::default()
             },
         };
+        crate::start_times::mark(&app, &id, "Launcher açıldı");
         let _ = app.emit(
             EVENT_LAUNCH,
             LaunchPayload {
@@ -1087,6 +1080,7 @@ pub fn restore_own_mods(app: AppHandle) -> AppResult<usize> {
 /// Dünya silinince profili ve doğrudan bağlanan sürümü kaldırır (oyun klasörüne dokunulmaz).
 pub fn forget_world(app: &AppHandle, inst: &Instance) {
     let dir = dir_name(&inst.name, &inst.id);
+    crate::gate::forget(app, &inst.id);
     // Tek başına oynamanın kayıt bağlantısı (dünyanın kendi klasörü de oyunun ortak klasörü de).
     if let Ok(t) = target(app) {
         crate::solo::unlink(&t.dirs(&dir, true).0.join("saves"), &inst.id);

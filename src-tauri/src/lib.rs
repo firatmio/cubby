@@ -25,6 +25,7 @@ mod friends;
 mod friends_cmds;
 mod game;
 mod game_cmds;
+mod gate;
 mod hash;
 mod identity;
 mod identity_cmds;
@@ -60,6 +61,7 @@ mod shared_cmds;
 mod short_invite;
 mod signed;
 mod solo;
+mod start_times;
 mod tuning;
 mod updates;
 mod util;
@@ -275,6 +277,8 @@ pub fn run() {
                 app.manage(mods_cmds::ModImages::default());
                 app.manage(client_cmds::ClientStates::default());
                 client_cmds::install(app.handle());
+                gate::install(app.handle(), &data);
+                start_times::install(app.handle());
                 companion::install(app.handle());
                 // Kurulumda NSIS kaydeder; geliştirirken ve taşınabilir kullanımda burada kaydedilir.
                 #[cfg(any(windows, target_os = "linux"))]

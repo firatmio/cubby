@@ -116,6 +116,56 @@ pub fn parse_login_start(body: &[u8]) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
+/// Uzunluk önekli ilk paketin gövdesi ve kapladığı bayt; paket tamamlanmadıysa `None`.
+fn first_frame(raw: &[u8]) -> Option<(&[u8], usize)> {
+    let (len, n) = read_varint(raw)?;
+    let end = n + usize::try_from(len).ok()?;
+    Some((raw.get(n..end)?, end))
+}
+
+/// Okunan baytlar bir giriş mi (sunucu listesi pingi ya da eski ping değil)?
+pub fn is_login(raw: &[u8]) -> bool {
+    first_frame(raw).is_some_and(|(body, _)| matches!(parse_handshake(body), Some(2 | 3)))
+}
+
+/// El sıkışmadaki protokol numarası (oyunun sürümü).
+pub fn protocol(raw: &[u8]) -> Option<i32> {
+    let (body, _) = first_frame(raw)?;
+    let (_, i) = read_varint(body)?;
+    read_varint(body.get(i..)?).map(|(p, _)| p)
+}
+
+/// Login Plugin Request: oyunun tanımadığı bir kanalda soru. Oyun "anlamadım" diye yanıtlar ve girişte
+/// beklemeyi sürdürür; arada paket geldiği için 30 sn'lik sessizlik sınırı dolmaz.
+pub fn login_query(id: i32) -> Vec<u8> {
+    const CHANNEL: &str = "cubby:wait";
+    let mut body = vec![0x04];
+    write_varint(&mut body, id);
+    write_varint(&mut body, CHANNEL.len() as i32);
+    body.extend_from_slice(CHANNEL.as_bytes());
+    let mut packet = Vec::new();
+    write_varint(&mut packet, body.len() as i32);
+    packet.extend_from_slice(&body);
+    packet
+}
+
+/// Gelen tam paketlerden `login_query` yanıtlarını (0x02) ayıklayıp sayar; başka paket varsa `rest`'e
+/// geçer. Yarım kalan paket `incoming`'de kalır.
+pub fn take_query_answers(incoming: &mut Vec<u8>, rest: &mut Vec<u8>) -> usize {
+    let mut answers = 0;
+    while let Some((answer, end)) =
+        first_frame(incoming).map(|(body, end)| (body.first() == Some(&0x02), end))
+    {
+        if answer {
+            answers += 1;
+        } else {
+            rest.extend_from_slice(&incoming[..end]);
+        }
+        incoming.drain(..end);
+    }
+    answers
+}
+
 /// Girişte oyuncuyu bir mesajla geri çeviren paket (Login Disconnect, JSON metin).
 pub fn disconnect_packet(message: &str) -> Vec<u8> {
     let json = serde_json::json!({ "text": message }).to_string();
@@ -129,25 +179,26 @@ pub fn disconnect_packet(message: &str) -> Vec<u8> {
     packet
 }
 
+/// Testlerin kurduğu gerçek paketler (kapının testleri de kullanır).
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub mod test_packets {
+    use super::write_varint;
 
-    fn frame(body: &[u8]) -> Vec<u8> {
+    pub fn frame(body: &[u8]) -> Vec<u8> {
         let mut out = Vec::new();
         write_varint(&mut out, body.len() as i32);
         out.extend_from_slice(body);
         out
     }
 
-    fn string(s: &str) -> Vec<u8> {
+    pub fn string(s: &str) -> Vec<u8> {
         let mut out = Vec::new();
         write_varint(&mut out, s.len() as i32);
         out.extend_from_slice(s.as_bytes());
         out
     }
 
-    fn handshake(protocol: i32, next: i32) -> Vec<u8> {
+    pub fn handshake(protocol: i32, next: i32) -> Vec<u8> {
         let mut b = vec![0x00];
         write_varint(&mut b, protocol);
         b.extend(string("127.0.0.1"));
@@ -156,11 +207,40 @@ mod tests {
         frame(&b)
     }
 
-    fn login_start(name: &str) -> Vec<u8> {
+    pub fn login_start(name: &str) -> Vec<u8> {
         let mut b = vec![0x00];
         b.extend(string(name));
         b.extend_from_slice(&[0x11; 16]); // UUID (1.20.2+)
         frame(&b)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::test_packets::*;
+    use super::*;
+
+    #[test]
+    fn reads_the_kind_and_version_of_a_connection() {
+        let login = [handshake(772, 2), login_start("Steve")].concat();
+        assert!(is_login(&login));
+        assert_eq!(protocol(&login), Some(772));
+        assert!(!is_login(&handshake(772, 1)));
+        assert!(!is_login(&[0xFE, 0x01]));
+        assert_eq!(protocol(&[]), None);
+    }
+
+    #[test]
+    fn query_answers_are_counted_and_other_packets_kept() {
+        let other = login_start("Steve");
+        let mut incoming = [frame(&[0x02, 1, 0]), other.clone(), frame(&[0x02, 2, 0])].concat();
+        incoming.extend_from_slice(&[3, 0x02]);
+        let mut rest = Vec::new();
+        assert_eq!(take_query_answers(&mut incoming, &mut rest), 2);
+        assert_eq!(rest, other);
+        assert_eq!(incoming, [3, 0x02], "yarım paket bekler");
+        let q = login_query(300);
+        assert_eq!(first_frame(&q).unwrap().1, q.len());
     }
 
     #[test]

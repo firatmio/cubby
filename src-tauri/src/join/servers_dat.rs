@@ -98,6 +98,18 @@ pub fn upsert(root: &mut Value, ip: &str, name: &str) {
     );
 }
 
+/// `upsert`, kapıdan (`gate`) önceki `localhost:<port>` kaydını da kaldırır: dünya listede iki kez
+/// görünmesin. Katılınan dünyalar `127.0.0.1` kullanır, onlara dokunulmaz.
+pub fn upsert_local(root: &mut Value, ip: &str, name: &str) {
+    servers(root).retain(|e| {
+        let Value::Compound(m) = e else { return true };
+        let same = matches!(m.get("name"), Some(Value::String(n)) if n == name);
+        let local = ip_of(e).is_some_and(|a| a.split(':').next() == Some("localhost"));
+        !(same && local && ip_of(e) != Some(ip))
+    });
+    upsert(root, ip, name);
+}
+
 pub fn remove(root: &mut Value, ip: &str) -> bool {
     let list = servers(root);
     let before = list.len();
@@ -141,6 +153,20 @@ mod tests {
         assert!(contains(&mut root, "127.0.0.1:25601"));
         assert!(remove(&mut root, "127.0.0.1:25601"));
         assert!(!contains(&mut root, "127.0.0.1:25601"));
+    }
+
+    #[test]
+    fn upsert_local_replaces_the_old_address() {
+        let mut root = empty();
+        upsert(&mut root, "localhost:25565", "Dünya");
+        upsert(&mut root, "127.0.0.1:25600", "Dünya");
+        upsert(&mut root, "localhost:25570", "Başka");
+        upsert_local(&mut root, "127.0.0.1:26000", "Dünya");
+        let ips: Vec<String> = names(&mut root).into_iter().map(|n| n.0).collect();
+        assert_eq!(
+            ips,
+            ["127.0.0.1:26000", "localhost:25570", "127.0.0.1:25600"]
+        );
     }
 
     #[test]

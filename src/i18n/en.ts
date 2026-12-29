@@ -175,6 +175,7 @@ const en: Dict = {
     error: (e: string) => `Couldn't prepare Minecraft: ${e}`,
     gameOpening: "Minecraft is opening; you'll join the world directly.",
     whyNotDirect: (note: string) => `Couldn't open the game directly (${note}). `,
+    openingMeanwhile: "The world is opening meanwhile, so there's no need to wait.",
     thenDirect: "Press Play and you'll join the world directly.",
     thenMenu: (world: string) => `Press Play → Multiplayer → ${world}.`,
     prism: "Prism is opening the game; you'll join the world directly. If Prism asks for an account, pick one once.",

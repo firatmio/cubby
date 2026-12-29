@@ -583,6 +583,9 @@ pub async fn start_server(
     id: String,
     join: Option<bool>,
 ) -> AppResult<()> {
+    if join == Some(true) {
+        crate::start_times::begin(&id);
+    }
     let inst = instance::get(&app, &id)?;
     let server_dir = paths::server_dir(&app, &id)?;
     if !eula_accepted(&server_dir) {
@@ -638,6 +641,7 @@ pub async fn start_server(
             crate::shared::host::prepare(&handle, &inst, &log).await?;
             // Hızlandırıcı: modlar (saf dünyada arka planda Fabric) burada hazırlanır.
             args.extend(crate::boost::prepare(&handle, &inst, &log).await?);
+            crate::start_times::mark(&handle, &inst.id, "sunucu hazırlığı");
             Ok(LaunchSpec {
                 java: java.path,
                 args,
@@ -651,7 +655,7 @@ pub async fn start_server(
         crate::shared::host::watch(&app, &id, &code);
     }
     started?;
-    // "Başlat ve katıl": sunucu hazır olunca Launcher açılır.
+    // "Başlat ve katıl": Launcher sunucuyu beklemeden açılır.
     if join == Some(true) {
         crate::client_cmds::join_after_start(&app, &id);
     }

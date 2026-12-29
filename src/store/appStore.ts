@@ -303,7 +303,9 @@ export const useAppStore = create<AppStore>((set, get) => {
         if (drop) logs.splice(0, drop);
         return { ...s, logs, logBase: s.logBase + drop };
       }),
-    setStatus: (id, status) =>
+    setStatus: (id, status) => {
+      // Oyun dünyayı beklemeden açılır; dünya açılamadıysa "dünyaya girersin" ipucu kalmasın.
+      if (status === "crashed") get().setLaunchResult(id, null);
       updateServer(id, (s) => ({
         ...s,
         status,
@@ -313,7 +315,8 @@ export const useAppStore = create<AppStore>((set, get) => {
         stats: status === "running" || status === "starting" ? s.stats : null,
         players: status === "running" || status === "stopping" ? s.players : [],
         rejected: status === "starting" ? [] : s.rejected,
-      })),
+      }));
+    },
     setStats: (id, stats) => updateServer(id, (s) => ({ ...s, stats })),
     setPlayers: (id, players) => updateServer(id, (s) => ({ ...s, players })),
     setRejected: (id, rejected) => updateServer(id, (s) => ({ ...s, rejected })),

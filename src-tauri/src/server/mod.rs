@@ -514,6 +514,10 @@ impl ServerManager {
             .is_some_and(|h| h.status() == ServerStatus::Running)
     }
 
+    pub fn status(&self, id: &str) -> ServerStatus {
+        self.get(id).map_or(ServerStatus::Stopped, |h| h.status())
+    }
+
     pub fn is_active(&self, id: &str) -> bool {
         self.get(id).is_some_and(|h| h.status().is_active())
     }

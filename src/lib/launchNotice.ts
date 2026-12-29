@@ -12,8 +12,9 @@ export function launchNotice(
   r: LaunchResult,
   worldName: string,
   update: (r: LaunchResult) => void,
+  opening = false,
 ): Omit<GameNotice, "dismiss"> {
-  const notice = launchHint(r, worldName);
+  const notice = launchHint(r, worldName, opening);
   if (r.launcher !== "tLauncher" || r.ownMods.length === 0 || r.error) return notice;
   return {
     ...notice,
