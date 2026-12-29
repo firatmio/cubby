@@ -50,6 +50,10 @@
       "destination": "/api/peek?discord=1"
     },
     {
+      "source": "/merhaba.png",
+      "destination": "/api/peek?hello=1"
+    },
+    {
       "source": "/api/youtube",
       "destination": "/api/peek?youtube=1"
     },

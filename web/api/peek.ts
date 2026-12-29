@@ -4,6 +4,7 @@
  * POST /api/discord (vercel.json → `?discord=1`): Discord botunun komutları (`lib/discord.ts`); 12 işlev
  * sınırı yüzünden burada, davet özetini zaten bu işlev veriyor.
  * /api/youtube (vercel.json → `?youtube=1`): yeni video haberi ve günlük iş (`lib/youtube.ts`); aynı sınır yüzünden burada.
+ * /merhaba.png (vercel.json → `?hello=1`): Discord'a yeni gelen için karşılama kartı (`lib/hello.ts`); aynı sınır.
  */
 
 import { waitUntil } from "@vercel/functions";
@@ -12,6 +13,7 @@ import { db } from "../lib/db.js";
 import { accountData } from "../lib/discord-account.js";
 import { PUBLIC_KEY, finishReply, handleDiscord } from "../lib/discord.js";
 import { statusLine } from "../lib/html.js";
+import { helloResponse } from "../lib/hello.js";
 import { error, json, originOf } from "../lib/http.js";
 import { codeOf } from "../lib/owned.js";
 import { loadPreview } from "../lib/preview.js";
@@ -33,6 +35,7 @@ const youtubeDeps = (req: Request): YoutubeDeps => ({
 export async function GET(req: Request): Promise<Response> {
   const q = new URL(req.url).searchParams;
   if (q.has("youtube")) return q.has("daily") ? handleDaily(req, youtubeDeps(req)) : confirmSubscription(q);
+  if (q.has("hello")) return (await allowed(req, "hello", [[120, "1 m"]])) ? helloResponse(q) : new Response(null, { status: 429 });
   const code = codeOf(req);
   if (!code) return error("not_found", 404);
   if (code === BIRD_CODE) return json({ code, go: BIRD_PATH });
