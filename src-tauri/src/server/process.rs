@@ -199,6 +199,9 @@ async fn read_lines(
         let line = String::from_utf8_lossy(&buf)
             .trim_end_matches(['\r', '\n'])
             .to_string();
+        if crate::start_cache::is_note(&line) {
+            continue;
+        }
         let event = matches!(stream, LogStream::Stdout)
             .then(|| parse(&line))
             .flatten();

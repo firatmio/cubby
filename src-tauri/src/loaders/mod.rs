@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::AppResult;
 use fabric::FabricLoader;
+pub use fabric::LAUNCHER_JAR;
 use forge::ForgeLoader;
 pub use installer::{
     cleanup as installer_cleanup, download_maven, run as run_installer,

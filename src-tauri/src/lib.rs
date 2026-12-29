@@ -61,6 +61,7 @@ mod shared_cmds;
 mod short_invite;
 mod signed;
 mod solo;
+mod start_cache;
 mod start_times;
 mod tuning;
 mod updates;
@@ -279,6 +280,7 @@ pub fn run() {
                 client_cmds::install(app.handle());
                 gate::install(app.handle(), &data);
                 start_times::install(app.handle());
+                start_cache::install(app.handle(), &data);
                 companion::install(app.handle());
                 // Kurulumda NSIS kaydeder; geliştirirken ve taşınabilir kullanımda burada kaydedilir.
                 #[cfg(any(windows, target_os = "linux"))]

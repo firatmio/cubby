@@ -37,6 +37,8 @@ pub fn hide_console(cmd: &mut tokio::process::Command) {
 
 /// Windows'ta süreç önceliği "normalin üstü" (`SetPriorityClass` bayrağı).
 pub const ABOVE_NORMAL_PRIORITY: u32 = 0x0000_8000;
+/// Arka plan işi: oyuna ve sunucuya yer bırakır.
+pub const BELOW_NORMAL_PRIORITY: u32 = 0x0000_4000;
 
 /// `hide_console` ve ek oluşturma bayrakları (ör. öncelik). tokio `creation_flags`'i her çağrıda
 /// üzerine yazdığı için bayraklar burada tek değerde birleşir.

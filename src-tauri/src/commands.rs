@@ -641,6 +641,7 @@ pub async fn start_server(
             crate::shared::host::prepare(&handle, &inst, &log).await?;
             // Hızlandırıcı: modlar (saf dünyada arka planda Fabric) burada hazırlanır.
             args.extend(crate::boost::prepare(&handle, &inst, &log).await?);
+            crate::start_cache::apply(&handle, &inst.id, &java, &mut args, &server_dir);
             crate::start_times::mark(&handle, &inst.id, "sunucu hazırlığı");
             Ok(LaunchSpec {
                 java: java.path,
