@@ -138,7 +138,9 @@ flowchart LR
 - **Sunucu senin bilgisayarında çalışır.** Dünyan oradan çıkmaz; bilgisayarın kapalıyken davet sayfası
   *Şu an kapalı* der.
 - **Arkadaşlar uygulamadan uygulamaya bağlanır:** [iroh](https://www.iroh.computer) ile doğrudan ve şifreli;
-  NAT'ı aşar, olmazsa aracı sunucudan geçer. Aynı evde karşı tarafta Cubby olmadan da oynayabilirsin.
+  NAT'ı aşar, olmazsa aracı sunucudan geçer. Aynı ağda davet, host'un yerel adresini (ve Cubby'nin portunu)
+  da taşır; ağ aracı sunucuyu engellese de bağlanabilir. Aynı evde karşı tarafta Cubby olmadan da
+  oynayabilirsin.
 - **Gerisi kendiliğinden:** gerekirse doğru Java indirilir, altyapılar (Fabric, NeoForge, Forge, Quilt,
   Paper) doğrulanmış özetlerle kurulur, modlar her arkadaşa eşitlenir.
 

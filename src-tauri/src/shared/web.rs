@@ -292,6 +292,7 @@ mod tests {
             loader: crate::loaders::LoaderKind::Fabric,
             mc_version: "26.3".into(),
             loader_version: Some("0.20.1".into()),
+            lan: Vec::new(),
         };
         let (code, owner) = crate::short_invite::create(&http, &invite.encode())
             .await

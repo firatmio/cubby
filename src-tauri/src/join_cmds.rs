@@ -224,6 +224,7 @@ pub(crate) fn invite_of(app: &AppHandle, inst: &instance::Instance) -> Invite {
         loader: inst.loader,
         mc_version: inst.mc_version.clone(),
         loader_version: inst.loader_version.clone(),
+        lan: app.state::<Arc<P2p>>().lan_addrs(),
     }
 }
 
@@ -399,13 +400,16 @@ pub fn clipboard_text() -> Option<String> {
 
 /// Kısa kod, web linki, uzun kod ya da `cubby://` linki → davet.
 async fn invite_from(app: &AppHandle, input: &str) -> AppResult<Invite> {
-    match short_invite::normalize(input) {
+    let invite = match short_invite::normalize(input) {
         Some(code) => {
             let http = app.state::<AppState>().http.clone();
-            Invite::parse(&short_invite::resolve(&http, &code).await?)
+            Invite::parse(&short_invite::resolve(&http, &code).await?)?
         }
-        None => Invite::parse(input),
-    }
+        None => Invite::parse(input)?,
+    };
+    // Katılmadan önceki yoklama da yerel adresi denesin.
+    app.state::<Arc<P2p>>().set_lan(&invite.host, &invite.lan);
+    Ok(invite)
 }
 
 #[derive(Serialize)]
@@ -1327,6 +1331,7 @@ pub async fn server_entry_exists(app: AppHandle, joins: Joins<'_>, id: String) -
 #[tauri::command]
 pub async fn refresh_joined(app: AppHandle, joins: Joins<'_>, id: String) -> AppResult<JoinedView> {
     let w = joins.get(&id).await?;
+    joins.retry_lan(&id);
     joins.poll(&app, &w).await;
     Ok(view(&joins, w).await)
 }

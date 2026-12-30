@@ -296,6 +296,7 @@ async fn tf() {
                 loader: crate::loaders::LoaderKind::Vanilla,
                 mc_version: env("CUBBY_TF_MC"),
                 loader_version: None,
+                lan: Vec::new(),
             };
             let code = match std::fs::read_to_string(dir().join("owner-code.txt")) {
                 Ok(c) => c,

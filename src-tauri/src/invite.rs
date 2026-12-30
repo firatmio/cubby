@@ -1,6 +1,8 @@
 //! Davet kodu ve linki: `{v, name, host, world, token, ...}` → JSON → base64url.
 //! Link biçimi `<şema>://join?d=<kod>`; şema `consts::URL_SCHEME`.
 
+use std::net::SocketAddrV4;
+
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
@@ -12,6 +14,8 @@ use crate::loaders::LoaderKind;
 pub const INVITE_VERSION: u32 = 1;
 /// Makul bir davetten çok daha büyük kodlar reddedilir.
 const MAX_CODE_LEN: usize = 4096;
+/// Davette en çok bu kadar yerel adres taşınır.
+pub const MAX_LAN: usize = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +30,10 @@ pub struct Invite {
     pub loader: LoaderKind,
     pub mc_version: String,
     pub loader_version: Option<String>,
+    /// Host'un yerel ağ adresleri (iroh'un UDP portuyla): aynı ağdaki arkadaş, internetteki adres
+    /// ve aracı sunucular engelli olsa da doğrudan bağlanır. Eski davetlerde yok.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lan: Vec<SocketAddrV4>,
 }
 
 fn bad() -> AppError {
@@ -84,8 +92,11 @@ impl Invite {
                 "This invite was made with a different version of the app. Both of you should update."
             )));
         }
-        let invite: Invite = serde_json::from_slice(&bytes).map_err(|_| bad())?;
+        let mut invite: Invite = serde_json::from_slice(&bytes).map_err(|_| bad())?;
         invite.validate()?;
+        // Davet dışarıdan gelir: yalnız ev/okul ağı adreslerine paket yollanır.
+        invite.lan.retain(|a| a.ip().is_private() && a.port() != 0);
+        invite.lan.truncate(MAX_LAN);
         Ok(invite)
     }
 
@@ -130,6 +141,7 @@ mod tests {
             loader: LoaderKind::Fabric,
             mc_version: "26.3".into(),
             loader_version: Some("0.19.5".into()),
+            lan: vec!["192.168.1.20:50000".parse().unwrap()],
         }
     }
 
@@ -143,6 +155,44 @@ mod tests {
         let code = inv.encode();
         let (a, b) = code.split_at(10);
         assert_eq!(Invite::parse(&format!(" {a}\n{b} ")).unwrap(), inv);
+    }
+
+    #[test]
+    fn keeps_only_private_lan_addresses() {
+        let mut inv = sample();
+        inv.lan = [
+            "8.8.8.8:53",
+            "127.0.0.1:5000",
+            "192.168.1.20:0",
+            "10.0.0.2:4000",
+            "172.16.5.9:4000",
+            "192.168.1.20:4000",
+            "10.0.0.3:4000",
+            "10.0.0.4:4000",
+        ]
+        .iter()
+        .map(|a| a.parse().unwrap())
+        .collect();
+        let got = Invite::parse(&inv.encode()).unwrap().lan;
+        let got: Vec<String> = got.iter().map(ToString::to_string).collect();
+        assert_eq!(
+            got,
+            [
+                "10.0.0.2:4000",
+                "172.16.5.9:4000",
+                "192.168.1.20:4000",
+                "10.0.0.3:4000",
+            ]
+        );
+    }
+
+    #[test]
+    fn invite_without_lan_still_parses() {
+        let mut inv = sample();
+        inv.lan.clear();
+        let json = serde_json::to_string(&inv).unwrap();
+        assert!(!json.contains("\"lan\""), "{json}");
+        assert_eq!(Invite::parse(&inv.encode()).unwrap(), inv);
     }
 
     #[test]

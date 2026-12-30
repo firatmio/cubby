@@ -371,6 +371,7 @@ mod tests {
             loader: crate::loaders::LoaderKind::Fabric,
             mc_version: "1.21.1".into(),
             loader_version: Some("0.19.5".into()),
+            lan: Vec::new(),
         }
         .encode();
         let (code, owner) = create(&http, &long).await.unwrap();

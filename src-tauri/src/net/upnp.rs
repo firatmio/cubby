@@ -119,6 +119,18 @@ pub fn pick_local(gateway: Option<Ipv4Addr>, ifaces: &[(String, Ipv4Addr)]) -> O
         .map(|(_, ip)| *ip)
 }
 
+/// Aynı ağdaki arkadaşın deneyebileceği adresler: sanal olmayan kartların özel IPv4'leri.
+pub fn lan_ips(ifaces: &[(String, Ipv4Addr)]) -> Vec<Ipv4Addr> {
+    let mut out: Vec<Ipv4Addr> = Vec::new();
+    for (name, ip) in ifaces {
+        if ip.is_private() && !is_virtual(name) && !out.contains(ip) {
+            out.push(*ip);
+        }
+    }
+    out.truncate(crate::invite::MAX_LAN);
+    out
+}
+
 /// Bu bilgisayarın IPv4 kartları.
 pub fn local_ifaces() -> Vec<(String, Ipv4Addr)> {
     local_ip_address::list_afinet_netifas()

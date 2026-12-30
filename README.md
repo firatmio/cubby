@@ -140,8 +140,9 @@ flowchart LR
 - **The server runs on your computer.** Your world never leaves it; when your PC is off, the invite page
   says *Closed right now*.
 - **Friends connect app to app** with [iroh](https://www.iroh.computer): a direct, encrypted connection that
-  punches through NAT, with a relay only when that fails. On the same network you can also play without Cubby
-  on the other side.
+  punches through NAT, with a relay only when that fails. On the same network the invite also carries the
+  host's local address (and Cubby's port), so it can still connect when the network blocks the relay, and you can
+  also play without Cubby on the other side.
 - **Everything else is automatic:** the right Java is downloaded when needed, loaders (Fabric, NeoForge,
   Forge, Quilt, Paper) are installed with verified hashes, and mods are synced to each friend.
 

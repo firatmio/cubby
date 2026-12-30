@@ -7,7 +7,7 @@ pub mod client;
 pub mod servers_dat;
 
 use std::collections::HashMap;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,6 +32,10 @@ const FILE: &str = "joined.json";
 const PORTS: std::ops::RangeInclusive<u16> = 25600..=25999;
 const POLL_EVERY: Duration = Duration::from_secs(20);
 const PING_TIMEOUT: Duration = Duration::from_secs(15);
+/// Ulaşılamayan dünyada host'un güncel yerel adresi davet sunucusuna sorulur; her denemede ara
+/// ikiye katlanır (sunucunun IP başına günlük sınırı okul gibi ortak ağlarda paylaşılır).
+const LAN_RETRY_MIN: Duration = Duration::from_secs(30);
+const LAN_RETRY_MAX: Duration = Duration::from_secs(15 * 60);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -67,6 +71,9 @@ pub struct JoinedWorld {
     /// sha1'leri. Listede olmayan böyle bir jar indirilmez.
     #[serde(default)]
     pub trusted: Vec<String>,
+    /// Davetteki yerel ağ adresleri (host'un son bildirdiği).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lan: Vec<SocketAddrV4>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,6 +150,8 @@ pub struct JoinManager {
     live: std::sync::Mutex<HashMap<String, Target>>,
     /// Süren Minecraft bağlantıları: sıra → (dünya, başladığı an). Arkadaşlara "… dünyasında" için.
     active: Arc<std::sync::Mutex<HashMap<u64, (String, std::time::Instant)>>>,
+    /// Dünya → (yerel adres en son ne zaman soruldu, sonraki sorgu için beklenecek süre).
+    lan_asked: std::sync::Mutex<HashMap<String, (std::time::Instant, Duration)>>,
 }
 
 /// Bağlantı bitince (hata da olsa) kaydı siler.
@@ -234,10 +243,13 @@ fn free_port(taken: &[u16]) -> AppResult<u16> {
 impl JoinManager {
     pub fn load(app_data: &Path, p2p: Arc<P2p>) -> Arc<Self> {
         let file = app_data.join(FILE);
-        let worlds = std::fs::read_to_string(&file)
+        let worlds: Vec<JoinedWorld> = std::fs::read_to_string(&file)
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
+        for w in &worlds {
+            p2p.set_lan(&w.host, &w.lan);
+        }
         Arc::new(Self {
             file,
             p2p,
@@ -246,6 +258,7 @@ impl JoinManager {
             status: Mutex::new(HashMap::new()),
             live: std::sync::Mutex::new(HashMap::new()),
             active: Arc::new(std::sync::Mutex::new(HashMap::new())),
+            lan_asked: std::sync::Mutex::new(HashMap::new()),
         })
     }
 
@@ -386,9 +399,17 @@ impl JoinManager {
     pub async fn poll(&self, app: &AppHandle, w: &JoinedWorld) {
         let result = match self.target(w) {
             Ok(Target::Remote(host)) => {
-                tokio::time::timeout(PING_TIMEOUT, self.p2p.ping(host, &w.world, &w.token))
-                    .await
-                    .unwrap_or_else(|_| Err(AppError::msg(tx!("zaman aşımı", "timed out"))))
+                let mut result = self.ping(host, w).await;
+                // Ulaşılamadı: host ağ değiştirmiş ya da uygulamayı yeniden açmış olabilir.
+                // (Davetteki adres yalnız sahibinindir; ortak dünyayı başkası açtıysa sorulmaz.)
+                if result.is_ok() {
+                    self.lan_asked().remove(&w.id);
+                } else if host_id(w).is_ok_and(|owner| owner == host)
+                    && self.refresh_lan(app, w).await
+                {
+                    result = self.ping(host, w).await;
+                }
+                result
             }
             // Dünyayı bu bilgisayar açtı: yerel sunucu ayakta mı?
             Ok(Target::Local(port)) => {
@@ -425,6 +446,57 @@ impl JoinManager {
         if let Some((cover, code)) = extras {
             self.sync_cover_and_code(app, w, cover, code).await;
         }
+    }
+
+    async fn ping(&self, host: EndpointId, w: &JoinedWorld) -> AppResult<(Reply, PathKind)> {
+        tokio::time::timeout(PING_TIMEOUT, self.p2p.ping(host, &w.world, &w.token))
+            .await
+            .unwrap_or_else(|_| Err(AppError::msg(tx!("zaman aşımı", "timed out"))))
+    }
+
+    fn lan_asked(
+        &self,
+    ) -> std::sync::MutexGuard<'_, HashMap<String, (std::time::Instant, Duration)>> {
+        self.lan_asked.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Oyuncu "yenile"ye basınca bekleme sıfırlanır.
+    pub fn retry_lan(&self, id: &str) {
+        self.lan_asked().remove(id);
+    }
+
+    /// Davet sunucusundaki güncel daveti koddan okuyup host'un yerel adresini yeniler.
+    /// `true`: adres değişti, yeniden denemeye değer. Davetin başka hiçbir alanı alınmaz.
+    async fn refresh_lan(&self, app: &AppHandle, w: &JoinedWorld) -> bool {
+        let Some(code) = w.code.as_deref().and_then(crate::short_invite::normalize) else {
+            return false;
+        };
+        {
+            let mut asked = self.lan_asked();
+            let wait = match asked.get(&w.id) {
+                Some((at, wait)) if at.elapsed() < *wait => return false,
+                Some((_, wait)) => (*wait * 2).min(LAN_RETRY_MAX),
+                None => LAN_RETRY_MIN,
+            };
+            asked.insert(w.id.clone(), (std::time::Instant::now(), wait));
+        }
+        let http = app.state::<crate::commands::AppState>().http.clone();
+        let Ok(long) = crate::short_invite::resolve(&http, &code).await else {
+            return false;
+        };
+        let Ok(invite) = Invite::parse(&long) else {
+            return false;
+        };
+        if invite.host != w.host
+            || invite.world != w.world
+            || invite.lan.is_empty()
+            || invite.lan == w.lan
+        {
+            return false;
+        }
+        self.p2p.set_lan(&w.host, &invite.lan);
+        let _ = self.update(&w.id, |x| x.lan = invite.lan).await;
+        true
     }
 
     /// Arkadaşın klasörü (kapak, paketler): `app_data/joined/<id>`.
@@ -576,6 +648,7 @@ impl JoinManager {
         invite: &Invite,
         code: Option<String>,
     ) -> AppResult<JoinedWorld> {
+        self.p2p.set_lan(&invite.host, &invite.lan);
         let mut worlds = self.worlds.lock().await;
         let joined = if let Some(w) = worlds
             .iter_mut()
@@ -586,6 +659,9 @@ impl JoinManager {
             w.loader = invite.loader;
             w.mc_version = invite.mc_version.clone();
             w.loader_version = invite.loader_version.clone();
+            if !invite.lan.is_empty() {
+                w.lan = invite.lan.clone();
+            }
             if code.is_some() {
                 w.code = code.clone();
             }
@@ -610,6 +686,7 @@ impl JoinManager {
                 cover: None,
                 code,
                 trusted: Vec::new(),
+                lan: invite.lan.clone(),
             };
             worlds.push(w.clone());
             w
@@ -689,6 +766,7 @@ mod tests {
             cover: None,
             code: None,
             trusted: Vec::new(),
+            lan: Vec::new(),
         };
         // Kimse açık değilse davetteki sahip.
         assert_eq!(m.target(&w).unwrap(), Target::Remote(host.parse().unwrap()));

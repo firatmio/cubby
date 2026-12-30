@@ -1,5 +1,7 @@
 //! Uygulamalar arası doğrudan bağlantı (iroh). Önce delik açma (hole punching) ile doğrudan
 //! bağlanılır; olmazsa trafik iroh'un aracı sunucusundan geçer (şimdilik n0'ın ücretsiz aracıları).
+//! Davette host'un yerel ağ adresi varsa o da aynı anda denenir: aynı ağda internetteki adres ve
+//! aracı sunucular engelli olsa da bağlanılır. Şifreleme ve kimlik denetimi her yolda aynıdır.
 //!
 //! - Host: gelen her akış `StreamHeader` ile başlar; `decide` kabul ederse `127.0.0.1:<port>`'a aktarılır.
 //!   Minecraft bağlantısında `guard` varsa oyuncunun adı girişte okunur (`mc_login`) ve gerekirse
@@ -10,13 +12,13 @@ pub mod mc_login;
 pub mod protocol;
 
 use std::collections::HashMap;
-use std::net::{Ipv4Addr, SocketAddr};
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use iroh::endpoint::{Connection, RecvStream, SendStream, presets};
-use iroh::{Endpoint, EndpointId, SecretKey};
+use iroh::{Endpoint, EndpointAddr, EndpointId, SecretKey, TransportAddr};
 use serde::Serialize;
 use tokio::sync::Mutex;
 
@@ -62,6 +64,8 @@ pub type Guard = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 pub struct P2p {
     endpoint: Endpoint,
     conns: Mutex<HashMap<EndpointId, Connection>>,
+    /// Davetten öğrenilen yerel ağ adresleri.
+    lan: std::sync::Mutex<HashMap<EndpointId, Vec<SocketAddrV4>>>,
 }
 
 /// Kimlik anahtarı kalıcıdır: davet linkleri uygulama yeniden açılınca da geçerli kalır.
@@ -88,8 +92,12 @@ fn path_kind(conn: &Connection) -> PathKind {
 
 impl P2p {
     pub async fn bind(app_data: &Path) -> AppResult<Arc<Self>> {
+        Self::bind_with(app_data, Endpoint::builder(presets::N0)).await
+    }
+
+    async fn bind_with(app_data: &Path, builder: iroh::endpoint::Builder) -> AppResult<Arc<Self>> {
         let key = load_or_create_key(app_data)?;
-        let endpoint = Endpoint::builder(presets::N0)
+        let endpoint = builder
             .secret_key(key)
             .alpns(vec![ALPN.to_vec()])
             .bind()
@@ -103,11 +111,53 @@ impl P2p {
         Ok(Arc::new(Self {
             endpoint,
             conns: Mutex::new(HashMap::new()),
+            lan: std::sync::Mutex::new(HashMap::new()),
         }))
     }
 
     pub fn id(&self) -> String {
         self.endpoint.id().to_string()
+    }
+
+    /// Davete yazılacak yerel ağ adresleri: her özel IPv4 + iroh'un dinlediği UDP portu.
+    pub fn lan_addrs(&self) -> Vec<SocketAddrV4> {
+        let Some(port) = self.port_v4() else {
+            return Vec::new();
+        };
+        crate::net::upnp::lan_ips(&crate::net::upnp::local_ifaces())
+            .into_iter()
+            .map(|ip| SocketAddrV4::new(ip, port))
+            .collect()
+    }
+
+    fn port_v4(&self) -> Option<u16> {
+        self.endpoint
+            .bound_sockets()
+            .into_iter()
+            .find_map(|a| match a {
+                SocketAddr::V4(v4) => Some(v4.port()),
+                SocketAddr::V6(_) => None,
+            })
+    }
+
+    /// Arkadaşın davetindeki yerel adresleri hatırlar; sonraki bağlantıda onlar da denenir.
+    /// Boş liste eskisini silmez.
+    pub fn set_lan(&self, host: &str, addrs: &[SocketAddrV4]) {
+        if let Ok(id) = host.parse::<EndpointId>()
+            && !addrs.is_empty()
+        {
+            self.lan
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(id, addrs.to_vec());
+        }
+    }
+
+    /// Kimlik + bilinen yerel adresler. İnternetteki adres araması yine yapılır.
+    fn target(&self, host: EndpointId) -> EndpointAddr {
+        let lan = self.lan.lock().unwrap_or_else(|e| e.into_inner());
+        let addrs = lan.get(&host).into_iter().flatten();
+        EndpointAddr::from_parts(host, addrs.map(|a| TransportAddr::Ip((*a).into())))
     }
 
     /// Bu cihazın kimliğiyle (Ed25519) imza: davet sunucusu ortak dünya isteklerini bununla doğrular.
@@ -164,20 +214,23 @@ impl P2p {
         {
             return Ok(c.clone());
         }
-        let conn = tokio::time::timeout(CONNECT_TIMEOUT, self.endpoint.connect(host, ALPN))
-            .await
-            .map_err(|_| {
-                AppError::msg(tx!(
-                    "Arkadaşının bilgisayarına ulaşılamadı (zaman aşımı).",
-                    "Couldn't reach your friend's computer (timed out)."
-                ))
-            })?
-            .map_err(|e| {
-                AppError::msg(tx!(
-                    "Arkadaşının bilgisayarına ulaşılamadı: {e}",
-                    "Couldn't reach your friend's computer: {e}"
-                ))
-            })?;
+        let conn = tokio::time::timeout(
+            CONNECT_TIMEOUT,
+            self.endpoint.connect(self.target(host), ALPN),
+        )
+        .await
+        .map_err(|_| {
+            AppError::msg(tx!(
+                "Arkadaşının bilgisayarına ulaşılamadı (zaman aşımı).",
+                "Couldn't reach your friend's computer (timed out)."
+            ))
+        })?
+        .map_err(|e| {
+            AppError::msg(tx!(
+                "Arkadaşının bilgisayarına ulaşılamadı: {e}",
+                "Couldn't reach your friend's computer: {e}"
+            ))
+        })?;
         conns.insert(host, conn.clone());
         Ok(conn)
     }
@@ -561,6 +614,56 @@ mod tests {
 
         guest.close().await;
         host.close().await;
+    }
+
+    /// İnternet yokmuş gibi: ne adres araması ne aracı sunucu. Bağlantı yalnız yerel adresle
+    /// kurulabilir ve davet anahtarı orada da denetlenir.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn lan_address_is_enough_without_internet() {
+        use iroh::RelayMode;
+        let base = std::env::temp_dir().join(format!("cubby-lan-{}", uuid::Uuid::new_v4()));
+        let offline = || Endpoint::builder(presets::Minimal).relay_mode(RelayMode::Disabled);
+        let host = P2p::bind_with(&base.join("host"), offline()).await.unwrap();
+        let guest = P2p::bind_with(&base.join("guest"), offline())
+            .await
+            .unwrap();
+        host.serve(Arc::new(|h: &StreamHeader, _peer: &str| {
+            Decision::Reply(match h.token.as_str() {
+                "t" => Reply::Ok {
+                    running: true,
+                    name: "Deneme".into(),
+                    mods_rev: None,
+                    cover: None,
+                    code: None,
+                },
+                _ => Reply::Denied,
+            })
+        }));
+        let host_id: EndpointId = host.id().parse().unwrap();
+
+        // Adres bilinmeden ulaşılamaz.
+        assert!(guest.ping(host_id, "w", "t").await.is_err());
+
+        // Testte döngü adresi; davetten yalnız özel ağ adresleri gelir.
+        let port = host.port_v4().unwrap();
+        guest.set_lan(&host.id(), &[SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)]);
+        let (reply, path) = guest.ping(host_id, "w", "t").await.unwrap();
+        assert!(matches!(reply, Reply::Ok { running: true, .. }));
+        assert_eq!(path, PathKind::Direct);
+        let (denied, _) = guest.ping(host_id, "w", "yanlis").await.unwrap();
+        assert_eq!(denied, Reply::Denied);
+
+        // Aynı adreste başka bir kimlik beklenirse bağlantı kurulmaz.
+        let other = iroh::SecretKey::generate().public();
+        guest.set_lan(
+            &other.to_string(),
+            &[SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)],
+        );
+        assert!(guest.ping(other, "w", "t").await.is_err());
+
+        guest.close().await;
+        host.close().await;
+        let _ = std::fs::remove_dir_all(base);
     }
 
     fn packet(body: &[u8]) -> Vec<u8> {

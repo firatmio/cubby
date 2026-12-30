@@ -38,7 +38,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
     sections: [
       {
         title: "Hesap açmadan",
-        text: "Cubby'yi hesapsız kullanabilirsin. Dünyaların ve ayarların yalnız senin bilgisayarında durur. Bir davet kodu oluşturduğunda davetin bilgileri (dünyanın adı, sürüm, oyundaki adın, varsa kapak ve açık/kapalı durumu) davet sayfası için sunucuda tutulur. Bunlar en çok 60 gün sonra kendiliğinden silinir; daveti kaldırınca hemen silinir.",
+        text: "Cubby'yi hesapsız kullanabilirsin. Dünyaların ve ayarların yalnız senin bilgisayarında durur. Bir davet kodu oluşturduğunda davetin bilgileri (dünyanın adı, sürüm, oyundaki adın, varsa kapak ve açık/kapalı durumu) davet sayfası için sunucuda tutulur. Bunlar en çok 60 gün sonra kendiliğinden silinir; daveti kaldırınca hemen silinir. Davette bilgisayarının yerel ağ adresi (ör. 192.168.x.x) ve Cubby'nin bağlantı portu da bulunur; aynı ağdaki arkadaşın doğrudan bağlanabilsin diye. Davet koduna sahip olan bunları görebilir.",
       },
       {
         title: "Cubby hesabında tuttuklarımız",
@@ -113,7 +113,7 @@ const TEXT: Record<Lang, { title: string; lede: string; updated: string; section
     sections: [
       {
         title: "Without an account",
-        text: "You can use Cubby without an account. Your worlds and settings stay on your computer. When you create an invite code, the invite's details (world name, version, your in-game name, the cover and whether it's open) are kept on the server for the invite page. They are deleted automatically after at most 60 days, and right away when you remove the invite.",
+        text: "You can use Cubby without an account. Your worlds and settings stay on your computer. When you create an invite code, the invite's details (world name, version, your in-game name, the cover and whether it's open) are kept on the server for the invite page. They are deleted automatically after at most 60 days, and right away when you remove the invite. The invite also carries your computer's local network address (e.g. 192.168.x.x) and Cubby's connection port, so a friend on the same network can connect directly. Anyone with the invite code can see them.",
       },
       {
         title: "What a Cubby account keeps",
